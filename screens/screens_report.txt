@@ -1,16 +1,8 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| first_run_sheets | OK | الشيتات اتقفلت |
-| home | OK | Pixel Launcher isn't responding / Close app / Wait |
-| library | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-| shantaty | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-| lectures_section | OK | Pixel Launcher isn't responding / Close app / Wait |
-| book_trainer | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-| games | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-| educational_games_hub | OK | Pixel Launcher isn't responding / Close app / Wait |
-| plans | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-| tools | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-| account | OK | Pixel Launcher isn't responding / Close app / Wait |
+| first_run_sheets | BAD | الشيتات لسه فوق الشاشة |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-الصور: 4 · الصفوف: 12 · سليمة: 5 · فيها مشكلة: 7
+الصور على القرص: 1 · الصفوف: 2 · **سليمة على القرص: 0** · فيها مشكلة: 0
+
+### crash buffer: فاضي

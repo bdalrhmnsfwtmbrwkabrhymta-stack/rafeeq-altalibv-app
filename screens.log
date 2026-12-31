@@ -1,55 +1,38 @@
-23:47:55  حساب الشاشات: 200 zPeq4IDlzPUuCGKYwrwboSocfeA2
-23:48:59  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: Pixel Launcher isn't responding | Close app | Wait
-23:50:02  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: Pixel Launcher isn't responding | Close app | Wait
-23:51:04  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: Pixel Launcher isn't responding | Close app | Wait
-23:51:07  دخول الشاشات: False
-23:51:21  الشيتات: اتقفلت
-23:51:26  SHOT screens/01_screen_home.png
-23:51:33  شاشة home → OK Pixel Launcher isn't responding | Close app | Wait
-23:51:38  SHOT DUPLICATE screen_library — نفس الشاشة اللي قبلها
-23:51:38  SHOT screens/02_screen_library_DUPLICATE.png
-23:51:44  شاشة library → DUPLICATE نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding | Close app | Wait
-23:51:49  SHOT DUPLICATE screen_shantaty — نفس الشاشة اللي قبلها
-23:51:49  SHOT screens/03_screen_shantaty_DUPLICATE.png
-23:51:56  شاشة shantaty → DUPLICATE نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding | Close app | Wait
-23:52:01  SHOT screens/04_screen_lectures_section.png
-23:52:07  شاشة lectures_section → OK Pixel Launcher isn't responding | Close app | Wait
-23:52:12  SHOT DUPLICATE screen_book_trainer — نفس الشاشة اللي قبلها
-23:52:12  SHOT screens/05_screen_book_trainer_DUPLICATE.png
-23:52:19  شاشة book_trainer → DUPLICATE نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding | Close app | Wait
-23:52:24  SHOT DUPLICATE screen_games — نفس الشاشة اللي قبلها
-23:52:24  SHOT screens/06_screen_games_DUPLICATE.png
-23:52:30  شاشة games → DUPLICATE نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding | Close app | Wait
-23:52:35  SHOT screens/07_screen_educational_games_hub.png
-23:52:41  شاشة educational_games_hub → OK Pixel Launcher isn't responding | Close app | Wait
-23:52:47  SHOT DUPLICATE screen_plans — نفس الشاشة اللي قبلها
-23:52:47  SHOT screens/08_screen_plans_DUPLICATE.png
-23:52:53  شاشة plans → DUPLICATE نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding | Close app | Wait
-23:52:58  SHOT DUPLICATE screen_tools — نفس الشاشة اللي قبلها
-23:52:58  SHOT screens/09_screen_tools_DUPLICATE.png
-23:53:04  شاشة tools → DUPLICATE نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding | Close app | Wait
-23:53:09  SHOT screens/10_screen_account.png
-23:53:16  شاشة account → OK Pixel Launcher isn't responding | Close app | Wait
-23:53:16  بعد أول ١٠ شاشات: 1 نص مختلف
-23:53:16  وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات
-23:53:16  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-23:53:16  تخطّي مسار القاعة: الهارنس واقف
-23:53:17  التقرير: screens/screens_report.txt
-23:53:17  | الشاشة | الحالة | ملاحظة |
-23:53:17  |---|---|---|
-23:53:17  | first_run_sheets | OK | الشيتات اتقفلت |
-23:53:17  | home | OK | Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | library | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | shantaty | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | lectures_section | OK | Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | book_trainer | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | games | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | educational_games_hub | OK | Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | plans | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | tools | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | account | OK | Pixel Launcher isn't responding / Close app / Wait |
-23:53:17  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-23:53:17  
-23:53:17  الصور: 4 · الصفوف: 12 · سليمة: 5 · فيها مشكلة: 7
-23:53:17  فشل: الهارنس وقف على first10 — الشاشة: ١٠ شاشات بـ1 نص مختلف بس — الـnavigation مش بيعمل حاجة
-23:53:17  فشل: 6 من 12 صورة مش صالحة — BAD أو DUPLICATE (library, shantaty, book_trainer, games, plans, tools)
+02:20:20  حساب الشاشات: 200 HtoJLleEraMFFGlCGyDvcDT0sZ93
+02:20:53  تركيز الإيميل: مش واخد التركيز
+02:21:06  كتابة الإيميل: وصلت (محاولة 1)
+02:21:09  تركيز الباسورد: الخانة اتاخدت
+02:21:16  كتابة الباسورد: وصلت (محاولة 1)
+02:21:18  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+02:21:34  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.screens.022020@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  جاري تسجيل الدخول...  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حس
+02:21:43  شاشة استكمال البيانات ظهرت — بنكملها
+02:21:43  SHOT screens/01_profile_completion.png
+02:21:47  عدد الخانات القابلة للكتابة 0 — مش لاقي خانة الاسم
+02:21:50  عدد الخانات القابلة للكتابة 0 — مش لاقي خانة رقم الموبايل
+02:21:53  تشخيص الخانات: []
+02:21:53  الخانات: [('الاسم', False), ('رقم الموبايل', False)]
+02:21:53  مفيش خانات قابلة للكتابة — بنستنى الشاشة تتحل لوحدها
+02:25:12  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: Thu, Dec 31 | Phone | Messages | متعلم | Chrome | Camera · لوج: I Auth    : [AuthManaged, AuthManagedModuleInitIntentOperation] disabling com.google.android.gms.auth.managed.ui.SettingsSecurityDeviceOwnerActivity
+12-31 02:21:59.732  6232  6329 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-31 02:21:59.732  6232  6329 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-31 02:21:59.737  6232  6329 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity · كراش: 
+02:26:11  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني | qa.screens.022020@e
+02:27:14  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: استكمال بيانات الحساب | تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة واحدة فقط | البريد الإلكتروني | qa.screens.022020@e
+02:27:17  دخول الشاشات: False
+02:27:37  فشل: شاشة استكمال البيانات ما اتعدهتش
+02:27:37  الشيتات: لسه ظاهرة
+02:27:37  فشل قبل المشوار: شاشة أول التشغيل / استكمال البيانات ما اتعدهتش
+02:27:37  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
+02:27:37  تخطّي مسار القاعة: الهارنس واقف
+02:27:37  crash buffer: فاضي — مفيش كراش
+02:27:37  التقرير: screens/screens_report.txt
+02:27:37  | الشاشة | الحالة | ملاحظة |
+02:27:37  |---|---|---|
+02:27:37  | first_run_sheets | BAD | الشيتات لسه فوق الشاشة |
+02:27:37  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
+02:27:37  
+02:27:37  الصور على القرص: 1 · الصفوف: 2 · **سليمة على القرص: 0** · فيها مشكلة: 0
+02:27:37  
+02:27:37  ### crash buffer: فاضي
+02:27:37  فشل: الهارنس وقف على first_run_sheets — الشاشة: شاشة أول التشغيل / استكمال البيانات ما اتعدهتش
+02:27:37  فشل: 1 من 2 صورة مش صالحة — BAD أو DUPLICATE (first_run_sheets)
