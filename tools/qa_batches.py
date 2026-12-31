@@ -80,7 +80,7 @@ def shot(name):
     # (زي qa_chat_server) كان shot() بيموت بـNo such file or directory.
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
-    rc, data, err = sh("adb exec-out screencap -p", binary=True)
+    rc, data, err = sh("adb exec-out screencap -p", binary=True, timeout=30)
     # رن ٣٧: `account` و`onboarding` اتسجلوا SHOT ناجح ومفيش ملف على القرص.
     # screencap بيفشل ساعات أثناء transition. بنعيد المحاولة ونتأكد إن الملف
     # موجود فعلًا بعد الكتابة، مش بس إن الأمر رجع 0.
@@ -89,7 +89,7 @@ def shot(name):
         tries += 1
         note("SHOT RETRY %s (محاولة %d)" % (name, tries))
         time.sleep(1.2)
-        rc, data, err = sh("adb exec-out screencap -p", binary=True)
+        rc, data, err = sh("adb exec-out screencap -p", binary=True, timeout=30)
     if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
         digest = hashlib.sha1(data).hexdigest()
         # لقطة مطابقة لللي قبلها = الشاشة ما اتغيّرتش، وده مش دليل على خطوة.
@@ -120,10 +120,10 @@ def dump_ui():
     """
     for attempt in range(6):
         if attempt % 2 == 0:
-            sh("adb shell uiautomator dump /sdcard/qa_ui.xml")
-            rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml")
+            sh("adb shell uiautomator dump /sdcard/qa_ui.xml", timeout=15)
+            rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml", timeout=15)
         else:
-            rc, xml, _ = sh("adb exec-out uiautomator dump /dev/tty")
+            rc, xml, _ = sh("adb exec-out uiautomator dump /dev/tty", timeout=20)
         if "<hierarchy" in xml:
             start = xml.find("<?xml")
             if start < 0:
