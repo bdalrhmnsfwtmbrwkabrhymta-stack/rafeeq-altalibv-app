@@ -882,7 +882,7 @@ private fun GamesHomeTabContent(
 
                 // Chapters Row
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(uiState.selectedSubject.chapters.first())) { chapter ->
+                    items(listOfNotNull(uiState.selectedSubject.chapters.firstOrNull())) { chapter ->
                         val selected = !uiState.isUsingCustomPdf && uiState.selectedChapter == chapter
                         CurriculumFilterPill(
                             label = chapter,
