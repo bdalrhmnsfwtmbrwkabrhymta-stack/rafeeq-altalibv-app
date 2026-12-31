@@ -72,17 +72,18 @@ def note(msg):
 
 
 _LAST_SHOT_HASH = [""]
+SHOT_PREFIX = ""
 
 
 def shot(name):
     SHOT_N[0] += 1
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
+    path = os.path.join(OUT, "%s%02d_%s.png" % (SHOT_PREFIX, SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
     # رن ٤١: `account` و`onboarding` لسه من غير ملف. بنجرّب مسارين وبنطبع
     # نتيجة screencap على الجهاز نفسه (`ls -l`) عشان نعرف: الملف اتعمل وضاع
     # في السحب، ولا screencap فشل من الأصل.
     ok = False
-    for attempt in range(3):
+    for attempt in range(2):
         # (أ) تحويل مباشر
         rc1, _out1, err1 = sh("adb exec-out screencap -p > '%s'" % path, timeout=30)
         if os.path.exists(path) and os.path.getsize(path) > 5000:
@@ -92,7 +93,7 @@ def shot(name):
         sh("adb shell screencap -p /data/local/tmp/qa_shot.png", timeout=30)
         _rc_ls, ls_out, _e = sh("adb shell ls -l /data/local/tmp/qa_shot.png", timeout=15)
         note("SHOT LS %s: %s" % (name, (ls_out or "").strip()[:90]))
-        sh("adb pull /data/local/tmp/qa_shot.png '%s'" % path, timeout=30)
+        sh("adb pull /data/local/tmp/qa_shot.png '%s'" % path, timeout=15)
         if os.path.exists(path) and os.path.getsize(path) > 5000:
             ok = True
             break
@@ -122,7 +123,7 @@ def dump_ui():
     «اعمل الدفعة» جوه الـLazyColumn — والضغط على مركزها بيروح لـ(0,0) في
     الستاتس بار ومفيش حاجة بتحصل. شوف qa-batches/03_create_tap_dead.png.
     """
-    for attempt in range(6):
+    for attempt in range(3):
         if attempt % 2 == 0:
             sh("adb shell uiautomator dump /sdcard/qa_ui.xml", timeout=15)
             rc, xml, _ = sh("adb shell cat /sdcard/qa_ui.xml", timeout=15)
