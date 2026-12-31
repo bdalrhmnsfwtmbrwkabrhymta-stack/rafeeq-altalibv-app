@@ -239,7 +239,7 @@ fun EnglishLearningDashboardScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = "رجوع",
                             tint = Color(0xFF1E1B4B)
                         )
                     }
