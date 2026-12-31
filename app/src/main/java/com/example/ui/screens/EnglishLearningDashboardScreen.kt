@@ -581,7 +581,7 @@ fun DashboardContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Surface(
                                 color = Color(0xFFF3E8FF),
                                 shape = RoundedCornerShape(8.dp)
@@ -610,7 +610,13 @@ fun DashboardContent(
                         ) {
                             Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("حدد مستواك", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "حدد مستواك",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                     
@@ -709,7 +715,7 @@ fun DashboardContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(80.dp)
+                        .heightIn(min = 92.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
                         .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                         .clickable { onNavigateToScreen(EnglishSubScreen.MistakeTrackerScreen) }
@@ -727,7 +733,7 @@ fun DashboardContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(80.dp)
+                        .heightIn(min = 92.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
                         .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                         .clickable { onNavigateToScreen(EnglishSubScreen.ReviewHub) }
@@ -745,7 +751,7 @@ fun DashboardContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(80.dp)
+                        .heightIn(min = 92.dp)
                         .background(Color.White, RoundedCornerShape(16.dp))
                         .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                         .clickable { onNavigateToScreen(EnglishSubScreen.DailyExercises) }
