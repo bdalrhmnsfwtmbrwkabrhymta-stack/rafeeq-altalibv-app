@@ -912,8 +912,8 @@ fun PreferencesTab(
                                     modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text("$focus min", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text("+$breakMin min rest", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("${com.example.data.prayer.arabicDigits(focus)} دقيقة", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("+${com.example.data.prayer.arabicDigits(breakMin)} دقيقة راحة", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
