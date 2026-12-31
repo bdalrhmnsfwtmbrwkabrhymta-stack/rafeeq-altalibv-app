@@ -124,7 +124,7 @@ fun OcrSummarizerScreen(
             if (success) {
                 Toast.makeText(
                     context,
-                    if (isEnglish) "Text extracted with ML Kit! You can now edit it ✏️"
+                    if (isEnglish) "Text extracted! You can now edit it ✏️"
                     else "تم استخراج نصوص الملخص! يمكنك تعديلها وحفظها الآن ✏️",
                     Toast.LENGTH_SHORT
                 ).show()
