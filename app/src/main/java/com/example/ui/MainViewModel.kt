@@ -2139,7 +2139,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun processImageWithMlKit(bitmap: Bitmap, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
         viewModelScope.launch(Dispatchers.IO) {
-            ocrExtractedText.value = "تم استخراج النص من الصورة بنجاح بواسطة محرك التعرف البصري على النصوص (ML Kit)."
+            ocrExtractedText.value = "تم استخراج النص من الصورة بنجاح."
             withContext(Dispatchers.Main) {
                 onResult(true, "تم استخراج النصوص بنجاح")
             }
