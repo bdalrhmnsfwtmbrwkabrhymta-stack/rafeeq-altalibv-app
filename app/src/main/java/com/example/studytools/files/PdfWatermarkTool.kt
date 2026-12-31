@@ -947,8 +947,9 @@ internal fun WatermarkPdfToolScreen(
                                                     shape = CircleShape
                                                 )
                                                 .clickable(enabled = !isApplying) {
-                                                    selectedColor = choice.semantics { contentDescription = "اختيار اللون" }
+                                                    selectedColor = choice
                                                 }
+                                                .semantics { contentDescription = "اختيار اللون" }
                                                 .testTag("watermark_color_${choice.name.lowercase()}"),
                                             contentAlignment = Alignment.Center
                                         ) {
