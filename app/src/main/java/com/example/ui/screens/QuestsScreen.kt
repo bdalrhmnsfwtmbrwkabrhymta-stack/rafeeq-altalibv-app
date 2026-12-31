@@ -512,7 +512,7 @@ fun PlayerOverviewCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "${levelInfo.currentLevelXp} / ${levelInfo.xpRequiredForNextLevel} XP",
+                    text = "\u2066${levelInfo.currentLevelXp} / ${levelInfo.xpRequiredForNextLevel}\u2069 XP",
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

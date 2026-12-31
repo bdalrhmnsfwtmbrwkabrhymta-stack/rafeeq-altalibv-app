@@ -938,7 +938,7 @@ fun OcrSummarizerScreen(
                     item {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = if (isEnglish) "Summary Style (Gemini AI):" else "أسلوب التلخيص المطلوب (Gemini AI):",
+                                text = if (isEnglish) "Summary Style (Gemini AI):" else "أسلوب التلخيص المطلوب:",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1013,7 +1013,7 @@ fun OcrSummarizerScreen(
                                                 fontSize = 15.sp
                                             )
                                             Text(
-                                                text = if (isEnglish) "Powered by Gemini 3.5 Flash" else "تمت الصياغة بواسطة Gemini 3.5 Flash",
+                                                text = if (isEnglish) "Powered by Gemini 3.5 Flash" else "تمت الصياغة بالذكاء الاصطناعي",
                                                 fontSize = 11.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

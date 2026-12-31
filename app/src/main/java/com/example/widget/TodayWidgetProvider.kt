@@ -90,10 +90,10 @@ internal fun buildTodayWidget(context: Context): RemoteViews {
     val icons = intArrayOf(R.id.today_tool_1_icon, R.id.today_tool_2_icon, R.id.today_tool_3_icon, R.id.today_tool_4_icon)
     val labels = intArrayOf(R.id.today_tool_1_label, R.id.today_tool_2_label, R.id.today_tool_3_label, R.id.today_tool_4_label)
     val tools = listOf(
-        Triple("ركز", R.drawable.ic_widget3d_focus, "pomodoro"),
-        Triple("فهيم", R.drawable.ic_widget3d_fahim, "ai"),
-        Triple("محاضرة", R.drawable.ic_widget3d_lecture, "lectures_section"),
-        Triple("صور واشرح", R.drawable.ic_widget3d_photo, "image_ocr_summary")
+        Triple("ركز", R.drawable.ic_widget_focus, "pomodoro"),
+        Triple("فهيم", R.drawable.ic_widget_fahim, "ai"),
+        Triple("محاضرة", R.drawable.ic_widget_lecture, "lectures_section"),
+        Triple("صور واشرح", R.drawable.ic_widget_photo, "image_ocr_summary")
     )
     tools.forEachIndexed { index, (label, iconRes, route) ->
         views.setImageViewResource(icons[index], iconRes)

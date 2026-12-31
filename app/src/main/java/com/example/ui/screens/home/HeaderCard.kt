@@ -249,7 +249,7 @@ fun HeaderCard(
                         }
 
                         Text(
-                            text = "${currentQuoteIndex + 1}/${todayQuotes.size}",
+                            text = "\u2066${currentQuoteIndex + 1}/${todayQuotes.size}\u2069",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF64748B)

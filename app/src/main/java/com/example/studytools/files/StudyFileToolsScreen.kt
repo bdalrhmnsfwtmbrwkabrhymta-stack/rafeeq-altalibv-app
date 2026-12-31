@@ -700,7 +700,7 @@ private fun FileToolHubRowCard(
 
             // سهم على الشمال (RTL)
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "فتح ${tool.titleAr}",
                 tint = palette.textSecondary,
                 modifier = Modifier.size(22.dp)

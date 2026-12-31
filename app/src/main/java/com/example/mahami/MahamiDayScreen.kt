@@ -238,7 +238,7 @@ fun MahamiDayScreen(
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "${MahamiDates.digits(doneToday)}/${MahamiDates.digits(totalToday)}",
+                                    text = "\u2066${MahamiDates.digits(doneToday)}/${MahamiDates.digits(totalToday)}\u2069",
                                     fontFamily = AlexandriaFontFamily,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,

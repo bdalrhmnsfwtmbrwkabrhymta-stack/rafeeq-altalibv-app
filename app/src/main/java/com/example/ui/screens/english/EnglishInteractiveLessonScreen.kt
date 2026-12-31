@@ -146,7 +146,7 @@ fun EnglishInteractiveLessonScreen(
             ) {
                 // Left Counter: e.g. "١ / ٥" or "١ / ٦" or "٣ / ٤"
                 Text(
-                    text = "${currentSlideIndex + 1} / ${slides.size}",
+                    text = "\u2066${currentSlideIndex + 1} / ${slides.size}\u2069",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1E1B4B)

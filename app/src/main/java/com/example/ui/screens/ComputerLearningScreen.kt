@@ -317,7 +317,8 @@ private fun CourseHeaderCard(completedCount: Int, totalLessons: Int, onBack: () 
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "$completedCount / $totalLessons",
+                    // عزل bidi: كان بيتقري «47 / 0» بدل «0 / 47»
+                    text = "\u2066$completedCount / $totalLessons\u2069",
                     color = LibraryBluePrimary,
                     fontSize = SmallSize,
                     lineHeight = SmallLine,

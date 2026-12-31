@@ -1053,7 +1053,7 @@ internal fun BackgroundRemovalToolScreen(
                                             color = palette.primaryBlue.copy(alpha = 0.12f)
                                         ) {
                                             Text(
-                                                text = "${colorSensitivity.roundToInt()} / 100",
+                                                text = "\u2066${colorSensitivity.roundToInt()} / 100\u2069",
                                                 fontFamily = AlexandriaFontFamily,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 12.sp,

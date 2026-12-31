@@ -495,7 +495,7 @@ fun TasbeehInteractiveScreen(onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = if (isCycleComplete) "تمام المئة • THE 100TH" else "السبحة ${activeMaterial.index} / 9",
+                            text = if (isCycleComplete) "تمام المئة • THE 100TH" else "السبحة \u2066${activeMaterial.index} / 9\u2069",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
@@ -984,7 +984,7 @@ fun TasbeehInteractiveScreen(onBack: () -> Unit) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${mat.index}/9 • ${mat.nameEn}",
+                                    text = "\u2066${mat.index}/9\u2069 • ${mat.nameEn}",
                                     fontSize = 10.sp,
                                     color = Color(0xFF94A3B8),
                                     maxLines = 1,

@@ -838,7 +838,7 @@ fun PrayerTrackerLogSubScreen(onBack: () -> Unit) {
                         color = Color.White.copy(alpha = 0.18f)
                     ) {
                         Text(
-                            text = "${completedToday.size} / 5 اليوم",
+                            text = "\u2066${completedToday.size} / 5\u2069 اليوم",
                             fontFamily = DisplayArabicFontFamily,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,

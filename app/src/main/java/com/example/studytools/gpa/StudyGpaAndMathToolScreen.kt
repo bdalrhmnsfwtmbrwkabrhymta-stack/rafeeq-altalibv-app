@@ -177,7 +177,8 @@ fun StudyGpaAndMathToolScreen(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("المعدل (GPA)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = String.format(Locale.US, "%.2f / 4.00", gpa4),
+                                    // عزل bidi: كان بيتقري «4.00 / 3.65»
+                                    text = String.format(Locale.US, "\u2066%.2f / 4.00\u2069", gpa4),
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary

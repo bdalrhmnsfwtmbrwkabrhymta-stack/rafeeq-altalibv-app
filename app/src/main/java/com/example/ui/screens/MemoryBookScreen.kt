@@ -144,12 +144,31 @@ fun MemoryBookScreen(
         // 1. Book Selector Horizontal Bar
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "مكتبتك الدراسية والمستندات المعالجة 📚",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                // الزر الأهم ثابت فوق، مش آخر عنصر في صف منزلق
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "مكتبتك الدراسية والمستندات المعالجة",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { showAddBookDialog = true },
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("إضافة كتاب", fontSize = 12.sp, color = MaterialTheme.colorScheme.onTertiaryContainer, maxLines = 1)
+                    }
+                }
 
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -160,7 +179,7 @@ fun MemoryBookScreen(
                         FilterChip(
                             selected = selectedDocId == null,
                             onClick = { viewModel.selectBookDocument(null) },
-                            label = { Text("📖 كتاب طرق الحفظ (الأصلي)") },
+                            label = { Text("كتاب طرق الحفظ (الأصلي)") },
                             leadingIcon = {
                                 Icon(Icons.Outlined.AutoStories, contentDescription = null, modifier = Modifier.size(16.dp))
                             },
@@ -191,20 +210,6 @@ fun MemoryBookScreen(
                                 selectedLabelColor = MaterialTheme.colorScheme.onSecondary
                             )
                         )
-                    }
-
-                    // Add New Book Button Chip
-                    item {
-                        Button(
-                            onClick = { showAddBookDialog = true },
-                            shape = RoundedCornerShape(20.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("إضافة كتاب جديد 🤖", fontSize = 12.sp, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                        }
                     }
                 }
             }
@@ -248,7 +253,7 @@ fun MemoryBookScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "مُنظّم الفصول والتقنيات بالذكاء الاصطناعي 🤖",
+                                    text = "مُنظّم الفصول والتقنيات بالذكاء الاصطناعي",
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
@@ -300,7 +305,7 @@ fun MemoryBookScreen(
                                     } else {
                                         Icon(Icons.Default.AutoAwesome, contentDescription = null)
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("معالجة وتحويل لكتاب فصول وبطاقات ذكية 🤖")
+                                        Text("معالجة وتحويل لكتاب فصول وبطاقات ذكية")
                                     }
                                 }
                             }
@@ -343,42 +348,42 @@ fun MemoryBookScreen(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("المقدمة 📜", fontWeight = FontWeight.Bold) }
+                    text = { Text("المقدمة", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("الفصول (${activeBookData.chapters.size}) 📚", fontWeight = FontWeight.Bold) }
+                    text = { Text("الفصول (${activeBookData.chapters.size})", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    text = { Text("النقاط المهمة 📌", fontWeight = FontWeight.Bold) }
+                    text = { Text("النقاط المهمة", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    text = { Text("بطاقات ذكية 🎴", fontWeight = FontWeight.Bold) }
+                    text = { Text("بطاقات ذكية", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 4,
                     onClick = { selectedTab = 4 },
-                    text = { Text("المساعد الذكي 🤖", fontWeight = FontWeight.Bold) }
+                    text = { Text("المساعد الذكي", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 6,
                     onClick = { selectedTab = 6 },
-                    text = { Text("الربط بالذكاء الاصطناعي 🔗", fontWeight = FontWeight.Bold) }
+                    text = { Text("الربط بالذكاء الاصطناعي", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 7,
                     onClick = { selectedTab = 7 },
-                    text = { Text("عرض الـ PDF بالصفحات (٤٣) 📑", fontWeight = FontWeight.Bold) }
+                    text = { Text("عرض الـ PDF بالصفحات (٤٣)", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 5,
                     onClick = { selectedTab = 5 },
-                    text = { Text("الخاتمة 🏁", fontWeight = FontWeight.Bold) }
+                    text = { Text("الخاتمة", fontWeight = FontWeight.Bold) }
                 )
             }
         }
@@ -570,7 +575,7 @@ fun MemoryBookScreen(
                                                     }
 
                                                     Text(
-                                                        text = "⚙️ الآلية: ${item.mechanism}",
+                                                        text = "الآلية: ${item.mechanism}",
                                                         fontSize = 13.sp,
                                                         lineHeight = 19.sp,
                                                         fontWeight = FontWeight.Medium
@@ -579,7 +584,7 @@ fun MemoryBookScreen(
                                                     Spacer(modifier = Modifier.height(6.dp))
 
                                                     Text(
-                                                        text = "💡 الفائدة: ${item.benefit}",
+                                                        text = "الفائدة: ${item.benefit}",
                                                         fontSize = 12.sp,
                                                         lineHeight = 18.sp,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -593,7 +598,7 @@ fun MemoryBookScreen(
                                                             modifier = Modifier.fillMaxWidth()
                                                         ) {
                                                             Text(
-                                                                text = "📝 مثال تطبيقي: ${item.example}",
+                                                                text = "مثال تطبيقي: ${item.example}",
                                                                 fontSize = 12.sp,
                                                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                                                 modifier = Modifier.padding(8.dp)
@@ -614,7 +619,7 @@ fun MemoryBookScreen(
                                         ) {
                                             Column(modifier = Modifier.padding(12.dp)) {
                                                 Text(
-                                                    text = "🏁 خلاصة الفصل:",
+                                                    text = "خلاصة الفصل:",
                                                     fontWeight = FontWeight.Bold,
                                                     fontSize = 13.sp,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -654,7 +659,7 @@ fun MemoryBookScreen(
                                     Icon(Icons.Default.PushPin, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "النقاط المهمة والمركّزة 📌",
+                                        text = "النقاط المهمة والمركّزة",
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -663,7 +668,7 @@ fun MemoryBookScreen(
                                 IconButton(onClick = {
                                     val allPointsText = extractedPoints.joinToString("\n")
                                     viewModel.copyTextToClipboard("النقاط المهمة - ${activeBookData.bookTitle}", allPointsText)
-                                    Toast.makeText(context, "تم نسخ كل النقاط المهمة للحافظة 📋", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "تم نسخ كل النقاط المهمة للحافظة", Toast.LENGTH_SHORT).show()
                                 }) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = "نسخ الكل")
                                 }
@@ -721,7 +726,7 @@ fun MemoryBookScreen(
                                 Icon(Icons.Default.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "تطبيقات المساعد الذكي مع الكتاب 🤖",
+                                    text = "تطبيقات المساعد الذكي مع الكتاب",
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -827,7 +832,7 @@ fun MemoryBookScreen(
     if (showAddBookDialog) {
         AlertDialog(
             onDismissRequest = { showAddBookDialog = false },
-            title = { Text("إضافة كتاب أو محتوى دراسي جديد 🤖", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            title = { Text("إضافة كتاب أو محتوى دراسي جديد", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("أدخل عنوان الكتاب أو المادة، والملخص أو النص الكامل ليقوم المساعد الذكي بتقسيمه إلى فصول وبطاقات ذكية:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -873,7 +878,7 @@ fun MemoryBookScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("جاري المعالجة...")
                     } else {
-                        Text("🤖 تحويل ومعالجة")
+                        Text("تحويل ومعالجة")
                     }
                 }
             },
@@ -916,7 +921,7 @@ fun SmartCardsReviewMode(
                     Icon(Icons.Default.FlipToFront, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "البطاقات الذكية للمذاكرة 🎴",
+                        text = "البطاقات الذكية للمذاكرة",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -964,7 +969,7 @@ fun SmartCardsReviewMode(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = if (isFlipped) "💡 الإجابة / الشرح:" else "❓ السؤال / المصطلح:",
+                                text = if (isFlipped) "الإجابة / الشرح:" else "السؤال / المصطلح:",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isFlipped) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onTertiaryContainer
@@ -983,7 +988,7 @@ fun SmartCardsReviewMode(
                             Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
-                                text = "🔄 (انقر هنا لقلب البطاقة)",
+                                text = "(انقر هنا لقلب البطاقة)",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -1092,7 +1097,7 @@ fun AiConceptLinkingLabSection(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "مختبر تقنية الربط والتداعي الذهني 🔗✨",
+                        text = "مختبر تقنية الربط والتداعي الذهني",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1157,7 +1162,7 @@ fun AiConceptLinkingLabSection(
                 } else {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("توليد الرابط الذهني الخارق بالذكاء الاصطناعي 🔗✨", fontWeight = FontWeight.Bold)
+                    Text("توليد الرابط الذهني الخارق بالذكاء الاصطناعي", fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -1180,7 +1185,7 @@ fun AiConceptLinkingLabSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "🧠 نتيجة الربط الذهني وتقنيات الحفظ:",
+                                text = "نتيجة الربط الذهني وتقنيات الحفظ:",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -1188,7 +1193,7 @@ fun AiConceptLinkingLabSection(
                             IconButton(
                                 onClick = {
                                     viewModel.copyTextToClipboard("الرابط الذهني", generatedLinkText ?: "")
-                                    Toast.makeText(context, "تم نسخ الرابط للحافظة بنجاح 📋", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "تم نسخ الرابط للحافظة بنجاح", Toast.LENGTH_SHORT).show()
                                 }
                             ) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = "نسخ", modifier = Modifier.size(18.dp))
@@ -1280,7 +1285,7 @@ fun PdfPageByPageReaderSection(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "قارئ الكتاب بصيغة PDF الكاملة 📑",
+                            text = "قارئ الكتاب بصيغة PDF الكاملة",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1298,7 +1303,7 @@ fun PdfPageByPageReaderSection(
                     modifier = Modifier.clickable { showJumpDialog = true }
                 ) {
                     Text(
-                        text = "ص ${activePage.pageNumber} / ٤٣ 🔍",
+                        text = "ص \u2066${activePage.pageNumber} / ٤٣\u2069",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1417,7 +1422,7 @@ fun PdfPageByPageReaderSection(
                         OutlinedButton(
                             onClick = {
                                 viewModel.copyTextToClipboard("كتاب كيف تتذكر - صفحة ${activePage.pageNumber}", activePage.content)
-                                Toast.makeText(context, "تم نسخ نص الصفحة 📋", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "تم نسخ نص الصفحة", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp)
@@ -1436,7 +1441,7 @@ fun PdfPageByPageReaderSection(
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("ربط ذكي للصفحة 🔗", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("ربط ذكي للصفحة", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1463,7 +1468,7 @@ fun PdfPageByPageReaderSection(
                 }
 
                 Text(
-                    text = "${activePage.pageNumber} / ${pages.size}",
+                    text = "\u2066${activePage.pageNumber} / ${pages.size}\u2069",
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )

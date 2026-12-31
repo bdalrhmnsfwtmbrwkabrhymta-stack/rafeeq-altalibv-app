@@ -522,7 +522,7 @@ fun SmartIrabScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "تحدي الإعراب (${currentQuestionIdx + 1} / ${questions.size})",
+                                text = "تحدي الإعراب (\u2066${currentQuestionIdx + 1} / ${questions.size}\u2069)",
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground
                             )

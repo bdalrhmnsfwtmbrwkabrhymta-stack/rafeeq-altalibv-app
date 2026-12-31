@@ -509,7 +509,7 @@ fun FahimSmartWhiteboardScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "رسم حر 🎨",
+                            text = "رسم حر",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -1672,7 +1672,7 @@ private fun WhiteboardActiveContent(
                                     border = BorderStroke(1.dp, BoardRoyalBlue.copy(alpha = 0.4f))
                                 ) {
                                     Text(
-                                        text = "فهيم يرسم الآن ✎",
+                                        text = "فهيم يرسم الآن",
                                         fontFamily = AlexandriaFontFamily,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,

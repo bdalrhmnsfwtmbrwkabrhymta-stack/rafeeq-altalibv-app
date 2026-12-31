@@ -1301,7 +1301,7 @@ fun ScannerWorkflowScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
-                            text = if (isEnglish) "Gemini AI is crafting your flashcards..." else "الذكاء الاصطناعي (Gemini) يحلل ويصمم البطاقات...",
+                            text = if (isEnglish) "Gemini AI is crafting your flashcards..." else "الذكاء الاصطناعي بيحلل ويصمم البطاقات...",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )

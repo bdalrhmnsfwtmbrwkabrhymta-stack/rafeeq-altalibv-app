@@ -327,7 +327,7 @@ fun WhiteboardHandMoviePlayer(
                             .padding(6.dp)
                     ) {
                         Text(
-                            text = if (isDemoMode) "مثال" else "مشهد ${safeIndex + 1}/${safeScenes.size}",
+                            text = if (isDemoMode) "مثال" else "مشهد \u2066${safeIndex + 1}/${safeScenes.size}\u2069",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,

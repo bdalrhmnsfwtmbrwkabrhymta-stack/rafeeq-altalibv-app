@@ -1753,7 +1753,7 @@ private fun BarcodeRecentHistoryCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "سجل آخر القراءات (${entries.size}/10)",
+                        text = "سجل آخر القراءات (\u2066${entries.size}/10\u2069)",
                         fontFamily = AlexandriaFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,

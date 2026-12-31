@@ -203,7 +203,7 @@ object AiChatStudyHelper {
                 var y = margin + 20f
 
                 if (pageNumber == 1) {
-                    canvas.drawText("حل وشرح الذكاء الاصطناعي - Gemini AI Tutor", margin, y, titlePaint)
+                    canvas.drawText("حل وشرح الذكاء الاصطناعي", margin, y, titlePaint)
                     y += 20f
                     val dateStr = SimpleDateFormat("yyyy/MM/dd - hh:mm a", Locale("ar")).format(Date())
                     canvas.drawText("العنوان: $title  |  التاريخ: $dateStr", margin, y, metaPaint)

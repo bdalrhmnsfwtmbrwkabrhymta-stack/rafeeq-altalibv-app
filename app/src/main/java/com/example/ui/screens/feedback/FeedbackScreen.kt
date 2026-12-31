@@ -71,13 +71,6 @@ fun FeedbackScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "مشكلة أو اقتراح",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary,
-                modifier = Modifier.weight(1f)
-            )
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -93,6 +86,13 @@ fun FeedbackScreen(
                     modifier = Modifier.size(20.dp)
                 )
             }
+            Text(
+                text = "مشكلة أو اقتراح",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         if (sentRemote || sentLocally) {

@@ -234,7 +234,7 @@ fun AppSoundScreen(
                     ) {
                         VoiceCard(
                             modifier = Modifier.weight(1f),
-                            title = if (isEnglish) "Server voice" else "صوت السيرفر",
+                            title = if (isEnglish) "Server voice" else "الصوت الأساسي",
                             hint = if (isEnglish) "Studio voice · best quality" else "صوت استوديو · أعلى جودة",
                             selected = selectedVoiceName == com.example.domain.ai.ServerSpeech.SERVER_VOICE_ID,
                             onClick = {

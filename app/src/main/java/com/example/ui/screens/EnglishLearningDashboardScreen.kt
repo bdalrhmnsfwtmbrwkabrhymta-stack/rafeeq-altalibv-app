@@ -1876,7 +1876,7 @@ fun A1LessonPlayerContent(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = Color(0xFF1E1B4B))
             }
             Text(
-                text = "${slideIndex + 1} / ${lesson.slides.size}",
+                text = "\u2066${slideIndex + 1} / ${lesson.slides.size}\u2069",
                 fontSize = 12.sp,
                 color = Color(0xFF64748B)
             )

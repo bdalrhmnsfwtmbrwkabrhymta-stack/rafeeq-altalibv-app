@@ -87,7 +87,7 @@ fun StudyScheduleGeneratorScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = if (isEnglish) "AI Study Schedule Generator" else "جدول المذاكرة الذكي بـ Gemini AI",
+                                text = if (isEnglish) "AI Study Schedule Generator" else "جدول المذاكرة الذكي",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -303,7 +303,7 @@ fun StudyScheduleGeneratorScreen(
                             }
                         },
                         onCopy = { plan ->
-                            viewModel.copyTextToClipboard("خطة المذاكرة بـ Gemini AI", plan.rawResponseText)
+                            viewModel.copyTextToClipboard("خطة المذاكرة", plan.rawResponseText)
                             Toast.makeText(context, if (isEnglish) "Schedule copied to clipboard! 📋" else "تم نسخ الجدول للحافظة! 📋", Toast.LENGTH_SHORT).show()
                         },
                         onShare = { plan ->
@@ -538,7 +538,7 @@ fun SubjectsAndDeadlinesTab(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = if (isEnglish) "Deep Reasoning (Gemini 3.1 Pro)" else "تفكير عميق وجدولة فائقة الذكاء",
+                                    text = if (isEnglish) "Deep Reasoning" else "تفكير عميق وجدولة فائقة الذكاء",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -578,7 +578,7 @@ fun SubjectsAndDeadlinesTab(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = if (isEnglish) "Gemini is building your schedule..." else "جاري إنشاء جدولك بذكاء Gemini...",
+                                text = if (isEnglish) "Building your schedule..." else "جاري إنشاء جدولك...",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -586,7 +586,7 @@ fun SubjectsAndDeadlinesTab(
                             Icon(Icons.Default.AutoAwesome, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (isEnglish) "Generate Personalized Schedule 🚀" else "توليد الخطة والجدول بـ Gemini AI 🚀",
+                                text = if (isEnglish) "Generate Personalized Schedule 🚀" else "توليد الخطة والجدول 🚀",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -964,7 +964,7 @@ fun PreferencesTab(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = if (isEnglish) "📝 Custom Notes for Gemini AI" else "📝 ملاحظات إضافية وتوجيهات للذكاء الاصطناعي",
+                        text = if (isEnglish) "📝 Custom Notes" else "📝 ملاحظات إضافية وتوجيهات للذكاء الاصطناعي",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1043,7 +1043,7 @@ fun GeneratedPlanTab(
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = if (isEnglish) "Gemini AI is crafting your study plan..." else "يقوم Gemini AI الآن بتصميم جدولك الدراسي المخصص...",
+                text = if (isEnglish) "Building your study plan..." else "بيتم تصميم جدولك الدراسي المخصص...",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -1343,7 +1343,7 @@ fun GeneratedPlanTab(
                             Icon(Icons.Default.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (isEnglish) "💡 High-Yield Retention & Exam Tips" else "💡 نصائح التفوق وتثبيت الحفظ من Gemini",
+                                text = if (isEnglish) "💡 High-Yield Retention & Exam Tips" else "💡 نصائح التفوق وتثبيت الحفظ",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )

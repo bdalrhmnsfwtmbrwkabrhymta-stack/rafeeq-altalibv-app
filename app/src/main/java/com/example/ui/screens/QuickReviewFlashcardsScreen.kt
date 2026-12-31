@@ -1457,7 +1457,7 @@ fun QuickReviewPlayerView(
                 title = {
                     Column {
                         Text(
-                            text = "احفظ بسرعة (${currentIndex + 1}/${cards.size})",
+                            text = "احفظ بسرعة (\u2066${currentIndex + 1}/${cards.size}\u2069)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )

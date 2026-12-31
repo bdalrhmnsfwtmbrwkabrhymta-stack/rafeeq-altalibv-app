@@ -99,7 +99,7 @@ fun BestCopyScreen(viewModel: MainViewModel) {
                     ) {
                         Icon(Icons.Default.AutoFixHigh, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("نسخ مُنسّق ومُنظّف ✨")
+                        Text("نسخ مُنسّق ومُنظّف")
                     }
                 }
             }

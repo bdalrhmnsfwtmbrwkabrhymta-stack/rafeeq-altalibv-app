@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +45,7 @@ fun DictionaryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (isEnglish) "Oxford Student Dictionary" else "القاموس الطلابي الشامل 📖",
+                        text = if (isEnglish) "Oxford Student Dictionary" else "القاموس الطلابي الشامل",
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -124,18 +125,24 @@ fun DictionaryScreen(
                                 if (word.exampleSentence.isNotBlank()) {
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = word.exampleSentence,
+                                        // عزل bidi: الجملة الإنجليزية كانت نقطتها بتطلع في أولها
+                                        text = "\u2066${word.exampleSentence}\u2069",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                     )
                                 }
                             }
 
+                            // وزن للنص العربي: من غيره كان بياخد العرض كله
+                            // فيزنق العمود الإنجليزي لعرض صفر (كلمة في كل سطر)
+                            Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = word.wordArabic,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(0.8f)
                             )
                         }
                     }

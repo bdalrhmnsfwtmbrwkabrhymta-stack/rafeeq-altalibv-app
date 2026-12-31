@@ -256,7 +256,7 @@ object DictionaryAssetLoader {
                 DictionaryWordEntity(
                     wordEnglish = v.present,
                     wordArabic = v.ar,
-                    phonetic = "${v.past} / ${v.pp}",
+                    phonetic = "\u2066${v.past} / ${v.pp}\u2069",
                     partOfSpeech = "irregular verb",
                     exampleSentence = "${v.present} → ${v.past} → ${v.pp}",
                     emoji = "⚡",

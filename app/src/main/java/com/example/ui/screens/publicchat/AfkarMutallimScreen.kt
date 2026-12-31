@@ -295,7 +295,8 @@ fun AfkarMutallimScreen(
             return@Column
         }
 
-        if (posts.isEmpty()) {
+        // الحالة الفاضية تظهر بس لما مفيش خطأ — مش فوق رسالة الفشل
+        if (posts.isEmpty() && error == null) {
             Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                 Text(
                     "لسه مفيش منشورات. ابدأ بأول فكرة.",

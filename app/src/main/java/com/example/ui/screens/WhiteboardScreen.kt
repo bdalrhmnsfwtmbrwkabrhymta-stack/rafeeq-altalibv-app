@@ -282,7 +282,7 @@ fun WhiteboardScreen(
                             modifier = Modifier.padding(horizontal = 6.dp)
                         ) {
                             Text(
-                                text = "سبورة ${currentPageIndex + 1} / ${pages.size}",
+                                text = "سبورة \u2066${currentPageIndex + 1} / ${pages.size}\u2069",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,

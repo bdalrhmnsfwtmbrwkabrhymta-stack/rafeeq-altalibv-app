@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -323,11 +325,13 @@ fun StudyTranslatorToolScreen(
                 }
 
                 // Quick curriculum phrase chips
-                Row(
+                // صف منزلق: Row عادي كان بيزنق الشريحة التالتة لعرض صفر
+                // فكلمة «knowledge» كانت بتترسم حرف في كل سطر
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("sustainable development", "artificial intelligence", "knowledge").forEach { chip ->
+                    items(listOf("sustainable development", "artificial intelligence", "knowledge")) { chip ->
                         AssistChip(
                             onClick = {
                                 sourceLang = OnlineTranslator.LANGUAGES.firstOrNull { it.code == "en" } ?: sourceLang
@@ -335,7 +339,7 @@ fun StudyTranslatorToolScreen(
                                 inputText = chip
                                 executeTranslate()
                             },
-                            label = { Text(chip, fontSize = 11.5.sp) }
+                            label = { Text(chip, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         )
                     }
                 }

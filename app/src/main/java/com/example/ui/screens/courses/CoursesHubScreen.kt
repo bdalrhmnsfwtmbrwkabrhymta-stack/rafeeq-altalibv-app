@@ -336,7 +336,7 @@ fun CoursesHubScreen(
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "فتح ${course.titleAr}",
                                 tint = Color(0xFF94A3B8)
                             )

@@ -226,7 +226,7 @@ fun BrainGamesScreen(
                                 color = currentStage.type.themeColor
                             ) {
                                 Text(
-                                    text = "المرحلة ${currentStage.levelNumber} / ${allStages.size}",
+                                    text = "المرحلة \u2066${currentStage.levelNumber} / ${allStages.size}\u2069",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = Color.White,

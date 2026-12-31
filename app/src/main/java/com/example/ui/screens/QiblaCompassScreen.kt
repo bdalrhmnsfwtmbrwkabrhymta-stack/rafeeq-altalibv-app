@@ -341,7 +341,7 @@ fun QiblaCompassScreen(
                                 maxLines = 1
                             )
                             Text(
-                                text = if (isDetectingLocation) "جاري تحديد الموقع بالـ GPS..." else "${userSettings.countryLocation.ifBlank { "مصر" }} • GPS / مدينة",
+                                text = if (isDetectingLocation) "جاري تحديد الموقع..." else "${userSettings.countryLocation.ifBlank { "مصر" }} • تحديد تلقائي / مدينة",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Normal,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -928,7 +928,7 @@ fun QiblaCompassScreen(
 
                 LocationOptionRowCard(
                     title = "موقعي الحالي",
-                    subtitle = "نحدد مدينتك بالـ GPS وبنحدّثها لو سافرت",
+                    subtitle = "نحدد مدينتك تلقائيًا وبنحدّثها لو سافرت",
                     icon = Icons.Outlined.LocationOn,
                     accent = primaryColor,
                     onClick = {

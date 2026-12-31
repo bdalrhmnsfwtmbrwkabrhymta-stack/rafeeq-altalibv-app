@@ -42,6 +42,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 
 enum class ChessGameMode(val titleAr: String, val icon: String) {
     VS_BOTS("ضد البوتات والكمبيوتر 🤖", "🤖"),
@@ -1061,6 +1064,9 @@ fun ChessBoardGridPro(
     lastMove: ChessMove?,
     onSquareClick: (Position) -> Unit
 ) {
+    // رقعة الشطرنج لازم تتقرا من الشمال لليمين دايمًا: خانة a8 في أعلى الشمال.
+    // من غير كده التخطيط العربي بيقلب الأعمدة فتبقى a1 في اليمين وده مخالف للشطرنج.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(modifier = Modifier.fillMaxSize()) {
         for (displayRow in 0..7) {
             val r = if (isFlipped) 7 - displayRow else displayRow
@@ -1150,5 +1156,6 @@ fun ChessBoardGridPro(
                 }
             }
         }
+    }
     }
 }

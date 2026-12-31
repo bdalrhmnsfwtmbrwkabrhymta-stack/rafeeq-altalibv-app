@@ -155,7 +155,7 @@ fun AppWidgetsScreen(
             item {
                 WidgetCard(
                     title = if (isEnglish) "Daily tools" else "أدواتي اليومية",
-                    badge = if (isEnglish) "4×1" else "٤×١",
+                    badge = if (isEnglish) "4×1" else "\u2066٤×١\u2069",
                     subtitle = if (isEnglish) {
                         "Your 4 most-used tools in one tap"
                     } else {
@@ -207,7 +207,7 @@ fun AppWidgetsScreen(
             item {
                 WidgetCard(
                     title = if (isEnglish) "Quick view" else "عرض سريع",
-                    badge = if (isEnglish) "2×2" else "٢×٢",
+                    badge = if (isEnglish) "2×2" else "\u2066٢×٢\u2069",
                     subtitle = if (isEnglish) {
                         "What's on you now and your progress"
                     } else {
@@ -270,7 +270,7 @@ fun AppWidgetsScreen(
             item {
                 WidgetCard(
                     title = if (isEnglish) "Today's tasks" else "مهام النهارده",
-                    badge = if (isEnglish) "4×3" else "٤×٣",
+                    badge = if (isEnglish) "4×3" else "\u2066٤×٣\u2069",
                     subtitle = if (isEnglish) {
                         "Your real tasks with a tap to tick them"
                     } else {
@@ -367,7 +367,7 @@ fun AppWidgetsScreen(
             item {
                 WidgetCard(
                     title = if (isEnglish) "Tools row" else "صف الأدوات",
-                    badge = if (isEnglish) "4×1" else "٤×١",
+                    badge = if (isEnglish) "4×1" else "\u2066٤×١\u2069",
                     subtitle = if (isEnglish) {
                         "Focus, ask Fahim, record a lecture, photo & explain"
                     } else {
