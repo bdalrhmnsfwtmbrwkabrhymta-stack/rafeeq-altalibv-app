@@ -31,26 +31,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 20:51:04.767   336 11585 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-12-31 20:51:04.877   336 11586 I resolv  : res_nsend: used send_dg 92 terrno: 0
-12-31 20:51:04.877   336 11586 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-12-31 20:51:05.031   336 11587 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 20:51:05.032   336 11589 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 20:51:05.032   336 11588 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 20:51:05.032   336 11588 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f3a6b0
-12-31 20:51:05.032   336 11589 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 20:51:05.032   336 11589 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 20:51:05.032   336 11588 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 20:51:05.654   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 20:51:07.037   336 11594 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 20:51:07.037   336 11596 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 20:51:07.037   336 11596 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 20:51:07.037   336 11596 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 20:51:07.037   336 11595 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 20:51:07.037   336 11595 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f3a6b0
-12-31 20:51:07.038   336 11595 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:43:14.601   335 11632 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+12-31 21:43:14.657   335 11633 I resolv  : res_nsend: used send_dg 92 terrno: 0
+12-31 21:43:14.657   335 11633 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+12-31 21:43:14.810   335 11634 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 21:43:14.811   335 11636 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 21:43:14.811   335 11635 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 21:43:14.811   335 11636 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 21:43:14.811   335 11636 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:43:14.811   335 11635 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 21:43:14.811   335 11635 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:43:16.816   335 11641 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 21:43:16.817   335 11642 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 21:43:16.817   335 11643 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 21:43:16.817   335 11643 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 21:43:16.817   335 11643 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:43:16.817   335 11642 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 21:43:16.817   335 11642 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:43:17.476   828   828 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 --------- beginning of kernel
-12-31 20:51:08.688     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11597 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 21:43:18.457     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11644 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -62,8 +62,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1029ms
-- أبطأ الشاشات: games 21ث · educational_games_hub 15ث · calculator 15ث · schedule 15ث · home 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1028ms
+- أبطأ الشاشات: games 20ث · schedule 16ث · educational_games_hub 15ث · calculator 15ث · quests 15ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -97,26 +97,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 20:58:34.585   336 16189 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-12-31 20:58:34.715   336 16188 I resolv  : res_nsend: used send_dg 104 terrno: 0
-12-31 20:58:34.715   336 16188 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-12-31 20:58:35.826   336 16194 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 20:58:35.826   336 16196 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 20:58:35.826   336 16195 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 20:58:35.827   336 16195 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f3a6b0
-12-31 20:58:35.827   336 16195 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 20:58:35.827   336 16196 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 20:58:35.827   336 16196 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 20:58:36.355   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 20:58:37.832   336 16197 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 20:58:37.832   336 16199 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 20:58:37.832   336 16199 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 20:58:37.832   336 16199 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 20:58:37.832   336 16198 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 20:58:37.832   336 16198 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f3a6b0
-12-31 20:58:37.832   336 16198 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:50:48.826   335 16362 I resolv  : res_nsend: used send_dg 104 terrno: 0
+12-31 21:50:48.827   335 16362 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+12-31 21:50:48.842   335 16364 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 21:50:48.842   335 16365 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 21:50:48.842   335 16366 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 21:50:48.842   335 16366 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 21:50:48.842   335 16366 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:50:48.843   335 16365 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 21:50:48.843   335 16365 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:50:50.645   828   828 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-31 21:50:50.848   335 16371 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 21:50:50.848   335 16373 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 21:50:50.848   335 16373 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 21:50:50.848   335 16373 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:50:50.848   335 16372 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 21:50:50.848   335 16372 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 21:50:50.848   335 16372 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:50:51.136   828   828 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 --------- beginning of kernel
-12-31 20:58:38.512     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16200 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 21:50:52.601     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16374 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -127,8 +127,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
-- أبطأ الشاشات: qibla 19ث · afkar_mutallim 15ث · study_dictionary 15ث · prayer 15ث · dofaati 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1002ms
+- أبطأ الشاشات: qibla 21ث · afkar_mutallim 16ث · prayer 15ث · whiteboard 15ث · study_tools 15ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -162,26 +162,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 21:06:01.906   336 20797 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-12-31 21:06:01.952   336 20796 I resolv  : res_nsend: used send_dg 104 terrno: 0
-12-31 21:06:01.952   336 20796 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-12-31 21:06:02.063   336 20798 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 21:06:02.063   336 20800 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 21:06:02.064   336 20799 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 21:06:02.064   336 20799 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35370
-12-31 21:06:02.064   336 20799 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 21:06:02.064   336 20800 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 21:06:02.064   336 20800 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 21:06:03.996   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 21:06:04.069   336 20805 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 21:06:04.070   336 20807 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 21:06:04.070   336 20807 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 21:06:04.070   336 20807 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 21:06:04.070   336 20806 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 21:06:04.070   336 20806 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35370
-12-31 21:06:04.070   336 20806 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:58:24.228   335 20984 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+12-31 21:58:24.303   335 20983 I resolv  : res_nsend: used send_dg 104 terrno: 0
+12-31 21:58:24.303   335 20983 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+12-31 21:58:24.323   335 20985 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 21:58:24.323   335 20987 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 21:58:24.323   335 20986 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 21:58:24.323   335 20986 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 21:58:24.323   335 20986 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:58:24.323   335 20987 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 21:58:24.323   335 20987 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:58:24.839   828   828 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 21:58:26.328   335 20992 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 21:58:26.329   335 20994 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 21:58:26.329   335 20993 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 21:58:26.329   335 20993 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 21:58:26.329   335 20993 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 21:58:26.329   335 20994 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 21:58:26.329   335 20994 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 --------- beginning of kernel
-12-31 21:06:05.778     0     0 I logd    : logdr: UID=2000 GID=2000 PID=20808 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 21:58:28.089     0     0 I logd    : logdr: UID=2000 GID=2000 PID=20995 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -192,8 +192,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1029ms
-- أبطأ الشاشات: ai 18ث · quran_audio 15ث · fahim_whiteboard 15ث · documents 15ث · chess 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1018ms
+- أبطأ الشاشات: ai 21ث · chess 15ث · quran_audio 15ث · quran 15ث · numbers 15ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -210,7 +210,7 @@
 | onboarding | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: (بدون علامة محددة) · 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
 | exam_simulator | OK | (بدون علامة محددة) · لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-| login | OK | (بدون علامة محددة) · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.204151@example.com / تذكرني |
+| login | OK | (بدون علامة محددة) · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.213359@example.com / تذكرني |
 | register | OK | (بدون علامة محددة) · إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
 | feedback | OK | (بدون علامة محددة) · مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
 | subscription | OK | (بدون علامة محددة) · الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
@@ -225,26 +225,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 21:12:46.566   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 21:12:48.347   336 24994 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 21:12:48.348   336 24996 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 21:12:48.348   336 24996 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 21:12:48.348   336 24996 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 21:12:48.348   336 24995 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 21:12:48.348   336 24995 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35370
-12-31 21:12:48.348   336 24995 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 21:12:48.695   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-12-31 21:12:48.705   831   883 D EGL_emulation: app_time_stats: avg=21549.03ms min=51.95ms max=43046.10ms count=2
+12-31 22:05:11.875   335 25122 I resolv  : doQuery: rcode=0, ancount=2, return value=92
 --------- beginning of kernel
-12-31 21:12:49.520     0     0 I logd    : logdr: UID=2000 GID=2000 PID=24997 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-12-31 21:12:49.570   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 21:12:50.353   336 25000 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-12-31 21:12:50.353   336 25002 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 21:12:50.353   336 25002 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35010
-12-31 21:12:50.353   336 25002 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 21:12:50.353   336 25001 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 21:12:50.353   336 25001 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7912a3f35370
-12-31 21:12:50.354   336 25001 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 22:05:12.660     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-31 22:05:12.779   335 25127 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 22:05:12.779   335 25129 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 22:05:12.779   335 25129 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 22:05:12.779   335 25129 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 22:05:12.780   335 25128 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 22:05:12.780   335 25128 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 22:05:12.780   335 25128 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 22:05:13.461   828   828 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 22:05:14.785   335 25130 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 22:05:14.785   335 25132 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 22:05:14.785   335 25131 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 22:05:14.785   335 25131 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca4090
+12-31 22:05:14.786   335 25131 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 22:05:14.786   335 25132 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7ccbb3ca1930
+12-31 22:05:14.786   335 25132 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 22:05:15.673     0     0 I logd    : logdr: UID=2000 GID=2000 PID=25133 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 22:05:16.465   828   828 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 ```
 
 ### crash buffer: فاضي
@@ -255,5 +255,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1029ms
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1030ms
 - أبطأ الشاشات: onboarding 19ث · exam_simulator 15ث · register 15ث · login 15ث · addons 15ث
