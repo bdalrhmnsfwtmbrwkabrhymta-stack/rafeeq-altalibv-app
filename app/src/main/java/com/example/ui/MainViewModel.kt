@@ -204,7 +204,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 methodName = settings.calculationMethod,
                 madhabName = settings.madhab
             )
-            PrayerTimesCalculator.calculatePrayerTimes(
+            val computed = PrayerTimesCalculator.calculatePrayerTimes(
                 latitude = settings.latitude,
                 longitude = settings.longitude,
                 method = calcMethod,
@@ -213,7 +213,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 dstMode = settings.dstMode,
                 madhabName = settings.madhab
             )
-        } catch (_: Exception) {
+            // تشخيص مؤقت (رن ٤١): كارت المواقيت فضل «مش متاحة» رغم إن الموقع
+            // اتحدد. السطر ده بيطبع المدخلات والمخرجات عشان نعرف السبب الحقيقي.
+            android.util.Log.i(
+                "QA_PRAYER",
+                "lat=${settings.latitude} lon=${settings.longitude} " +
+                    "city=${settings.cityLocation} country=${settings.countryLocation} " +
+                    "method=${settings.calculationMethod} online=${resolvedOnline != null} " +
+                    "plausible=${computed?.isPlausible} fajr=${computed?.fajr?.timeString} " +
+                    "dhuhr=${computed?.dhuhr?.timeString} maghrib=${computed?.maghrib?.timeString}"
+            )
+            computed
+        } catch (e: Exception) {
+            android.util.Log.i("QA_PRAYER", "calc exception: ${e::class.java.simpleName}: ${e.message}")
             null
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
