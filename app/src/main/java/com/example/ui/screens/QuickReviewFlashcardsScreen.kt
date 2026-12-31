@@ -748,15 +748,15 @@ fun QuickReviewSetupView(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
                 actions = {
                     IconButton(onClick = onOpenHistory) {
-                        Icon(Icons.Default.QueryStats, contentDescription = "History & Stats", tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.QueryStats, contentDescription = "السجل والإحصاءات", tint = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(onClick = onNavigateToDeckManager) {
-                        Icon(Icons.Default.Layers, contentDescription = "All Decks", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.Layers, contentDescription = "كل المجموعات", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -1472,19 +1472,19 @@ fun QuickReviewPlayerView(
                 },
                 navigationIcon = {
                     IconButton(onClick = onClosePlayer) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق")
                     }
                 },
                 actions = {
                     IconButton(onClick = onToggleBookmark) {
                         Icon(
                             if (currentCard.isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = "Bookmark",
+                            contentDescription = "حفظ في المفضلة",
                             tint = if (currentCard.isBookmarked) Color(0xFFFF7A00) else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = onSaveToLibrary) {
-                        Icon(Icons.Default.Save, contentDescription = "Save Deck", tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.Save, contentDescription = "حفظ المجموعة", tint = MaterialTheme.colorScheme.primary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
