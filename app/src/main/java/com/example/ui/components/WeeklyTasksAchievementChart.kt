@@ -48,7 +48,8 @@ fun WeeklyTasksAchievementChart(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .testTag("weekly_achievement_chart_card")
-            .clickable { onNavigateToTasks() },.semantics { contentDescription = "مهام النهارده" }
+            .clickable { onNavigateToTasks() }
+            .semantics { contentDescription = "مهام النهارده" }
         shape = RoundedCornerShape(16.dp),
         color = ChartCardSurface,
         border = BorderStroke(1.dp, ChartSecondarySurface)
