@@ -101,10 +101,15 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
             LinearProgressIndicator(progress = { if (todaysTasks.isEmpty()) 0f else todaysTasks.count { it.isCompleted }.toFloat() / todaysTasks.size },
                 modifier = Modifier.fillMaxWidth())
         }
-        ReferencePanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
-            StudySectionTitle("رفيق المذاكرة")
-            ReferenceCopy("يلا نذاكر سوا؟ · معاينة")
-            ReferenceButton("ابدأ معاه", { detail = "buddy" })
+        // رن ٤٦: كارت «رفيق المذاكرة» كان بيفتح شاشة فاضية (الميزة نفسها
+        // لسه مش موجودة). زر بيوصّل لصفحة فاضية أسوأ من مفيش زر — مخفي
+        // لحد ما الميزة تتحقق.
+        if (false) {
+            ReferencePanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
+                StudySectionTitle("رفيق المذاكرة")
+                ReferenceCopy("يلا نذاكر سوا؟ · معاينة")
+                ReferenceButton("ابدأ معاه", { detail = "buddy" })
+            }
         }
         StudyCardGrid(listOf(
             StudyCard("better_self", "نسخة أفضل", "أحسن من امبارح", Icons.Default.Spa, PastelMint, EmeraldPrimary),
