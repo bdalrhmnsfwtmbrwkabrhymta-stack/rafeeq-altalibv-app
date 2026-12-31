@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
@@ -50,7 +51,7 @@ fun GamesScreen(
                 description = "امتحان تفاعلي بالذكاء الاصطناعي مخصص لـ $gradeLabel في مادة $focusSubj بطريقة أستاذك",
                 icon = Icons.Default.Quiz,
                 route = "exam_simulator",
-                badge = "مخصص لصفك ⭐",
+                badge = "امتحان ذكي",
                 pastelColor = PastelYellow
             ),
             GameCardItem(
@@ -117,7 +118,7 @@ fun GamesScreen(
             item {
                 CurvedHeader(
                     title = "ألعاب المذاكرة والذكاء 🎮",
-                    subtitle = "مخصصة لـ $gradeLabel (${userSettings.highSchoolBranch}) — العب بذكاء وتفوق!",
+                    subtitle = "العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك",
                     gradientColors = listOf(GamesCrimsonDark, GamesCrimsonPrimary),
                     onMenuClick = onOpenDrawer
                 )
@@ -198,8 +199,13 @@ fun GamesScreen(
                                     text = game.title,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = TextPrimary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
+
+                                Spacer(modifier = Modifier.width(8.dp))
 
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
@@ -210,6 +216,8 @@ fun GamesScreen(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = GamesCrimsonPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                     )
                                 }
@@ -221,7 +229,9 @@ fun GamesScreen(
                                 text = game.description,
                                 fontSize = 12.sp,
                                 color = TextSecondary,
-                                lineHeight = 17.sp
+                                lineHeight = 17.sp,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
