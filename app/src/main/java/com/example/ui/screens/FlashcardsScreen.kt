@@ -386,7 +386,7 @@ fun FlashcardsScreen(
                                     },
                                     navigationIcon = {
                                         IconButton(onClick = { currentScreenMode = "QUICK_REVIEW" }) {
-                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Quick Review")
+                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع للمراجعة السريعة")
                                         }
                                     },
                                     actions = {
@@ -631,10 +631,10 @@ fun DeckCardItem(
                 }
                 Row {
                     IconButton(onClick = onBrowseClick, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.MenuBook, contentDescription = "Browse Cards", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.MenuBook, contentDescription = "تصفح البطاقات", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = onDeleteClick, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete Deck", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "حذف المجموعة", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f))
                     }
                 }
             }
