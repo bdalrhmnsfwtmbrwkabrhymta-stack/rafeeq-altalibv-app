@@ -613,6 +613,7 @@ def main():
         Q.note("أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد")
 
     rows = []
+    DIAG = []
     exit_code = 0
     login_failed = False
     try:
@@ -809,15 +810,16 @@ def main():
                                 % len(SIGS_SEEN))
                     Q.note("وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات")
                     break
-        # تشخيص (رن ٤١): هل المواقيت بتوصل للشبكة من جوّه الإيموليتور؟
+        # تشخيص (رن ٤١) — بيتكتب في التقرير نفسه مش اللوج.
         _rc_n, net_out, _e = Q.sh("adb shell ping -c 2 -W 2 api.aladhan.com")
-        Q.note("شبكة الإيموليتور (api.aladhan.com): %s" % (net_out or "").strip().replace("\n", " ")[:200])
+        DIAG.append("شبكة الإيموليتور (api.aladhan.com): %s"
+                    % ((net_out or "").strip().replace("\n", " ")[:200] or "مفيش رد"))
         _rc_p, pr_out, _e = Q.sh("adb logcat -d -s QA_PRAYER")
-        for line in (pr_out or "").strip().splitlines()[-6:]:
-            Q.note("QA_PRAYER: %s" % line.strip()[:220])
+        for line in (pr_out or "").strip().splitlines()[-4:]:
+            DIAG.append("QA_PRAYER: %s" % line.strip()[:220])
         if DURATIONS:
             slow = sorted(DURATIONS, reverse=True)[:5]
-            Q.note("أبطأ الشاشات: " + " · ".join("%s %.0fث" % (r, d) for d, r in slow))
+            DIAG.append("أبطأ الشاشات: " + " · ".join("%s %.0fث" % (r, d) for d, r in slow))
         server_ok = (os.environ.get("SERVER_OK", "true").lower() == "true")
         if not server_ok:
             rows.append(("rooms", "SKIP_SERVER",
@@ -848,6 +850,7 @@ def main():
             fixed.append((r, st, nt))
         rows[:] = fixed
         lines = ["| الشاشة | الحالة | ملاحظة |", "|---|---|---|"]
+        _diag_head = True
         for r, s, n in rows:
             lines.append("| %s | %s | %s |" % (r, s, n.replace("|", "/")))
         bad = [r for r in rows if r[1] != "OK"]
@@ -903,6 +906,11 @@ def main():
             lines.append("")
             lines.append("### crash buffer: فاضي")
             Q.note("crash buffer: فاضي — مفيش كراش")
+        if DIAG:
+            lines.append("")
+            lines.append("### تشخيص")
+            for d in DIAG:
+                lines.append("- " + d.replace("|", "/"))
         p = os.path.join(Q.OUT, "screens_report.txt")
         with open(p, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
