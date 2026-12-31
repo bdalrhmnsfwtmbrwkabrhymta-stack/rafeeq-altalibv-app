@@ -80,6 +80,65 @@ CONTAINERS = [("الوحدة", "u"), ("الموضوع", "r"), ("موضوع", "r"
               ("محور", "m"), ("unit", "u"), ("module", "m"), ("theme", "t"), ("chapter", "c"),
               ("section", "s"), ("part", "p")]
 
+# ---------------------------------------------------------------- تطبيع النص
+# طبقة نص كتب الوزارة بتطلع لام-ألف مقلوبة («األول» بدل «الأول»)، والكلمات دي
+# بتتشحن وبتتعرض للمستخدم حرفيًا في أسئلة فهم النص. الإصلاح حتمي مش تخمين:
+LAM_ALEF_RULES = (("األ", "الأ"), ("اإل", "الإ"), ("اآل", "الآ"), ("اال", "الا"))
+BROKEN_TOKENS = ("اأ", "اإ", "اآ", "اال")
+AR_WORD_RE = re.compile(r"[\u0600-\u06FF]{2,}")
+BROKEN_TEXT_GATE = 0.5  # نسبة تشويه مسموحة بعد التطبيع (%)
+
+
+def normalize_lam_alef(text):
+    if not isinstance(text, str):
+        return text
+    for src, dst in LAM_ALEF_RULES:
+        text = text.replace(src, dst)
+    return text
+
+
+def normalize_unit_text(unit):
+    """يطبّع كل الحقول النصية في الوحدة (نفس الحقول اللي بتتشحن)."""
+    unit["title"] = normalize_lam_alef(unit.get("title", ""))
+    unit["textExcerpt"] = normalize_lam_alef(unit.get("textExcerpt", ""))
+    for key in ("sentences",):
+        unit[key] = [normalize_lam_alef(x) for x in (unit.get(key) or [])]
+    for key in ("facts", "rules"):
+        items = []
+        for item in unit.get(key) or []:
+            if isinstance(item, dict):
+                item = dict(item)
+                for k in ("text", "evidence"):
+                    if k in item:
+                        item[k] = normalize_lam_alef(item[k])
+            items.append(item)
+        unit[key] = items
+    vocab = []
+    for item in unit.get("vocabulary") or []:
+        if isinstance(item, dict):
+            item = dict(item)
+            for k in ("term", "meaning", "evidence"):
+                if k in item:
+                    item[k] = normalize_lam_alef(item[k])
+        vocab.append(item)
+    unit["vocabulary"] = vocab
+    return unit
+
+
+def broken_text_ratio(unit):
+    """نسبة الكلمات المشوّهة في الوحدة (%)."""
+    chunks = [unit.get("textExcerpt", "")] + list(unit.get("sentences") or [])
+    for key in ("facts", "rules"):
+        for item in unit.get(key) or []:
+            chunks.append(item.get("text", "") if isinstance(item, dict) else str(item))
+    text = "\n".join(c for c in chunks if c)
+    words = AR_WORD_RE.findall(text)
+    if not words:
+        return 0.0
+    broken = sum(text.count(tok) for tok in BROKEN_TOKENS)
+    return broken / len(words) * 100.0
+
+
 ARABIC_SUBJECTS = {"ARABIC", "MATH", "SCIENCE", "PHYSICS", "CHEMISTRY", "BIOLOGY",
                    "HISTORY", "GEOGRAPHY", "PHILOSOPHY", "PSYCHOLOGY", "SOCIAL", "GEOLOGY"}
 LANGUAGE_SUBJECTS = {"ARABIC", "ENGLISH", "FRENCH"}
@@ -789,6 +848,15 @@ def main():
                 "reviewNeeded": needs_review,
                 "contentScore": content,
             }
+            # تطبيع لام-ألف قبل الشحن، وبوابة: أي وحدة لسه مشوّهة متتشحنش.
+            scope_full = normalize_unit_text(scope_full)
+            broken_ratio = broken_text_ratio(scope_full)
+            if broken_ratio > BROKEN_TEXT_GATE:
+                needs_review = True
+                scope_full["reviewNeeded"] = True
+                scope_full["brokenTextRatio"] = round(broken_ratio, 2)
+                report["totals"].setdefault("unitsBrokenText", 0)
+                report["totals"]["unitsBrokenText"] += 1
             target = (review_dir if needs_review else os.path.join(args.out, "units"))
             with open(os.path.join(target, f"{unit_id}.json"), "w", encoding="utf-8") as f:
                 json.dump(scope_full, f, ensure_ascii=False, indent=1)
