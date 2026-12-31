@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: delivery-${{ github.ref }}
@@ -143,13 +144,15 @@ jobs:
           sha256sum "/tmp/${NAME}" | tee /tmp/delivery-sha.txt
           echo "size: $(stat -c %s "/tmp/${NAME}") bytes" | tee -a /tmp/delivery-sha.txt
           TAG="release-${SHA8}-${VC}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "/tmp/${NAME}" --clobber
+          # نفس وصفة publish-apk.yml اللي بتشتغل فعلًا في المستودع ده:
+          # من غير --target، وبنمرّر --repo صريح.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "/tmp/${NAME}" --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" "/tmp/${NAME}" \
+              --repo "$GITHUB_REPOSITORY" \
               --title "تسليم ${VC} (${VN})" \
-              --notes "نسخة release كاملة المحتوى — كوميت ${GITHUB_SHA}" \
-              --target "$GITHUB_SHA"
+              --notes "نسخة release كاملة المحتوى — كوميت ${GITHUB_SHA} · sha256 $(cut -d' ' -f1 /tmp/delivery-sha.txt)"
           fi
           {
             echo "### نسخة التسليم"
@@ -161,6 +164,7 @@ jobs:
           echo "::notice::release $TAG · asset $NAME"
 
       - name: Upload the delivery APK as an artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mutaalim-release-${{ github.event.inputs.version_code || '999' }}
