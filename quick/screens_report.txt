@@ -1,0 +1,58 @@
+| الشاشة | الحالة | ملاحظة |
+|---|---|---|
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+| first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+| home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+| games | OK | ألعاب المذاكرة والذكاء 🎮 / العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك / مخصص لصفك: الصف الثالث الثانوي 🏆 / التركيز ال |
+| rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+| rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside | DUPLICATE | نسخة بايت ببايت من 10_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside_chat.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+
+**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+
+### mResumedActivity في آخر الرن
+```
+فاضي
+```
+### آخر ٢٠ سطر من logcat
+```
+12-31 20:52:46.195   335 10594 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 20:52:46.195   335 10596 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 20:52:46.195   335 10596 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78fb5cd8e6d0
+12-31 20:52:46.195   335 10596 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 20:52:46.195   335 10595 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 20:52:46.195   335 10595 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78fb5cd93d70
+12-31 20:52:46.196   335 10595 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 20:52:46.291 10579 10579 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+--------- beginning of system
+12-31 20:52:46.292   520  1772 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-31 20:52:46.292   520  1772 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-31 20:52:46.292  1662  8299 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-31 20:52:46.292  1662  1853 I AiAiEcho: Predicting[0]: 
+12-31 20:52:46.292   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-31 20:52:46.293 10579 10579 D AndroidRuntime: Shutting down VM
+12-31 20:52:46.294  1662  1853 I AiAiEcho: EchoTargets: 
+12-31 20:52:46.294  1662  1853 I AiAiEcho: Filtered by AiAi flag check: 
+12-31 20:52:46.294  1662  1853 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-31 20:52:46.294  1662  1853 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-31 20:52:46.295   824   824 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+```
+
+### crash buffer: فاضي
+
+### تشخيص
+- QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/nc: rc=0 NC_OK
+- نت/dns: rc=0 [init.svc.mdnsd]: [running]
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1024ms
+- أبطأ الشاشات: games 19ث · home 15ث

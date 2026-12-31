@@ -1,0 +1,120 @@
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:853: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+  "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
+20:45:30  حساب الشاشات: 200 Mim8abj7TkW68OM8TeExO3jfRN32
+20:45:31  لقطات سريعة: 2 مسار (home, games)
+20:45:31  geo fix rc=0 OK
+20:46:29  SHOT screens/01_screen_login.png
+20:46:33  لقطة الدخول: login → OK
+20:46:55  تركيز الإيميل: الخانة اتاخدت
+20:47:00  كتابة الإيميل: وصلت (محاولة 1)
+20:47:03  تركيز الباسورد: الخانة اتاخدت
+20:47:08  كتابة الباسورد: وصلت (محاولة 1)
+20:47:10  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+20:47:23  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.quick.204529@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  تسجيل الدخول  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حساب جديد
+20:47:41  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+20:47:45  دخول: شيت إعداد واقف — بشيله
+20:47:56  دخول: شيت إعداد واقف — بشيله
+20:48:06  دخول: شيت إعداد واقف — بشيله
+20:48:15  دخول: شيت إعداد واقف — بشيله
+20:48:25  دخول: شيت إعداد واقف — بشيله
+20:48:32  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
+12-31 20:47:14.699  6506  6553 I FirebaseAuth: Logging in as qa.quick.204529@example.com with empty reCAPTCHA token
+12-31 20:47:17.075  6506  6560 D FirebaseAuth: Notifying id token listeners about user ( Mim8abj7TkW68OM8TeExO3jfRN32 ).
+12-31 20:47:17.075  6506  6560 D FirebaseAuth: Notifying auth state listeners about user ( Mim8abj7TkW68OM8TeExO3jfRN32 ). · كراش: 
+20:48:49  دخول: الحساب داخل بالفعل (محاولة 2)
+20:48:49  دخول الشاشات: True
+20:48:49  geo fix rc=0 OK
+20:48:51  أذونات الموقع والتنبيهات والبطارية اتمنحت
+20:49:14  الجولة: اتخطّت عند البطاقة 1
+20:49:17  الجولة: اتخطّت والرئيسية ظهرت
+20:49:17  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+20:49:53  الشيتات: اتقفلت
+20:50:02  SHOT screens/02_screen_home.png
+20:50:08  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
+20:50:19  SHOT screens/03_screen_games.png
+20:50:27  شاشة games → OK ألعاب المذاكرة والذكاء 🎮 | العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك | مخصص لصفك: الصف الثالث الثانوي 🏆 | التركيز ال
+20:50:38  SHOT screens/04_screen_rooms_hub.png
+20:50:44  شاشة rooms_hub → OK
+20:50:51  SHOT screens/05_screen_rooms_wizard_1_name.png
+20:50:57  شاشة rooms_wizard_1_name → OK
+20:51:03  SHOT screens/06_screen_rooms_wizard_1_typed.png
+20:51:09  شاشة rooms_wizard_1_typed → OK
+20:51:16  SHOT screens/07_screen_rooms_wizard_2_seats.png
+20:51:22  شاشة rooms_wizard_2_seats → OK
+20:51:29  SHOT screens/08_screen_rooms_wizard_2_selected.png
+20:51:35  شاشة rooms_wizard_2_selected → OK
+20:51:42  SHOT screens/09_screen_rooms_wizard_3_character.png
+20:51:48  شاشة rooms_wizard_3_character → OK
+20:52:02  SHOT screens/10_screen_rooms_wizard_4_code.png
+20:52:08  شاشة rooms_wizard_4_code → OK
+20:52:10  مالقيتش زر: ادخل القعدة
+20:52:19  SHOT DUPLICATE screen_rooms_inside — نفس الشاشة اللي قبلها
+20:52:19  SHOT screens/11_screen_rooms_inside_DUPLICATE.png
+20:52:24  شاشة rooms_inside → DUPLICATE
+20:52:29  SHOT screens/12_screen_rooms_inside_chat.png
+20:52:35  شاشة rooms_inside_chat → OK
+20:52:41  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
+20:52:41  SHOT screens/13_screen_rooms_inside_hand_DUPLICATE.png
+20:52:47  شاشة rooms_inside_hand → DUPLICATE
+20:52:48  تشخيص آخر الرن: اتسجّل
+20:52:48  crash buffer: فاضي — مفيش كراش
+20:52:48  التقرير: screens/screens_report.txt
+20:52:48  | الشاشة | الحالة | ملاحظة |
+20:52:48  |---|---|---|
+20:52:48  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+20:52:48  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+20:52:48  | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+20:52:48  | games | OK | ألعاب المذاكرة والذكاء 🎮 / العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك / مخصص لصفك: الصف الثالث الثانوي 🏆 / التركيز ال |
+20:52:48  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+20:52:48  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_inside | DUPLICATE | نسخة بايت ببايت من 10_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+20:52:48  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside_chat.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+20:52:48  
+20:52:48  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+20:52:48  
+20:52:48  ### mResumedActivity في آخر الرن
+20:52:48  ```
+20:52:48  فاضي
+20:52:48  ```
+20:52:48  ### آخر ٢٠ سطر من logcat
+20:52:48  ```
+20:52:48  12-31 20:52:46.195   335 10594 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+20:52:48  12-31 20:52:46.195   335 10596 I resolv  : res_nmkquery: (QUERY, IN, A)
+20:52:48  12-31 20:52:46.195   335 10596 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78fb5cd8e6d0
+20:52:48  12-31 20:52:46.195   335 10596 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+20:52:48  12-31 20:52:46.195   335 10595 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+20:52:48  12-31 20:52:46.195   335 10595 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78fb5cd93d70
+20:52:48  12-31 20:52:46.196   335 10595 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+20:52:48  12-31 20:52:46.291 10579 10579 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+20:52:48  --------- beginning of system
+20:52:48  12-31 20:52:46.292   520  1772 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+20:52:48  12-31 20:52:46.292   520  1772 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+20:52:48  12-31 20:52:46.292  1662  8299 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+20:52:48  12-31 20:52:46.292  1662  1853 I AiAiEcho: Predicting[0]: 
+20:52:48  12-31 20:52:46.292   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+20:52:48  12-31 20:52:46.293 10579 10579 D AndroidRuntime: Shutting down VM
+20:52:48  12-31 20:52:46.294  1662  1853 I AiAiEcho: EchoTargets: 
+20:52:48  12-31 20:52:46.294  1662  1853 I AiAiEcho: Filtered by AiAi flag check: 
+20:52:48  12-31 20:52:46.294  1662  1853 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+20:52:48  12-31 20:52:46.294  1662  1853 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+20:52:48  12-31 20:52:46.295   824   824 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+20:52:48  ```
+20:52:48  
+20:52:48  ### crash buffer: فاضي
+20:52:48  
+20:52:48  ### تشخيص
+20:52:48  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+20:52:48  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+20:52:48  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+20:52:48  - نت/proxy: rc=0 null
+20:52:48  - نت/nc: rc=0 NC_OK
+20:52:48  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+20:52:48  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1024ms
+20:52:48  - أبطأ الشاشات: games 19ث · home 15ث
+20:52:48  فشل: 2 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside, rooms_inside_hand)
