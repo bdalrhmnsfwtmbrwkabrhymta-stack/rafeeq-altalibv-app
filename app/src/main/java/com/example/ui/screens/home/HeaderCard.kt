@@ -96,7 +96,7 @@ fun HeaderCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "من تطوير عبد الرحمن صفوت عطا",
+                            text = "Dev: Abd El-Rahman",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFC2410C)
@@ -104,7 +104,7 @@ fun HeaderCard(
                         Spacer(modifier = Modifier.width(3.dp))
                         Icon(
                             imageVector = Icons.Default.Verified,
-                            contentDescription = "موثّق",
+                            contentDescription = "Verified",
                             tint = Color(0xFFE2574C),
                             modifier = Modifier.size(13.dp)
                         )
@@ -249,7 +249,7 @@ fun HeaderCard(
                         }
 
                         Text(
-                            text = "\u2066${currentQuoteIndex + 1}/${todayQuotes.size}\u2069",
+                            text = "${currentQuoteIndex + 1}/${todayQuotes.size}",
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF64748B)
