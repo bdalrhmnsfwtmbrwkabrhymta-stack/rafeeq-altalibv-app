@@ -460,7 +460,7 @@ fun PrayerTimeRowCard(
                     ) {
                         Icon(
                             Icons.Default.VolumeUp,
-                            contentDescription = "Listen",
+                            contentDescription = "استماع",
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -473,7 +473,7 @@ fun PrayerTimeRowCard(
                 ) {
                     Icon(
                         Icons.Outlined.ContentCopy,
-                        contentDescription = "Copy",
+                        contentDescription = "نسخ",
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.outline
                     )
