@@ -81,6 +81,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 private val QUICK_REACTION_EMOJIS = listOf("❤️", "👍", "🔥", "😂", "🤲", "👏")
 
@@ -2496,7 +2498,7 @@ private fun CloudChatMessageBubble(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (isMe) Color.White.copy(alpha = 0.18f) else Color(0xFFEEF2FF))
-                            .clickable { onPlayAudio() }
+                            .clickable { onPlayAudio() }.semantics { contentDescription = "تشغيل الرسالة الصوتية" }
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("cloud_chat_audio")
                     ) {

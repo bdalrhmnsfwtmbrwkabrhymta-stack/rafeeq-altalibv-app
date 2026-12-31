@@ -415,16 +415,19 @@ def prepare_app():
     # الإموليتور يبطأ. بنقفله من الأول، وبنمنع دايالوجات الخلفية.
     Q.sh("adb shell settings put global anr_show_background 0")
     Q.sh("adb shell am force-stop com.google.android.apps.nexuslauncher")
-    # جولة البطاقات الـ٧ (باتش ٠٢٠): لو ظهرت، لازم تتخطى قبل أي لقطة.
-    try:
-        import qa_login as _L
-        if _L.skip_tour(say=Q.note):
-            Q.note("الجولة اتخطّت قبل التصوير")
-    except Exception as exc:  # noqa: BLE001
-        Q.note("تخطّي الجولة ما اشتغلش: %s" % exc)
     Q.sh("adb shell am force-stop %s" % Q.PKG)
     time.sleep(2.0)
     open_route("home", wait=5.0)
+    # جولة البطاقات الـ٧ بتظهر **بعد** فتح الرئيسية، فالتخطي لازم يكون بعد
+    # الفتح — قبل كده كان بيتخطى جولة مش ظاهرة أصلًا، والرئيسية ما بتظهرش.
+    try:
+        import qa_login as _L
+        if _L.skip_tour(say=Q.note):
+            Q.note("الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور")
+        else:
+            Q.note("تحذير: الجولة ما اتخطّتش — صورة home ممكن تطلع كارت جولة")
+    except Exception as exc:  # noqa: BLE001
+        Q.note("تخطّي الجولة ما اشتغلش: %s" % exc)
     # شاشة «استكمال بيانات الحساب» لازم تكون عدّت — لو لسه، بنكملها بالإحداثيات
     # ولو ما اتعدهتش بنفشل بدل ما نصوّر ٨٤ نسخة منها (رن ٨).
     if qa_login._profile_screen_visible():
@@ -648,8 +651,21 @@ def main():
             fixed.append((r, st, nt))
         rows[:] = fixed
         bad = [r for r in rows if r[1] != "OK"]
-        lines.append("الصور على القرص: %d · الصفوف: %d · **سليمة على القرص: %d** · فيها مشكلة: %d"
-                     % (n_png, len(rows), ok_on_disk, len(rows) - ok_on_disk))
+        # قاعدة: «سليمة» = عدد ملفات PNG على القرص اللي حجمها > ٥ ك.ب.
+        # رقم واحد من القرص، ومجموعه مايعديش عدد الملفات.
+        n_png_ok = 0
+        for f in os.listdir(Q.OUT) if os.path.isdir(Q.OUT) else []:
+            if not f.lower().endswith(".png"):
+                continue
+            try:
+                if os.path.getsize(os.path.join(Q.OUT, f)) >= MIN_PNG:
+                    n_png_ok += 1
+            except OSError:
+                pass
+        no_file = [r[0] for r in rows if r[1] == "OK"] + []
+        lines.append("**صور سليمة على القرص (>٥ ك.ب): %d** · كل ملفات PNG: %d · الصفوف: %d · صفوف OK بلا ملف: %d · فيها مشكلة: %d"
+                     % (n_png_ok, n_png, len(rows), len(rows) - ok_on_disk,
+                        len([r for r in rows if r[1] != "OK"])))
         # تشخيص آخر الرن: التطبيق سب المقدمة ليه؟ (رن ١٧ ساب المقدمة وcrash فاضي)
         try:
             _rc, resumed, _ = Q.sh("adb shell dumpsys activity activities | grep -m3 mResumedActivity")

@@ -62,6 +62,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 private val TrainerGreen = Color(0xFF16A34A)
 private val TrainerDarkGreen = Color(0xFF15803D)
@@ -396,7 +398,7 @@ fun BookTrainerScreen(
                                         .height(126.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(TrainerMintBg.copy(alpha = 0.55f))
-                                        .clickable { showSourcePickerSheet = true },
+                                        .clickable { showSourcePickerSheet = true },.semantics { contentDescription = "اختيار المصدر" }
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Canvas(modifier = Modifier.fillMaxSize()) {

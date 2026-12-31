@@ -28,6 +28,8 @@ import com.example.domain.english.EnglishReviewDueData
 import com.example.domain.english.ReviewDueItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Screen matching Screenshot 3: "راجع اللي استحق"
@@ -185,7 +187,7 @@ fun EnglishReviewDueScreen(
                 // Hint Button "تلميح 💡"
                 Row(
                     modifier = Modifier
-                        .clickable { showHintDialog = true }
+                        .clickable { showHintDialog = true }.semantics { contentDescription = "تلميح" }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

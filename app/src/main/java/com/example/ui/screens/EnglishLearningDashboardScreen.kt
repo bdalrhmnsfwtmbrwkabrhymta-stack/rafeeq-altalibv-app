@@ -52,6 +52,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import com.example.data.prayer.arabicDigits
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 // Simple custom routing state for modular feature integration
 sealed class EnglishSubScreen {
@@ -699,7 +701,7 @@ fun DashboardContent(
                             .size(40.dp)
                             .background(Color(0xFF7C5CFC), shape = CircleShape)
                     ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Default.PlayArrow, contentDescription = "افتح الدرس", tint = Color.White)
                     }
                 }
             }
@@ -932,7 +934,7 @@ fun DashboardListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = !isLocked) { onClick() }
+            .clickable(enabled = !isLocked) { onClick() }.semantics { contentDescription = "افتح الدرس" }
             .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp)),
         colors = CardDefaults.cardColors(containerColor = if (isLocked) Color(0xFFF1F5F9).copy(alpha = 0.6f) else Color.White),
         shape = RoundedCornerShape(16.dp)

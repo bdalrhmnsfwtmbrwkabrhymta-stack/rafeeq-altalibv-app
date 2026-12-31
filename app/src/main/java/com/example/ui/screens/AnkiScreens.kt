@@ -1467,7 +1467,7 @@ fun CardBrowserScreen(
                                     Column(horizontalAlignment = Alignment.End) {
                                         Text(arabicDigits("${card.masteryPercentage}%"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                         IconButton(onClick = { viewModel.deleteFlashcard(card) }) {
-                                            Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
+                                            Icon(Icons.Default.Delete, "حذف البطاقة", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                                         }
                                     }
                                 }

@@ -58,6 +58,8 @@ import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
 import java.io.File
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * شاشة المنشور الجديد — نفس فكرة شاشة «إنشاء منشور» في فيسبوك:
@@ -309,7 +311,7 @@ fun NewPostScreen(
                 color = Color.White,
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDDDDDD)),
                 modifier = Modifier
-                    .clickable { picker.launch("image/*") }
+                    .clickable { picker.launch("image/*") }.semantics { contentDescription = "اختيار صورة" }
                     .testTag("btn_newpost_gallery_top")
             ) {
                 Row(
@@ -332,7 +334,7 @@ fun NewPostScreen(
                 color = Color.White,
                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDDDDDD)),
                 modifier = Modifier
-                    .clickable { startCamera() }
+                    .clickable { startCamera() }.semantics { contentDescription = "فتح الكاميرا" }
                     .testTag("btn_newpost_camera_top")
             ) {
                 Row(

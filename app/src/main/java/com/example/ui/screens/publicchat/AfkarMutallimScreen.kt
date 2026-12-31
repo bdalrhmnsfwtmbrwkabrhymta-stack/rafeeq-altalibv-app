@@ -69,6 +69,8 @@ import com.example.ui.MainViewModel
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * «أفكار متعلم» — فيد على سيرفر اللابتوب بنفس شكل شاشة المجتمع:
@@ -216,7 +218,7 @@ fun AfkarMutallimScreen(
                 tint = Color(0xFF2E7D32),
                 modifier = Modifier
                     .size(28.dp)
-                    .clickable { showComposer = true }
+                    .clickable { showComposer = true }.semantics { contentDescription = "اكتب منشور" }
             )
         }
 
@@ -609,7 +611,7 @@ private fun PostCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable { onToggleComments() }
+                    .clickable { onToggleComments() }.semantics { contentDescription = "التعليقات" }
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically

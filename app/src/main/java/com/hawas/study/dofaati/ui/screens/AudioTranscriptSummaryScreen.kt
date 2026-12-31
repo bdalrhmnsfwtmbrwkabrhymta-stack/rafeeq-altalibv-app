@@ -132,6 +132,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.text.style.TextOverflow
 import org.json.JSONObject
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun AudioTranscriptSummaryScreen(viewModel: DofaatiViewModel) {
@@ -2333,7 +2335,7 @@ fun LectureSavedScreen(
                             color = Color(0xFFA93123),
                             modifier = Modifier
                                 .size(74.dp)
-                                .clickable { togglePlay() }
+                                .clickable { togglePlay() }.semantics { contentDescription = "تشغيل أو إيقاف" }
                                 .testTag("lecture_saved_play")
                         ) {
                             Box(contentAlignment = Alignment.Center) {

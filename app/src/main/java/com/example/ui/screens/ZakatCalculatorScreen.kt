@@ -30,6 +30,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.ui.MainViewModel
 import java.text.NumberFormat
 import java.util.Locale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,7 +153,7 @@ fun ZakatCalculatorScreen(
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable { showExplanationDialog = true }
+                            .clickable { showExplanationDialog = true }.semantics { contentDescription = "شرح الحساب" }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

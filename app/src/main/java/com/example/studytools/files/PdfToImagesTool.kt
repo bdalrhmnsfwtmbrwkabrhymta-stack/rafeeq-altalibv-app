@@ -68,6 +68,8 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.max
 import kotlin.math.roundToInt
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 enum class PdfToImagesRangeMode(
     val titleAr: String,
@@ -553,7 +555,7 @@ internal fun PdfToImagesToolScreen(
                                                         .width(114.dp)
                                                         .clip(RoundedCornerShape(12.dp))
                                                         .clickable {
-                                                            openSavedImageUri(
+                                                            openSavedImageUri(.semantics { contentDescription = "فتح الصورة" }
                                                                 context = context,
                                                                 uri = savedImg.openUri,
                                                                 mimeType = savedImg.mimeType

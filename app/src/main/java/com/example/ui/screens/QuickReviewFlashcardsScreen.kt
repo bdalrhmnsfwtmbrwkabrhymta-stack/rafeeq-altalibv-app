@@ -59,6 +59,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import com.example.data.prayer.arabicDigits
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 enum class QuickReviewScreenState {
     SETUP,
@@ -1197,7 +1199,7 @@ fun SourceSelectorTile(
 ) {
     Card(
         modifier = modifier
-            .clickable { onClick() }
+            .clickable { onClick() }.semantics { contentDescription = "تقليب البطاقة" }
             .height(105.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(

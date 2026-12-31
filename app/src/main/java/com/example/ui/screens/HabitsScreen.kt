@@ -50,6 +50,8 @@ import com.example.data.database.HabitEntity
 import com.example.ui.MainViewModel
 import kotlin.math.*
 import com.example.data.prayer.arabicDigits
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Habit Definition Model for Preset Categories
@@ -650,7 +652,7 @@ fun HabitPresetCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onAddClick),
+            .clickable(onClick = onAddClick),.semantics { contentDescription = "إضافة عادة" }
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFF1EEF7)),
@@ -898,7 +900,7 @@ fun HabitConfigurationSheetContent(
                         shape = RoundedCornerShape(12.dp),
                         color = Color(0xFFEDE9FE),
                         border = BorderStroke(1.dp, Color(0xFFDDD6FE)),
-                        modifier = Modifier.clickable { onEditReminderClick(idx) }
+                        modifier = Modifier.clickable { onEditReminderClick(idx) }.semantics { contentDescription = "تعديل التذكير" }
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),

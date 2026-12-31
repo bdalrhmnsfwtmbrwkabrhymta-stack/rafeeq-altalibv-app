@@ -36,6 +36,8 @@ import com.example.ui.MainViewModel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun NotesScreen(
@@ -147,7 +149,7 @@ fun NotesScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (selectedTab == "VOICE") MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { selectedTab = "VOICE" }
+                        .clickable { selectedTab = "VOICE" }.semantics { contentDescription = "تسجيل صوتي" }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -173,7 +175,7 @@ fun NotesScreen(
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (selectedTab == "TEXT") MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .clickable { selectedTab = "TEXT" }
+                        .clickable { selectedTab = "TEXT" }.semantics { contentDescription = "ملاحظة نصية" }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {

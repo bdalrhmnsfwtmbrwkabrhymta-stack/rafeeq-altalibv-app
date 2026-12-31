@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.english.EnglishA1Curriculum
 import com.example.domain.english.EnglishProgressRepository
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Screen matching Screenshot 2: "خطتي وجلسة النهارده"
@@ -204,7 +206,7 @@ fun EnglishMyPlanScreen(
                                 color = Color(0xFFEDE9FE),
                                 modifier = Modifier
                                     .align(Alignment.CenterHorizontally)
-                                    .clickable { onOpenLesson(nextLesson.id) }
+                                    .clickable { onOpenLesson(nextLesson.id) }.semantics { contentDescription = "افتح الدرس" }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),

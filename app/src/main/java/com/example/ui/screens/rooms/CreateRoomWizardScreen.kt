@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.ReadexProFontFamily
 import kotlinx.coroutines.launch
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import androidx.compose.ui.semantics.contentDescription
 
 private val PurpleDark = Color(0xFF4A2F86)
 private val PurpleMain = Color(0xFF5E35B1)
@@ -371,7 +372,7 @@ private fun StepSeats(seats: Int, onSeats: (Int) -> Unit) {
                             color = border,
                             shape = RoundedCornerShape(16.dp)
                         )
-                        .clickable(enabled = !locked) { onSeats(count) }
+                        .clickable(enabled = !locked) { onSeats(count) }.semantics { contentDescription = "اختيار عدد المقاعد" }
                         .padding(vertical = 12.dp)
                         .testTag("seat_$count"),
                     horizontalAlignment = Alignment.CenterHorizontally

@@ -65,6 +65,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 enum class WatermarkPositionOption(
     val labelAr: String,
@@ -945,7 +947,7 @@ internal fun WatermarkPdfToolScreen(
                                                     shape = CircleShape
                                                 )
                                                 .clickable(enabled = !isApplying) {
-                                                    selectedColor = choice
+                                                    selectedColor = choice.semantics { contentDescription = "اختيار اللون" }
                                                 }
                                                 .testTag("watermark_color_${choice.name.lowercase()}"),
                                             contentAlignment = Alignment.Center

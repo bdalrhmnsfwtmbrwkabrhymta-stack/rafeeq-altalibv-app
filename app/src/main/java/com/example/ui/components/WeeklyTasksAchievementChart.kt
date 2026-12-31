@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.database.TaskEntity
 import com.example.ui.theme.AlexandriaFontFamily
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 private val ChartCardSurface = Color(0xFFFFFFFF)
 private val ChartSecondarySurface = Color(0xFFF0F1F6)
@@ -46,7 +48,7 @@ fun WeeklyTasksAchievementChart(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .testTag("weekly_achievement_chart_card")
-            .clickable { onNavigateToTasks() },
+            .clickable { onNavigateToTasks() },.semantics { contentDescription = "مهام النهارده" }
         shape = RoundedCornerShape(16.dp),
         color = ChartCardSurface,
         border = BorderStroke(1.dp, ChartSecondarySurface)
