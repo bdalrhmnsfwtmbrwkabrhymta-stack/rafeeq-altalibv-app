@@ -94,6 +94,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -1042,7 +1045,10 @@ private fun AuthCapsuleTextField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                        color = AuthSubtitleColor.copy(alpha = 0.75f)
+                        color = AuthSubtitleColor.copy(alpha = 0.75f),
+                        // العنصر ده بصري بس — الاسم الحقيقي على خانة الكتابة نفسها،
+                        // وإلا قارئ الشاشة والأتمتة بيشوفوا نص ميت بدل خانة.
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                 }
                 BasicTextField(
@@ -1065,6 +1071,9 @@ private fun AuthCapsuleTextField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(testTagName)
+                        // F-026: من غير الاسم ده الخانة بتطلع عقدة من غير اسم في
+                        // شجرة الـaccessibility (uiautomator كان بيشوف النص الميت بس).
+                        .semantics { contentDescription = placeholder }
                 )
             }
             if (isPassword && onTogglePasswordVisibility != null) {
@@ -1723,14 +1732,15 @@ fun GoogleProfileCompletionScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 3. Mandatory Mobile Phone Number
+                // 3. Mobile phone — OPTIONAL. مفيش أي وظيفة في التطبيق بتتحقق من
+                // الرقم ولا بتحتاجه، وكان بيحبس أي مستخدم جوجل جديد على الشاشة دي.
                 AuthCapsuleTextField(
                     value = phoneNumber,
                     onValueChange = {
                         viewModel.clearAuthError()
                         phoneNumber = it
                     },
-                    placeholder = "رقم الموبايل",
+                    placeholder = "رقم الموبايل (اختياري)",
                     leadingIcon = Icons.Outlined.Phone,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Phone,
