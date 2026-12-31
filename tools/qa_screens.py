@@ -626,19 +626,8 @@ def main():
     finally:
         Q.fs_delete_doc(api_key, token, args.project, args.database, "users/" + uid)
         Q.delete_account(api_key, token)
-        lines = ["| الشاشة | الحالة | ملاحظة |", "|---|---|---|"]
-        for r, s, n in rows:
-            lines.append("| %s | %s | %s |" % (r, s, n.replace("|", "/")))
-        bad = [r for r in rows if r[1] != "OK"]
-        dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG", "DUPLICATE", "STALL")]
-        dialog_gate = bool(dialogs)
-        lines.append("")
-        try:
-            n_png = len([f for f in os.listdir(Q.OUT) if f.lower().endswith(".png")])
-        except OSError:
-            n_png = -1
-        # الحكم النهائي من **القرص**، مش من اللي الهارنس فاكره:
-        # صف OK من غير ملف = FAIL. ملف ١٤ بايت = FAIL. ملف < ٥ ك.ب = FAIL.
+        # الحكم النهائي من **القرص** قبل ما الجدول يتكتب — عشان الجدول مايقولش OK
+        # على صف مفيش وراه ملف (كان بيحصل مع account وonboarding).
         fixed = []
         ok_on_disk = 0
         for r, st, nt in rows:
@@ -650,6 +639,17 @@ def main():
                     ok_on_disk += 1
             fixed.append((r, st, nt))
         rows[:] = fixed
+        lines = ["| الشاشة | الحالة | ملاحظة |", "|---|---|---|"]
+        for r, s, n in rows:
+            lines.append("| %s | %s | %s |" % (r, s, n.replace("|", "/")))
+        bad = [r for r in rows if r[1] != "OK"]
+        dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG", "DUPLICATE", "STALL")]
+        dialog_gate = bool(dialogs)
+        lines.append("")
+        try:
+            n_png = len([f for f in os.listdir(Q.OUT) if f.lower().endswith(".png")])
+        except OSError:
+            n_png = -1
         bad = [r for r in rows if r[1] != "OK"]
         # قاعدة: «سليمة» = عدد ملفات PNG على القرص اللي حجمها > ٥ ك.ب.
         # رقم واحد من القرص، ومجموعه مايعديش عدد الملفات.
