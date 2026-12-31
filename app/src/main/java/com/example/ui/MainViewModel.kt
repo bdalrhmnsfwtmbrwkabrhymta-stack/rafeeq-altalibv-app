@@ -2795,10 +2795,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // (مهلة ٥ ثواني على محاكي بطيء) فمستخدم عنده بيانات يتسأل يعمّلها
             // من الأول. شوف qa-batches/26_profile_completion.png.
             val local = userSettings.value
+            // مستخدم جديد لسه ما خلّصش الإعداد الأول: أسترا هو اللي بيجمع المرحلة
+            // والصف وكل البيانات، وبيبعتها للسحابة في الآخر (saveAstraOnboardingAndSync).
+            // فسؤاله هنا تاني = نفس السؤال مرتين + شاشة بتحبس الدخول بلا فايدة.
+            if (!local.isOnboardingCompleted) {
+                authAccountFlowState.value = AuthAccountFlowState.Authenticated(profile)
+                return true
+            }
             val sameAccount = local.userGmail.isNotBlank() &&
                 !profile.email.isNullOrBlank() &&
                 local.userGmail.equals(profile.email, ignoreCase = true)
-            if (sameAccount && local.userName.isNotBlank() && local.phoneNumber.isNotBlank()) {
+            // الموبايل مش شرط للدخول: مش بنتحقق منه ولا بيمنع أي وظيفة، وكان
+            // بيحبس أي مستخدم جوجل جديد على شاشة استكمال البيانات. الشرط الحقيقي
+            // هو اللي التطبيق محتاجه فعلًا: اسم + صف دراسي.
+            val localHasStudyData = local.gradeYear.isNotBlank() && local.educationalStage.isNotBlank()
+            if (sameAccount && local.userName.isNotBlank() && localHasStudyData) {
                 authAccountFlowState.value = AuthAccountFlowState.Authenticated(profile)
                 true
             } else {
@@ -3016,7 +3027,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     onResult(false, msg)
                     return@launch
                 }
-                phoneValidation.isFailure -> {
+                phoneNumber.isNotBlank() && phoneValidation.isFailure -> {
                     val msg = com.hawas.study.dofaati.data.CloudErrorMessages.forThrowable(phoneValidation.exceptionOrNull())
                         ?: "صيغة رقم الموبايل غير صحيحة."
                     authErrorMessage.value = msg
@@ -3048,7 +3059,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
 
-            val validPhone = phoneValidation.getOrThrow()
+            // الموبايل اختياري في مسار جوجل: لو فاضي بنحفظه فاضي بدل ما نرمي استثناء.
+            val validPhone = phoneValidation.getOrNull().orEmpty()
             isAuthLoading.value = true
             authErrorMessage.value = null
 
