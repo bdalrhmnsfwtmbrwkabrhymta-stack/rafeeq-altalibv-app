@@ -49,8 +49,18 @@ data class PrayerTimesResult(
 object PrayerTimePlausibility {
     // TODO: المدى ده مضبوط لمصر. مستخدم في أوروبا في الصيف (شروق ٣:٣٠ مثلاً)
     // هيتعامل معاه كـ«مش متاحة» — محتاج مدى حسب خط العرض، مش حل دلوقتي.
-    fun check(sunriseMs: Long, dhuhrMs: Long, maghribMs: Long): Boolean {
-        fun hour(ms: Long): Int = java.util.Calendar.getInstance()
+    fun check(
+        sunriseMs: Long,
+        dhuhrMs: Long,
+        maghribMs: Long,
+        timeZone: java.util.TimeZone? = null
+    ): Boolean {
+        // رن ٤١–٤٦: المواقيت كانت بتتحسب صح (بتوقيت القاهرة) وتطلع «مش متاحة»
+        // على الإيموليتور، لأن الفحص كان بياخد الساعة من **توقيت الجهاز** مش
+        // من توقيت المواقيت نفسها. إيموليتور في توقيت أمريكا = الظهر ٢٢ ساعة
+        // = «مستحيل» = كارت فاضي رغم إن الأرقام سليمة.
+        val tz = timeZone ?: java.util.TimeZone.getDefault()
+        fun hour(ms: Long): Int = java.util.Calendar.getInstance(tz)
             .apply { timeInMillis = ms }
             .get(java.util.Calendar.HOUR_OF_DAY)
         return hour(sunriseMs) in 4..9 && hour(dhuhrMs) in 10..16 && hour(maghribMs) in 15..21
