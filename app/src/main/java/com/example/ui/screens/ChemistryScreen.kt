@@ -97,9 +97,11 @@ fun ChemistryScreen(viewModel: MainViewModel) {
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             tonalElevation = 2.dp
         ) {
-            ScrollableTabRow(
+            // رن ٤٦: التابات كانت ScrollableTabRow فالتاب الرابع «المساعد
+            // الذكي» بيبان مقصوص عند حد الشاشة. TabRow بيوزّعهم بالتساوي
+            // فالأربعة ظاهرين كاملين.
+            TabRow(
                 selectedTabIndex = activeTab.ordinal,
-                edgePadding = 12.dp,
                 divider = {}
             ) {
                 Tab(
@@ -189,7 +191,7 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
             }
 
             elementBreakdown = breakdown
-            resultText = "${String.format("%.3f", totalMass)} g/mol (جم/مول)"
+            resultText = com.example.data.prayer.arabicDigits("${String.format(java.util.Locale.US, "%.3f", totalMass)} g/mol (جم/مول)")
         } catch (e: Exception) {
             resultText = if (isEnglish) "Error calculating molar mass" else "خطأ أثناء حساب الكتلة المولية"
             elementBreakdown = emptyList()
@@ -310,7 +312,7 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "${String.format(java.util.Locale.US, "%.2f", info.second)} g/mol",
+                                        text = com.example.data.prayer.arabicDigits("${String.format(java.util.Locale.US, "%.2f", info.second)} g/mol"),
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 13.sp,
