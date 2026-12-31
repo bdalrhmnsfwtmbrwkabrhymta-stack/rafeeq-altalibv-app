@@ -176,7 +176,11 @@ fun StudyLibraryScreen(
                 val gridSpacing = if (maxWidth >= 600.dp) 20.dp else 16.dp
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    // رن ٣٧: كارت «مخصص لصفك» كان بيتقطع تحت شريط الحالة —
+                    // المحتوى كان بيبدأ من y=0. مسافة شريط الحالة فوق.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
                     contentPadding = PaddingValues(bottom = 104.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
