@@ -1149,9 +1149,11 @@ private fun AuthGradientActionButton(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.Center
             ) {
-                Spacer(modifier = Modifier.size(34.dp))
+                // رن ٣٤: الدايرة اللي جوه الزرار كانت سهم رجوع (ArrowForward
+                // بيتقلب في RTL)، فبانت كزرار رجوع مدفون جوه زرار الدخول.
+                // اتشالت — الزرار بقى نصه في النص.
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -1160,20 +1162,6 @@ private fun AuthGradientActionButton(
                         fontSize = 16.sp
                     )
                 )
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
             }
         }
     }
