@@ -346,7 +346,7 @@ fun AudioDownloadsManagerTab(
                                 ) {
                                     Icon(
                                         if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = "تشغيل",
                                         tint = if (isPlayingThis) Color(0xFF2B1D00) else emeraldMedium,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -361,7 +361,7 @@ fun AudioDownloadsManagerTab(
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -451,7 +451,7 @@ fun AudioDownloadsManagerTab(
                                 ) {
                                     Icon(
                                         if (isPlayingThis) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = "تشغيل",
                                         tint = if (isPlayingThis) Color(0xFF2B1D00) else emeraldMedium,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -466,7 +466,7 @@ fun AudioDownloadsManagerTab(
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -717,7 +717,7 @@ fun DownloadNewSurahsSection(
                                     },
                                     modifier = Modifier.size(32.dp)
                                 ) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                                 }
                             }
                         } else {
