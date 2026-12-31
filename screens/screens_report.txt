@@ -1,0 +1,47 @@
+| الشاشة | الحالة | ملاحظة |
+|---|---|---|
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+| first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+| home | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| library | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| shantaty | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| lectures_section | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| book_trainer | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| games | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| educational_games_hub | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| plans | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| tools | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| account | OK | نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونا |
+| rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
+
+**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 13 · صفوف OK بلا ملف: 2 · فيها مشكلة: 2
+
+### mResumedActivity في آخر الرن
+```
+فاضي
+```
+### آخر ٢٠ سطر من logcat
+```
+12-31 11:10:33.492  1623  2205 I A       : onActiveStateChangeEvent: IDLE => IDLE
+12-31 11:10:33.492  1623  2205 I A       : #onActiveStateChangeEvent, newState: IDLE, previousState: IDLE.
+12-31 11:10:33.493  1623  2201 I NgaEntryPointEventSendr: setupConnection
+--------- beginning of system
+12-31 11:10:33.496   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-31 11:10:33.502  1623  2201 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+12-31 11:10:33.508  1714  1714 I A       : Creating pss binder().
+12-31 11:10:33.509  1623  2205 I A       : Successfully initialized all components
+12-31 11:10:33.510   840   840 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-31 11:10:33.511  1623  2201 I NgaEntryPointEventSendr: onServiceConnected
+12-31 11:10:33.511  1714  5211 I A       : Calling beginBinderSession().
+12-31 11:10:33.511  1714  5211 I A       : beginBinderSession(): calling binder
+12-31 11:10:33.511  1623  2201 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+12-31 11:10:33.513   520  2024 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-31 11:10:33.521  1714  2487 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+12-31 11:10:33.522  1714  2487 W SearchServiceCore: Abort, client detached.
+12-31 11:10:33.524  1623  2205 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+12-31 11:10:33.525  1714  4585 I PBSessionCacheImpl: Deleted sessionId[7540050434982266] from persistence.
+12-31 11:10:33.941   840   840 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-31 11:10:34.530   520   612 D ActivityManager: freezing 1054 com.android.settings
+```
+
+### crash buffer: فاضي
