@@ -161,7 +161,7 @@ fun AppLockScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Image(
-                            painter = painterResource(id = R.drawable.ic_student_logo_1786045057086),
+                            painter = painterResource(id = R.drawable.ic_launcher_art),
                             contentDescription = "شعار التطبيق",
                             modifier = Modifier
                                 .size(58.dp)
