@@ -68,7 +68,6 @@ fun SettingsScreen(
     var lastReceivedTime by remember { mutableStateOf(NotificationReliabilityManager.getLastNotificationReceivedTime(context)) }
     var showUniversalDialog by remember { mutableStateOf(false) }
     var showPermissionsSheet by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
     var studyReminderEnabled by remember {
@@ -188,12 +187,6 @@ fun SettingsScreen(
                     // مش مستخدم في أي مكان)، والكارت اللي كان المفروض يفتحها ملوش مستدعي.
                     SettingsIconRow(R.drawable.ic_widget_cards, "ويدجتس الشاشة الرئيسية",
                         "ودجتس التطبيق على شاشة الهاتف", onClick = { onNavigate("app_widgets") })
-                    // سطر صريح: الترجمة الكاملة لسه شغل، والأسطح الأساسية بس هي المترجمة.
-                    // المستخدم لازم يعرف قبل ما يختار، مش يختار ويلاقي التطبيق عربي.
-                    SettingsIconRow(R.drawable.ic_settings_globe, "لغة التطبيق",
-                        if (isEnglish) "English · some sections are still Arabic only"
-                        else "العربية · بعض الأقسام لسه بالعربي بس",
-                        onClick = { showLanguageDialog = true })
                 }
             }
 
@@ -327,36 +320,6 @@ fun SettingsScreen(
                     TextButton(onClick = { showPermissionsSheet = false; refreshDiagnostics() }) {
                         Text("تم", fontWeight = FontWeight.Bold)
                     }
-                }
-            )
-        }
-
-        if (showLanguageDialog) {
-            AlertDialog(
-                onDismissRequest = { showLanguageDialog = false },
-                title = { Text("لغة التطبيق", fontWeight = FontWeight.Bold) },
-                text = {
-                    Column {
-                        listOf("ar" to "العربية 🇪🇬", "en" to "English 🇬🇧").forEach { (code, label) ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.setAppLanguage(code)
-                                        showLanguageDialog = false
-                                    }
-                                    .padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = userSettings.appLanguage == code, onClick = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(label)
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showLanguageDialog = false }) { Text("إغلاق") }
                 }
             )
         }
@@ -869,27 +832,6 @@ fun ThemeAndColorsTabSection(
 
             HorizontalDivider()
 
-            // Language
-            Text(text = "لغة التطبيق", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { viewModel.updateProfile(language = "ar") },
-                    modifier = Modifier.weight(1f),
-                    colors = if (userSettings.appLanguage == "ar") ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else ButtonDefaults.outlinedButtonColors()
-                ) {
-                    Text("العربية 🇪🇬")
-                }
-                OutlinedButton(
-                    onClick = { viewModel.updateProfile(language = "en") },
-                    modifier = Modifier.weight(1f),
-                    colors = if (userSettings.appLanguage == "en") ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer) else ButtonDefaults.outlinedButtonColors()
-                ) {
-                    Text("English 🇬🇧")
-                }
-            }
         }
     }
 }
