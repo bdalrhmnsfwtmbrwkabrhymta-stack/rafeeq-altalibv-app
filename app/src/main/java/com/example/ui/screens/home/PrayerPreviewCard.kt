@@ -74,7 +74,7 @@ fun PrayerPreviewCard(
                 ) {
                     Icon(
                         Icons.Default.CompassCalibration,
-                        contentDescription = "Qibla",
+                        contentDescription = "القبلة",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
