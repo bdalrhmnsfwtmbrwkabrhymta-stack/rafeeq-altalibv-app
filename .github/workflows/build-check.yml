@@ -1,0 +1,78 @@
+name: Build check (no publish)
+# كومپايل سريع من غير نشر: بيبني assembleRelease ويرفع الـAPK كـartifact بس —
+# مفيش release، مفيش تاج، مفيش تسليم. الغرض: أول كومپايل حقيقي لأي دفعة كود
+# قبل ما نعمل تسليم كامل.
+on:
+  push:
+    branches: [audit-15day]
+    paths:
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
+      - 'app/build.gradle'
+      - '.github/workflows/build-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MUTAALIM_VERSION_CODE: '1003'
+      MUTAALIM_VERSION_NAME: '3.10.5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Compile the delivery APK (no publish)
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/build-check.log
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          echo "APK: $APK ($(stat -c %s "$APK") bytes)"
+          sha256sum "$APK"
+
+      - name: Report Kotlin errors to the summary
+        if: failure()
+        run: |
+          set +e
+          { echo "### Build check failed"; echo '```'
+            grep -E "^e: file" /tmp/build-check.log | head -20
+            echo '---'
+            awk '/What went wrong/{f=1} f{print; c++} c>20{exit}' /tmp/build-check.log
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Upload the APK as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-check-${{ github.sha }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
