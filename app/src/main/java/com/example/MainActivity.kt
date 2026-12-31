@@ -526,6 +526,15 @@ fun MainAppContent(
     var isMushafFullScreen by rememberSaveable { mutableStateOf(false) }
     // خطاف للاختبار الآلي بس (debug): تمرير رسالة فهيم جاهزة عبر الـintent
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    // جولة أول تشغيل: بتظهر مرة واحدة بعد ما الإعداد يخلص، وبتتخطى بضغطة.
+    var showTour by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(userSettings.isOnboardingCompleted) {
+        if (userSettings.isOnboardingCompleted) {
+            val seen = appContext.getSharedPreferences("mutaalim_flags", android.content.Context.MODE_PRIVATE)
+                .getBoolean("app_tour_seen", false)
+            showTour = !seen
+        }
+    }
     // عدّاد استخدام حقيقي بيغذّي ويدجت «أدواتي اليومية».
     LaunchedEffect(currentRoute) {
         // سطر تشخيصي للاختبار الآلي بس (debug): بيقول الهارنس هو فين بعد ما يدوس «رجوع».
@@ -963,14 +972,24 @@ fun MainAppContent(
                             label = "screenTransition"
                         ) { targetRoute ->
                             when (com.example.ui.navigation.AppRouteRegistry.resolveDestination(targetRoute)) {
-                                com.example.ui.navigation.AppDestination.HOME -> HomeScreen(
-                                    viewModel = mainViewModel,
-                                    onNavigate = { next ->
-                                        if (next == "calculator") calculatorOriginRoute = "home"
-                                        currentRoute = next
-                                    },
-                                    onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
-                                )
+                                com.example.ui.navigation.AppDestination.HOME -> if (showTour) {
+                                    com.example.ui.screens.onboarding.AppTourScreen(
+                                        onFinish = {
+                                            appContext.getSharedPreferences("mutaalim_flags", android.content.Context.MODE_PRIVATE)
+                                                .edit().putBoolean("app_tour_seen", true).apply()
+                                            showTour = false
+                                        }
+                                    )
+                                } else {
+                                    HomeScreen(
+                                        viewModel = mainViewModel,
+                                        onNavigate = { next ->
+                                            if (next == "calculator") calculatorOriginRoute = "home"
+                                            currentRoute = next
+                                        },
+                                        onOpenDrawer = { coroutineScope.launch { drawerState.open() } }
+                                    )
+                                }
                                 com.example.ui.navigation.AppDestination.LIBRARY -> LibraryScreen(
                                     viewModel = mainViewModel,
                                     onNavigate = { currentRoute = it },
