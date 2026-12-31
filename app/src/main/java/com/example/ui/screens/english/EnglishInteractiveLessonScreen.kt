@@ -569,7 +569,7 @@ fun EnglishInteractiveLessonScreen(
                             userInputText = it
                             exerciseStatus = null
                         },
-                        placeholder = { Text("Type here", color = Color(0xFF94A3B8), fontSize = 16.sp) },
+                        placeholder = { Text("اكتب هنا", color = Color(0xFF94A3B8), fontSize = 16.sp) },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { checkExercise() }),
                         modifier = Modifier
