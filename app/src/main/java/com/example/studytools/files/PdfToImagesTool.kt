@@ -554,8 +554,9 @@ internal fun PdfToImagesToolScreen(
                                                     modifier = Modifier
                                                         .width(114.dp)
                                                         .clip(RoundedCornerShape(12.dp))
+                                                        .semantics { contentDescription = "فتح الصورة" }
                                                         .clickable {
-                                                            openSavedImageUri(.semantics { contentDescription = "فتح الصورة" }
+                                                            openSavedImageUri(
                                                                 context = context,
                                                                 uri = savedImg.openUri,
                                                                 mimeType = savedImg.mimeType
