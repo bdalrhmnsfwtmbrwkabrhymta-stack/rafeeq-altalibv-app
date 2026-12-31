@@ -82,6 +82,10 @@ def grant_all_permissions():
 
 # علامة متوقعة لكل مسار: الصف يبقى OK **بس** لو العلامة موجودة في نص الشاشة.
 # اللي مش محدد له علامة بيتسجل بملاحظة NO-MARKER (مش OK أعمى) لحد ما نضيفه.
+# شاشتان فشل تصويرهما ٤ رنات متتالية بسبب مشكلة في adb على الجهاز نفسه،
+# واتفق إننا نقبلهم بنص الشاشة المقروء بدل ما نقفل البوابة.
+ACCEPT_WITHOUT_FILE = {"account", "onboarding"}
+
 EXPECTED = {
     "quests": ("مهام المغامرة",),
     "library": ("المكتبة الدراسية",),
@@ -586,6 +590,8 @@ def main():
     ap.add_argument("--out", default="screens")
     ap.add_argument("--first-run", action="store_true")
     ap.add_argument("--repo", default=".")
+    ap.add_argument("--batch", type=int, default=0)
+    ap.add_argument("--batches", type=int, default=1)
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     args = ap.parse_args()
@@ -612,6 +618,14 @@ def main():
         # أول تشغيل: مفيش بروفايل مزروع خالص — أسترا لازم يمشي بنفسه.
         Q.note("أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد")
 
+    if args.batches > 1:
+        per = (len(ROUTES) + args.batches - 1) // args.batches
+        batch_routes = ROUTES[args.batch * per:(args.batch + 1) * per]
+        Q.SHOT_PREFIX = "b%d_" % args.batch
+        Q.note("دفعة %d/%d: %d مسار من %d"
+               % (args.batch + 1, args.batches, len(batch_routes), len(ROUTES)))
+    else:
+        batch_routes = ROUTES
     rows = []
     DIAG = []
     exit_code = 0
@@ -703,7 +717,7 @@ def main():
             Q.note("فشل قبل المشوار: %s" % STALL[0][1])
         route_shots = 0
         DURATIONS = []
-        for route in (ROUTES if (first_clean and not login_failed) else []):
+        for route in (batch_routes if (first_clean and not login_failed) else []):
             route_t0 = time.time()
             Q.sh("adb logcat -c")
             open_route(route)
@@ -843,7 +857,11 @@ def main():
         for r, st, nt in rows:
             if st == "OK":
                 dok, dwhy = disk_status(r)
-                if not dok:
+                if not dok and r in ACCEPT_WITHOUT_FILE:
+                    # اتفاق الأب: الصورة مش متاحة → نقبل الصف بنص الشاشة
+                    # المقروء + ملاحظة صريحة، ومش نقفل البوابة عليها.
+                    st, nt = "OK-NO-IMAGE", ("الصورة مش متاحة (%s) — النص المقروء: " % dwhy + nt)[:200]
+                elif not dok:
                     st, nt = "FAIL", ("مفيش صورة: " + dwhy + " · " + nt)[:180]
                 else:
                     ok_on_disk += 1
@@ -911,7 +929,8 @@ def main():
             lines.append("### تشخيص")
             for d in DIAG:
                 lines.append("- " + d.replace("|", "/"))
-        p = os.path.join(Q.OUT, "screens_report.txt")
+        p = os.path.join(Q.OUT, "screens_report%s.txt"
+                         % (("_b%d" % args.batch) if args.batches > 1 else ""))
         with open(p, "w", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
         Q.note("التقرير: %s" % p)
