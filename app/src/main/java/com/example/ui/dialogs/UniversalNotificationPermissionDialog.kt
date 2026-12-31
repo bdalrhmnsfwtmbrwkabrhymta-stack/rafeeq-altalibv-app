@@ -246,7 +246,10 @@ fun UniversalNotificationPermissionDialog(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    // رن ٣٥: آخر صف إذن كان بيتقص تحت زرار «منح الأذونات الآن».
+                    // مسافة سفلية بقدر الزرار عشان آخر كارت يبان كامل.
+                    contentPadding = PaddingValues(bottom = 12.dp)
                 ) {
                     // Item 1: Schedule Exact Alarm
                     item {
