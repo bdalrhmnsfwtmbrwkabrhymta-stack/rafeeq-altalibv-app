@@ -697,3 +697,5 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# تشغيل رن الصور على كوميت 1003 + دفعة 07+08 (بعد إصلاح login_methods).
