@@ -60,6 +60,20 @@ def _tap_node(nodes, n, wait=1.5):
     return True
 
 
+def grant_location(lat=30.0444, lon=31.2357):
+    """إذن الموقع + إحداثية قبل المشوار.
+
+    رن ٣٤: بانر المواقيت في الرئيسية كان بيقول «المواقيت مش متاحة دلوقتي —
+    اضغط لتحديد موقعك» في كل لقطة، لأن إذن الموقع ما اتاخدش. أول صورة في
+    المتجر تبقى CTA بدل بيانات. بنمنح الإذن وبنحط إحداثية (القاهرة).
+    """
+    for perm in ("android.permission.ACCESS_FINE_LOCATION",
+                 "android.permission.ACCESS_COARSE_LOCATION"):
+        Q.sh("adb shell pm grant %s %s" % (Q.PKG, perm))
+    Q.sh("adb emu geo fix %f %f" % (lon, lat))
+    time.sleep(1.2)
+
+
 def force_foreground(route=None, tries=3):
     """يرجّع التطبيق للمقدمة قبل اللقطة.
 
@@ -573,6 +587,8 @@ def main():
         # uiautomator dump، فكان بيستسلم والتطبيق يفضل واقف عليها (رن ٨).
         logged = qa_login.login_verified(email, pw, note=Q.note)
         Q.note("دخول الشاشات: %s" % logged)
+        grant_location()
+        Q.note("إذن الموقع اتمنح + إحداثية القاهرة")
 
         # سيناريو أول تشغيل: أسترا ٣ خطوات + الجولة — بتصوير كل خطوة.
         if args.first_run:
