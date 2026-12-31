@@ -81,6 +81,15 @@ def shot(name):
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
     rc, data, err = sh("adb exec-out screencap -p", binary=True)
+    # رن ٣٧: `account` و`onboarding` اتسجلوا SHOT ناجح ومفيش ملف على القرص.
+    # screencap بيفشل ساعات أثناء transition. بنعيد المحاولة ونتأكد إن الملف
+    # موجود فعلًا بعد الكتابة، مش بس إن الأمر رجع 0.
+    tries = 0
+    while tries < 3 and not (rc == 0 and isinstance(data, bytes) and len(data) > 1000):
+        tries += 1
+        note("SHOT RETRY %s (محاولة %d)" % (name, tries))
+        time.sleep(1.2)
+        rc, data, err = sh("adb exec-out screencap -p", binary=True)
     if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
         digest = hashlib.sha1(data).hexdigest()
         # لقطة مطابقة لللي قبلها = الشاشة ما اتغيّرتش، وده مش دليل على خطوة.
@@ -91,6 +100,9 @@ def shot(name):
         _LAST_SHOT_HASH[0] = digest
         with open(path, "wb") as f:
             f.write(data)
+        if not (os.path.exists(path) and os.path.getsize(path) > 5000):
+            note("SHOT FAILED %s — الملف مش على القرص بعد الكتابة" % name)
+            return None
         note("SHOT %s" % path)
         return path
     note("SHOT FAILED %s %s" % (name, err[:120]))
