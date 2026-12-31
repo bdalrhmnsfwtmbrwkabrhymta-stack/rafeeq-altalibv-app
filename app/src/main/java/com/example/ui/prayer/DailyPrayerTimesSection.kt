@@ -61,10 +61,14 @@ fun DailyPrayerTimesSection(
 
     // نفس فحص الرئيسية: أرقام مستحيلة (ظهر ١:٠٦ ص) مش بتتعرض هنا كمان —
     // تناقض إن الكارت يقول «مش متاحة» والشاشة الداخلية تعرض أرقام غلط.
+    val settingsNow by viewModel.userSettings.collectAsState()
     val schedulePlausible = com.example.domain.prayer.PrayerTimePlausibility.check(
         sunriseMs = dailySchedule.sunrise.timestampMs,
         dhuhrMs = dailySchedule.dhuhr.timestampMs,
-        maghribMs = dailySchedule.maghrib.timestampMs
+        maghribMs = dailySchedule.maghrib.timestampMs,
+        timeZone = com.example.data.prayer.PrayerTimeCalculator.getTargetTimeZone(
+            settingsNow.latitude, settingsNow.longitude
+        )
     )
     if (!schedulePlausible) {
         Column(
