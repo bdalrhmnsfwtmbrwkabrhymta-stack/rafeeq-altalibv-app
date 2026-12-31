@@ -142,7 +142,7 @@ fun QuestsScreen(
                     ) {
                         Icon(
                             imageVector = if (userSettings.isSoundEffectsEnabled) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
-                            contentDescription = "Sound FX",
+                            contentDescription = "المؤثرات الصوتية",
                             tint = if (userSettings.isSoundEffectsEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -919,10 +919,10 @@ fun QuestItemCard(
                 // Action Buttons
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.Edit, contentDescription = "تعديل", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "حذف", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
                     }
 
                     if (!quest.isCompleted) {
