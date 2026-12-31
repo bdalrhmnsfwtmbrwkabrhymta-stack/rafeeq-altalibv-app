@@ -60,6 +60,24 @@ def _tap_node(nodes, n, wait=1.5):
     return True
 
 
+def dismiss_permission_dialogs(rounds=3):
+    """دايالوجات الأذونات اللي التطبيق بيفتحها فوق نفسه.
+
+    رن ٣١: لقطة login طلعت شيت «إنذار ذكي» وفوقه دايالوج إنجليزي من النظام
+    («Let app always run in background? Deny / Allow»). dismiss_system_dialogs
+    بيرجع بسرعة لأن التطبيق في المقدمة — والدايالوج بتاع التطبيق نفسه.
+    """
+    for _ in range(rounds):
+        tapped = False
+        for label in ("Allow", "Deny", "While using the app", "OK",
+                      "السماح", "رفض", "أسمح", "لا أسمح", "موافق"):
+            if Q.tap_text(label, optional=True, wait=0.6):
+                tapped = True
+                time.sleep(0.8)
+                break
+        if not tapped:
+            break
+
 def walk_rooms(rows):
     """القاعة: الهَب + الأربع خطوات + جوّه القاعة.
 
@@ -471,7 +489,7 @@ def main():
         return 2
     uid, token = body["localId"], body["idToken"]
     if not args.first_run:
-        Q.seed_user_profile(api_key, token, uid, "فحص الشاشات", "01000000010",
+        Q.seed_user_profile(api_key, token, uid, "أحمد محمود", "01000000010",
                             args.project, args.database)
     else:
         # أول تشغيل: مفيش بروفايل مزروع خالص — أسترا لازم يمشي بنفسه.
@@ -485,15 +503,30 @@ def main():
         try:
             Q.app_start()
             Q.wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الدخول", timeout=30)
+            # دايالوجات الأذونات وشيت «إنذار ذكي» بيتفتحوا فوق شاشة الدخول.
+            # رن ٣١ صوّرهم وسمّى الصورة «login». بنقفلهم الأول، وبنصوّر بس
+            # لو الشاشة اللي قدامنا فعلًا شاشة دخول.
+            dismiss_permission_dialogs()
             Q.dismiss_system_dialogs()
+            clear_blockers()
+            dismiss_permission_dialogs()
+            time.sleep(1.0)
+            login_ok = Q.wait_for("تسجيل الدخول", "اسم المستخدم أو البريد",
+                                  "الدخول", timeout=8) is not None
             # شاشة الدخول فيها الطريقتين مع بعض — مفيش «طرق دخول» منفصلة.
             # مسار login_methods كان بيدوّر على زرار مش موجود أصلًا، فاتشال.
             clean_l = clear_blockers()
-            p_l = Q.shot("screen_login" + ("" if clean_l else "_BAD"))
-            ok_l, why_l = postprocess(p_l)
-            rows.append(("login", "OK" if ok_l else "FAIL",
-                         why_l or " | ".join(texts()[:4])[:120]))
-            Q.note("لقطة الدخول: login → %s" % ("OK" if ok_l else "FAIL"))
+            if not login_ok:
+                rows.append(("login", "SKIP",
+                             "الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: "
+                             + " | ".join(texts()[:3])[:90]))
+                Q.note("لقطة الدخول متخطّاة: الشاشة مش شاشة دخول")
+            else:
+                p_l = Q.shot("screen_login" + ("" if clean_l else "_BAD"))
+                ok_l, why_l = postprocess(p_l)
+                rows.append(("login", "OK" if ok_l else "FAIL",
+                             why_l or " | ".join(texts()[:4])[:120]))
+                Q.note("لقطة الدخول: login → %s" % ("OK" if ok_l else "FAIL"))
         except Exception as exc:  # noqa: BLE001
             rows.append(("login", "SKIP", "تعذّر تصوير شاشة الدخول: %s" % str(exc)[:100]))
             Q.note("لقطة الدخول فشلت: %s" % exc)
