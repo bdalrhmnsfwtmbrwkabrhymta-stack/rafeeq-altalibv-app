@@ -253,7 +253,7 @@ private fun LockShieldScreenContent(
                 ) {
                     Icon(
                         imageVector = if (isSettingsTamper) Icons.Default.Shield else Icons.Default.Lock,
-                        contentDescription = "Locked",
+                        contentDescription = "مقفول",
                         tint = Color(0xFFF87171),
                         modifier = Modifier.size(44.dp)
                     )
