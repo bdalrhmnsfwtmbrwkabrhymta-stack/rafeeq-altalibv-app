@@ -58,14 +58,34 @@ jobs:
             echo "::warning::السيرفر مش متاح — القاعة هتتخطى (SKIP_SERVER) ومش هتتحسب فشل"
           fi
 
-      - name: Download the APK under test
+      # نسخة اللقطات = نسخة التسليم نفسها: `assembleRelease -Pscreenshots=true`.
+      # كانت بتنزّل APK جاهز من release، وده كان بيصور نسخة المتجر — ودي بتتشال
+      # منها assets/curriculum وملفات النطق، فالصور كانت بتطلع على نسخة ناقصة.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
         env:
-          APK_URL: ${{ github.event.inputs.apk_url || 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk' }}
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          curl -sSL -o app-under-test.apk "$APK_URL"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the delivery APK in screenshots mode
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease -Pscreenshots=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/screens-build.log
+          SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          cp "$SRC" app-under-test.apk
           ls -la app-under-test.apk
           sha256sum app-under-test.apk
+          unzip -l app-under-test.apk | grep -q 'assets/curriculum/' \
+            && echo "::notice::منهج الوزارة موجود في نسخة اللقطات" \
+            || echo "::warning::assets/curriculum مش موجود في نسخة اللقطات"
 
       - name: Enable KVM
         # من غيره الإيموليتور بيسقط على محاكاة برمجية وما بيقلعش في الوقت —
@@ -96,7 +116,17 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
             adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp SCHEDULE_EXACT_ALARM allow || true
             adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp IGNORE_BATTERY_OPTIMIZATION allow || true
-            timeout 4800 python3 -u tools/qa_screens.py --out screens --repo . > screens.log 2>&1 && rc=0 || rc=$?
+            # سيناريو ١: بروفايل مكتمل → الشاشات الداخلية.
+            timeout 3000 python3 -u tools/qa_screens.py --out screens --repo . > screens.log 2>&1 && rc=0 || rc=$?
+            # سيناريو ٢: أول تشغيل — من غير بروفايل مزروع، أسترا ٣ خطوات + الجولة،
+            # وكل خطوة بتتصور. الرن الواحد بيغطي الاتنين.
+            timeout 3000 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run > screens_firstrun.log 2>&1 && rc2=0 || rc2=$?
+            echo "===== FIRST RUN LOG (tail 250) ====="
+            tail -250 screens_firstrun.log || true
+            echo "===== FIRST RUN REPORT ====="
+            cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"
+            echo "===== END FIRST RUN (rc=$rc2) ====="
+            if [ "$rc" = "0" ] && [ "$rc2" != "0" ]; then rc=$rc2; fi
             echo "===== SCREENS LOG (tail 250) ====="
             tail -250 screens.log || true
             echo "===== SCREENS REPORT ====="
@@ -113,6 +143,7 @@ jobs:
           name: screens
           path: |
             screens
+            screens_firstrun
             screens.log
           if-no-files-found: warn
 
@@ -142,8 +173,10 @@ jobs:
           cp screens/*.png /tmp/ev/screens/ 2>/dev/null || true
           cp screens/screens_report.txt /tmp/ev/screens/ 2>/dev/null || true
           cp screens.log /tmp/ev/screens.log 2>/dev/null || true
+          cp screens_firstrun.log /tmp/ev/screens_firstrun.log 2>/dev/null || true
           cd /tmp/ev
           git add -f screens screens.log
+          [ -d screens_firstrun ] && git add -f screens_firstrun screens_firstrun.log || true
           git commit -q -m "screens ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new to commit"
           git push -q origin "HEAD:$BRANCH"
           git fetch -q origin "$BRANCH"
