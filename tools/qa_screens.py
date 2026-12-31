@@ -594,6 +594,7 @@ def main():
     ap.add_argument("--email", default="")
     ap.add_argument("--password", default="")
     ap.add_argument("--batches", type=int, default=1)
+    ap.add_argument("--only", default="", help="مسارات محددة بالاسم مفصولة بفاصلة — للقطات السريعة")
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     args = ap.parse_args()
@@ -634,6 +635,10 @@ def main():
                % (args.batch + 1, args.batches, len(batch_routes), len(ROUTES)))
     else:
         batch_routes = ROUTES
+    if args.only:
+        want = [x.strip() for x in args.only.split(",") if x.strip()]
+        batch_routes = [r for r in batch_routes if r in want]
+        Q.note("لقطات سريعة: %d مسار (%s)" % (len(batch_routes), ", ".join(batch_routes)))
     rows = []
     DIAG = []
     exit_code = 0
