@@ -193,7 +193,7 @@ fun EnglishVocabularyHomeScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = "رجوع",
                             tint = Color(0xFF1E1B4B)
                         )
                     }
@@ -378,14 +378,14 @@ fun EnglishVocabularyHomeScreen(
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
+                            contentDescription = "بحث",
                             tint = Color(0xFF7C5CFC)
                         )
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color(0xFF94A3B8))
+                                Icon(Icons.Default.Clear, contentDescription = "مسح", tint = Color(0xFF94A3B8))
                             }
                         }
                     },
@@ -460,7 +460,7 @@ fun EnglishVocabularyHomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.KeyboardArrowDown,
-                                            contentDescription = "Toggle",
+                                            contentDescription = "تبديل",
                                             tint = Color(0xFF7C5CFC),
                                             modifier = Modifier.rotate(arrowRotation)
                                         )
@@ -635,7 +635,7 @@ fun WordListItemCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.VolumeUp,
-                    contentDescription = "Speak",
+                    contentDescription = "انطق",
                     tint = Color(0xFF7C5CFC),
                     modifier = Modifier.size(20.dp)
                 )
