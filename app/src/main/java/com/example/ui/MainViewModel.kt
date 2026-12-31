@@ -2506,6 +2506,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** يعيد جلب الموقع الحالي ويكتبه في الإعدادات، فتعيد المواقيت الحساب.
+     *  رن ٣٩: الإذن اتمنح ١٣:٣٢ والكارت في ١٣:٣٣ لسه بيقول «مش متاحة» —
+     *  الموقع بيتقرأ مرة واحدة عند الإقلاع، فالقيمة القديمة (٠٫٠) تفضل
+     *  لحد ما التطبيق يتقفل ويتفتح. الرئيسية بتنادي الدالة دي طالما
+     *  المواقيت غير متاحة. */
+    fun refreshPrayerLocation() {
+        viewModelScope.launch {
+            val res = UserLocationProvider.getCurrentLocation(getApplication<android.app.Application>())
+            res.onSuccess { loc ->
+                if (loc.latitude != 0.0 || loc.longitude != 0.0) {
+                    updateLocationAndCountry(
+                        city = loc.cityName,
+                        country = loc.countryName,
+                        lat = loc.latitude,
+                        lng = loc.longitude
+                    )
+                }
+            }
+        }
+    }
+
     fun updateLocationAndCountry(
         city: String,
         country: String,
