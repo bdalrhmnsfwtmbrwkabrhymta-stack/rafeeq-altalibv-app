@@ -114,7 +114,9 @@ fun NotesScreen(
                 Text(
                     text = "الملاحظات وتسجيلات الدروس 🎙️",
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f)
                 )
 
                 FilledTonalButton(

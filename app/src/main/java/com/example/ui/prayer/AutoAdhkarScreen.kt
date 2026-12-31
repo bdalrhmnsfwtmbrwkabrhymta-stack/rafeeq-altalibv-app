@@ -595,7 +595,6 @@ private fun OrnamentalAdhkarBoardCard(
                         fontFamily = HeaderBrandAmiriFontFamily,
                         fontSize = 23.sp,
                         lineHeight = 40.sp,
-                        fontWeight = FontWeight.Bold,
                         color = Color(0xFF111827),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("adhkar_main_text")

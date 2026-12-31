@@ -242,7 +242,6 @@ fun SmartIrabScreen(
                                     text = "الإِعْرَابُ الذَّكِيُّ",
                                     fontFamily = HeaderBrandAmiriFontFamily,
                                     fontSize = 30.sp,
-                                    fontWeight = FontWeight.Bold,
                                     color = IrabGoldTitle
                                 )
 
@@ -390,7 +389,6 @@ fun SmartIrabScreen(
                                                         text = token.word,
                                                         fontFamily = HeaderBrandAmiriFontFamily,
                                                         fontSize = 24.sp,
-                                                        fontWeight = FontWeight.Bold,
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     )
                                                     Box(
@@ -554,7 +552,6 @@ fun SmartIrabScreen(
                                     text = q.sentence,
                                     fontFamily = HeaderBrandAmiriFontFamily,
                                     fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     color = IrabNounColor
                                 )

@@ -207,7 +207,7 @@ fun ScheduleScreen(
                     ) {
                         Column {
                             Text(
-                                text = "نظمتهالك | الجدول الدراسي 📅",
+                                text = "نظمتهالك | الجدول الدراسي",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -541,7 +541,7 @@ fun ScheduleScreen(
                                         }
                                         Spacer(modifier = Modifier.height(14.dp))
                                         Text(
-                                            text = if (subjects.isEmpty()) "الجدول والمواد فارغة تمامًا 📅" else "الجدول فارغ لهذا اليوم 📅",
+                                            text = if (subjects.isEmpty()) "الجدول والمواد فارغة تمامًا" else "الجدول فارغ لهذا اليوم",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 17.sp,
                                             textAlign = TextAlign.Center
@@ -1487,7 +1487,7 @@ fun ScheduleScreen(
     if (showAddSessionDialog) {
         AlertDialog(
             onDismissRequest = { showAddSessionDialog = false },
-            title = { Text("إضافة حصة دراسية 📅", fontWeight = FontWeight.Bold) },
+            title = { Text("إضافة حصة دراسية", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (subjects.isEmpty()) {
@@ -1595,7 +1595,7 @@ fun ScheduleScreen(
                                 note = newSessionNote
                             )
                             showAddSessionDialog = false
-                            Toast.makeText(context, "تمت إضافة الحصة بنجاح 📅", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "تمت إضافة الحصة بنجاح", Toast.LENGTH_SHORT).show()
                         }
                     },
                     enabled = subjects.isNotEmpty(),

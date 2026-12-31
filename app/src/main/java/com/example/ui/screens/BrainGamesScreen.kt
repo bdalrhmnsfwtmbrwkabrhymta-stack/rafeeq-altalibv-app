@@ -369,7 +369,9 @@ fun BrainGamesScreen(
                                 text = currentStage.title,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = currentStage.type.themeColor
+                                color = currentStage.type.themeColor,
+                                maxLines = 2,
+                                modifier = Modifier.weight(1f)
                             )
                             Surface(
                                 shape = RoundedCornerShape(8.dp),

@@ -123,7 +123,6 @@ fun StudyGpaAndMathToolScreen(
                                     text = "المُعَدَّلُ وَالتَّحْوِيلَاتُ",
                                     fontFamily = HeaderBrandAmiriFontFamily,
                                     fontSize = 23.sp,
-                                    fontWeight = FontWeight.Bold,
                                     color = Color(0xFFF5B041)
                                 )
                                 Text(

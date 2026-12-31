@@ -152,7 +152,7 @@ fun GradeSelectionScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "بالذكاء الاصطناعي",
+                text = "لمرحلتك الدراسية",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Black,
                 color = Color(0xFF1E293B),
@@ -161,7 +161,7 @@ fun GradeSelectionScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "اختر مرحلتك وسنتك الدراسية لبدء التخصيص الذكي 🎓",
+                text = "اختر مرحلتك وسنتك الدراسية لبدء التخصيص",
                 fontSize = 13.sp,
                 color = Color(0xFF64748B),
                 textAlign = TextAlign.Center

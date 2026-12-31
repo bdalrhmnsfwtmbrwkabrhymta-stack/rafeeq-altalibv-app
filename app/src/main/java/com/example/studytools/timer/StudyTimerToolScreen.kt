@@ -203,7 +203,6 @@ fun StudyTimerToolScreen(
                                     text = "مُؤَقِّتُ المُذَاكَرَة",
                                     fontFamily = HeaderBrandAmiriFontFamily,
                                     fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
                                     color = Color(0xFFF5B041)
                                 )
                                 Text(

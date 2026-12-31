@@ -18,6 +18,9 @@ val AlexandriaFontFamily: FontFamily get() = AppLookFonts.family
 // كلها getters بتقرا حالة حقيقية، فأي تغيير في «خط التطبيق» بيوصل لكل النصوص فورًا.
 val AppFontFamily: FontFamily get() = AppLookFonts.family
 val ReadexProFontFamily: FontFamily get() = AppLookFonts.family
+// الخط ده (amiri_quran) فيه وزن واحد بس. الأربعة أوزان تحت مربوطة بنفس
+// الملف، فأي fontWeight غير Normal بيتصنّع (fake bold) وبيكسّر وصل الحروف
+// العربي — خصوصًا مع التشكيل. ممنوع استخدام أوزان تانية مع الخط ده.
 val HeaderBrandAmiriFontFamily: FontFamily get() = AppLookFonts.family
 // خط المصحف الحقيقي (Amiri Quran، رخصة OFL 1.1) — مش Alexandria.
 // النص القرآني لازم يترسم بخط مصحف عشان الحركات والوقفات تطلع زي المطبوع.

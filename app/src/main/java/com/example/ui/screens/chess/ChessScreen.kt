@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.chess.*
@@ -307,7 +308,9 @@ fun ChessScreen(
                             Text(
                                 "الشطرنج العالمي الاحترافي ♟️",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp
+                                fontSize = 17.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Text(
@@ -322,6 +325,8 @@ fun ChessScreen(
                                 ChessGameMode.LOCAL_P2P -> if (p2pManager.isConnected) "متصل بالصديق 🟢" else "نقطة اتصال وبلوتوث"
                             },
                             fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

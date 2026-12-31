@@ -219,7 +219,6 @@ fun InheritanceCalculatorScreen(
                                 text = "حَاسِبَةُ الْمَوَارِيث",
                                 fontFamily = HeaderBrandAmiriFontFamily,
                                 fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = GoldDisplayColor,
                                 textAlign = TextAlign.Center
                             )

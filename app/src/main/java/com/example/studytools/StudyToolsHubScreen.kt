@@ -359,7 +359,6 @@ private fun StudyToolsHubDashboard(
                                 text = "أَدَوَاتُ المُذَاكَرَة",
                                 fontFamily = HeaderBrandAmiriFontFamily,
                                 fontSize = 30.sp,
-                                fontWeight = FontWeight.Bold,
                                 color = goldAccent
                             )
 

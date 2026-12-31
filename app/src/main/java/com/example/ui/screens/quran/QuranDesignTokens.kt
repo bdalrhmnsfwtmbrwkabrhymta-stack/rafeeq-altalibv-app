@@ -152,7 +152,6 @@ fun QuranCalligraphicScreenHeader(
         Text(
             text = styledTitle,
             fontFamily = HeaderBrandAmiriFontFamily,
-            fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
             lineHeight = 38.sp,
             textAlign = TextAlign.Center,
