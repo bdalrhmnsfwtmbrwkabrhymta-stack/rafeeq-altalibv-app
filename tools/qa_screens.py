@@ -331,6 +331,41 @@ def postprocess(path):
     return True, ""
 
 
+MIN_PNG = 5120          # أقل من كده = مش صورة حقيقية
+STUB_404 = 20           # «404: Not Found» = ١٤ بايت
+
+
+def file_for(name):
+    """أول ملف على القرص بيخص الشاشة دي (الأسماء فيها بادئة رقمية %02d_)."""
+    try:
+        for f in sorted(os.listdir(Q.OUT)):
+            if f.endswith(".png") and ("_screen_" + name + ".") in ("_" + f.replace("_", "_", 1)) or False:
+                pass
+        cands = [f for f in os.listdir(Q.OUT)
+                 if f.endswith(".png") and f.endswith("screen_" + name + ".png")]
+        if not cands:
+            cands = [f for f in os.listdir(Q.OUT)
+                     if f.endswith(".png") and ("screen_" + name) in f]
+        if not cands:
+            return None, 0
+        f = os.path.join(Q.OUT, sorted(cands)[0])
+        return f, os.path.getsize(f)
+    except OSError:
+        return None, 0
+
+
+def disk_status(name):
+    """(ok, reason) — الحكم من القرص: موجود؟ حجمه كفاية؟ مش رد ٤٠٤؟"""
+    path, size = file_for(name)
+    if not path:
+        return False, "مفيش صورة على القرص"
+    if size <= STUB_404:
+        return False, "ملف %d بايت (رد 404 محفوظ)" % size
+    if size < MIN_PNG:
+        return False, "ملف صغير جدًا (%d بايت)" % size
+    return True, ""
+
+
 def blockers_in(nodes):
     hits = []
     for t in BLOCKERS:
@@ -489,9 +524,11 @@ def main():
                              "SKIP", sk))
 
         first_clean = prepare_app()
+        # صف تشخيصي مش شاشة: مفيش له صورة، فحالته SKIP بسبب مكتوب — مش OK.
         rows.append(("first_run_sheets",
-                     "OK" if first_clean else "BAD",
-                     "الشيتات اتقفلت" if first_clean else "الشيتات لسه فوق الشاشة"))
+                     "SKIP" if first_clean else "FAIL",
+                     "الشيتات اتقفلت (مفيش صورة — فحص حالة)" if first_clean
+                     else "الشيتات لسه فوق الشاشة"))
         Q.note("الشيتات: %s" % ("اتقفلت" if first_clean else "لسه ظاهرة"))
         if not first_clean:
             # مش بنمشي على ٨٤ شاشة عشان نسجّل ٨٤ نسخة من نفس الشاشة (رن ٨).
@@ -599,16 +636,22 @@ def main():
             n_png = len([f for f in os.listdir(Q.OUT) if f.lower().endswith(".png")])
         except OSError:
             n_png = -1
-        # الرقم اللي بيتحسب = عدد الصور السليمة **على القرص** فعلًا.
+        # الحكم النهائي من **القرص**، مش من اللي الهارنس فاكره:
+        # صف OK من غير ملف = FAIL. ملف ١٤ بايت = FAIL. ملف < ٥ ك.ب = FAIL.
+        fixed = []
         ok_on_disk = 0
-        for r in rows:
-            if r[1] != "OK":
-                continue
-            cand = os.path.join(Q.OUT, "screen_" + r[0] + ".png")
-            if os.path.exists(cand):
-                ok_on_disk += 1
+        for r, st, nt in rows:
+            if st == "OK":
+                dok, dwhy = disk_status(r)
+                if not dok:
+                    st, nt = "FAIL", ("مفيش صورة: " + dwhy + " · " + nt)[:180]
+                else:
+                    ok_on_disk += 1
+            fixed.append((r, st, nt))
+        rows[:] = fixed
+        bad = [r for r in rows if r[1] != "OK"]
         lines.append("الصور على القرص: %d · الصفوف: %d · **سليمة على القرص: %d** · فيها مشكلة: %d"
-                     % (n_png, len(rows), ok_on_disk, len(rows) - len(bad)))
+                     % (n_png, len(rows), ok_on_disk, len(rows) - ok_on_disk))
         # تشخيص آخر الرن: التطبيق سب المقدمة ليه؟ (رن ١٧ ساب المقدمة وcrash فاضي)
         try:
             _rc, resumed, _ = Q.sh("adb shell dumpsys activity activities | grep -m3 mResumedActivity")
