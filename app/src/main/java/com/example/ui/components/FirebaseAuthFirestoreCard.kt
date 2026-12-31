@@ -75,7 +75,7 @@ fun FirebaseAuthFirestoreCard(
                 ) {
                     Icon(
                         imageVector = if (firebaseUser != null) Icons.Default.CloudDone else Icons.Default.CloudQueue,
-                        contentDescription = "Cloud Status",
+                        contentDescription = "حالة السحابة",
                         tint = if (firebaseUser != null) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
