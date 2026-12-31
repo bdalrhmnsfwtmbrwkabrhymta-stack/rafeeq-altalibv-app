@@ -130,37 +130,22 @@ fun HomeScreen(
     var headerTapCount by remember { mutableIntStateOf(0) }
     var lastHeaderTapMs by remember { mutableLongStateOf(0L) }
 
-    // Live clock ticker for Prayer countdown
-    var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000L)
-            currentTimeMs = System.currentTimeMillis()
-        }
-    }
 
     // الأرقام المستحيلة (الفجر ٧:١٧ م مثلًا) مش بتتعرض: الكارت بيقول «مش متاحة»
     // ويفتح شاشة المواقيت اللي فيها «حدّد موقعي».
     val prayerUnavailable = prayerTimesResult?.isPlausible == false
     val nextPrayerName = if (prayerUnavailable) "—" else prayerTimesResult?.nextPrayerName ?: "—"
     val nextPrayerMs = if (prayerUnavailable) 0L else prayerTimesResult?.nextPrayerTimeMs ?: 0L
-    val prayerCountdownText = if (nextPrayerMs > currentTimeMs) {
-        val diffSec = (nextPrayerMs - currentTimeMs) / 1000
-        val hours = diffSec / 3600
-        val mins = (diffSec % 3600) / 60
-        val secs = diffSec % 60
-        arabicDigits(String.format(Locale.US, "%02d:%02d:%02d", hours, mins, secs))
-    } else {
-        "--:--:--"
-    }
-
-    val upcomingExams = remember(examCountdowns, currentTimeMs) {
-        examCountdowns.filter { it.examTimestampMillis >= currentTimeMs - 86_400_000L }
+    // مفيش مفتاح للساعة هنا: القايمة كانت بتتفلتر من الأول كل ثانية (٦٠ مرة في
+    // الدقيقة) عشان العدّاد. الأيام المتبقية بتتحسب من الساعة مباشرة عند الرسم.
+    val upcomingExams = remember(examCountdowns) {
+        val now = System.currentTimeMillis()
+        examCountdowns.filter { it.examTimestampMillis >= now - 86_400_000L }
             .sortedBy { it.examTimestampMillis }
     }
     val nearestExam = upcomingExams.firstOrNull()
     val nearestExamDaysLeft = nearestExam?.let {
-        max(0L, (it.examTimestampMillis - currentTimeMs) / 86_400_000L)
+        max(0L, (it.examTimestampMillis - System.currentTimeMillis()) / 86_400_000L)
     }
 
     val displayGreetingName = remember(userSettings.userName) {
@@ -570,7 +555,7 @@ fun HomeScreen(
                                 studentGreetingName = displayGreetingName,
                                 progressPercent = todayProgressPercent,
                                 nextPrayerName = nextPrayerName,
-                                prayerCountdownText = prayerCountdownText,
+                                nextPrayerMs = nextPrayerMs,
                                 prayerUnavailable = prayerUnavailable,
                                 onPrayerClick = { onNavigate("prayer") },
                                 onBookClick = { onNavigate("library") }
@@ -591,7 +576,7 @@ fun HomeScreen(
                         studentGreetingName = displayGreetingName,
                         progressPercent = todayProgressPercent,
                         nextPrayerName = nextPrayerName,
-                        prayerCountdownText = prayerCountdownText,
+                        nextPrayerMs = nextPrayerMs,
                         prayerUnavailable = prayerUnavailable,
                         onPrayerClick = { onNavigate("prayer") },
                         onBookClick = { onNavigate("library") }
@@ -1170,11 +1155,28 @@ private fun ZajilStackedHeroCard(
     studentGreetingName: String,
     progressPercent: Int,
     nextPrayerName: String,
-    prayerCountdownText: String,
+    nextPrayerMs: Long,
     prayerUnavailable: Boolean = false,
     onPrayerClick: () -> Unit,
     onBookClick: () -> Unit
 ) {
+    // العدّاد بيعيش جوه الكارت: التكة كل ثانية بتعيد رسم الكارت ده بس،
+    // مش شاشة الرئيسية كلها.
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(nextPrayerMs) {
+        if (nextPrayerMs <= 0L) return@LaunchedEffect   // مفيش مواقيت: مفيش تكة أصلًا
+        while (true) {
+            delay(1000L)
+            nowMs = System.currentTimeMillis()
+        }
+    }
+    val prayerCountdownText = if (nextPrayerMs > nowMs) {
+        val diffSec = (nextPrayerMs - nowMs) / 1000
+        arabicDigits(String.format(Locale.US, "%02d:%02d:%02d", diffSec / 3600, (diffSec % 3600) / 60, diffSec % 60))
+    } else {
+        "--:--:--"
+    }
+
     val backLayerColor = heroBlueColor.copy(alpha = 0.25f)
     val midLayerColor = heroBlueColor.copy(alpha = 0.55f)
 
