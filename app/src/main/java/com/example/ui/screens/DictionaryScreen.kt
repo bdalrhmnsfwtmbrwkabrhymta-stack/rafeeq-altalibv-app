@@ -53,7 +53,7 @@ fun DictionaryScreen(
                 navigationIcon = {
                     if (onNavigateBack != null) {
                         IconButton(onClick = onNavigateBack) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.Default.ArrowBack, contentDescription = "رجوع")
                         }
                     }
                 }
@@ -75,7 +75,7 @@ fun DictionaryScreen(
                 trailingIcon = if (searchQuery.isNotBlank()) {
                     {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            Icon(Icons.Default.Clear, contentDescription = "مسح")
                         }
                     }
                 } else null,
