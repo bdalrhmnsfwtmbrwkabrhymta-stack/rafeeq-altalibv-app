@@ -20,11 +20,11 @@ on:
       version_code:
         description: 'versionCode (رقم أكبر من آخر نسخة اترفعت)'
         required: true
-        default: '999'
+        default: '1000'
       version_name:
         description: 'versionName (مثال: 3.10.1)'
         required: true
-        default: '3.10.1'
+        default: '3.10.2'
 
 permissions:
   contents: write
@@ -39,8 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '999' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.1' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1000' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.2' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -146,8 +146,8 @@ jobs:
         run: |
           set -euo pipefail
           SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
-          VC="${{ github.event.inputs.version_code || '999' }}"
-          VN="${{ github.event.inputs.version_name || '3.10.1' }}"
+          VC="${{ github.event.inputs.version_code || '1000' }}"
+          VN="${{ github.event.inputs.version_name || '3.10.2' }}"
           SHA8="$(git rev-parse --short=8 HEAD)"
           NAME="mutaalim-release-${SHA8}-${VC}.apk"
           cp "$SRC" "/tmp/${NAME}"
@@ -177,6 +177,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mutaalim-release-${{ github.event.inputs.version_code || '999' }}
+          name: mutaalim-release-${{ github.event.inputs.version_code || '1000' }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
