@@ -648,7 +648,9 @@ def main():
                         "شاشة أول التشغيل / استكمال البيانات ما اتعدهتش")
             Q.note("فشل قبل المشوار: %s" % STALL[0][1])
         route_shots = 0
+        DURATIONS = []
         for route in (ROUTES if first_clean else []):
+            route_t0 = time.time()
             Q.sh("adb logcat -c")
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
@@ -719,6 +721,15 @@ def main():
             if not shot_ok and shot_why and not anr and fg:
                 note = shot_why + " · " + note
             route_shots += 1
+            dur = time.time() - route_t0
+            DURATIONS.append((round(dur, 1), route))
+            # رن ٣٩: المشي وصل ٥٤+ دقيقة. الشاشة اللي بتعلّق لازم تبان بالاسم
+            # بدل ما توقف الرن كله — بنسجلها TIMEOUT ونكمل.
+            if dur > 90 and status == "OK":
+                status = "TIMEOUT"
+                note = "خدت %.0f ثانية (مهلة ٩٠) · %s" % (dur, note)
+            elif dur > 60:
+                note = "بطيئة %.0f ثانية · %s" % (dur, note)
             rows.append((route, status, note))
             Q.note("شاشة %s → %s %s" % (route, status, note))
             if STALL[0] is not None:
@@ -733,6 +744,9 @@ def main():
                                 % len(SIGS_SEEN))
                     Q.note("وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات")
                     break
+        if DURATIONS:
+            slow = sorted(DURATIONS, reverse=True)[:5]
+            Q.note("أبطأ الشاشات: " + " · ".join("%s %.0fث" % (r, d) for d, r in slow))
         server_ok = (os.environ.get("SERVER_OK", "true").lower() == "true")
         if not server_ok:
             rows.append(("rooms", "SKIP_SERVER",
