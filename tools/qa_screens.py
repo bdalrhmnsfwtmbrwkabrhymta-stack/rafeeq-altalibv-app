@@ -60,6 +60,22 @@ def _tap_node(nodes, n, wait=1.5):
     return True
 
 
+def grant_all_permissions():
+    """كل الأذونات اللي شيت «نظام إنذار ذكي» بيطلبها، بلا دوس.
+
+    رن ٣٥: الشيت ظهر فوق ١٠ شاشات، ودوسة «تخطي الآن والمتابعة» ما نفّذتش،
+    والتطبيق راح على `com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt`.
+    بنمنح الأربعة من برّه (POST_NOTIFICATIONS، المنبّهات الدقيقة، البطارية،
+    عدم الإزعاج) عشان الشيت ما يظهرش أصلًا.
+    """
+    Q.sh("adb shell pm grant %s android.permission.POST_NOTIFICATIONS" % Q.PKG)
+    for op in ("SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "USE_FULL_SCREEN_INTENT"):
+        Q.sh("adb shell appops set %s %s allow" % (Q.PKG, op))
+    Q.sh("adb shell dumpsys deviceidle whitelist +%s" % Q.PKG)
+    Q.sh("adb shell cmd notification allow_dnd %s" % Q.PKG)
+    time.sleep(1.0)
+
+
 def grant_location(lat=30.0444, lon=31.2357):
     """إذن الموقع + إحداثية قبل المشوار.
 
@@ -588,7 +604,8 @@ def main():
         logged = qa_login.login_verified(email, pw, note=Q.note)
         Q.note("دخول الشاشات: %s" % logged)
         grant_location()
-        Q.note("إذن الموقع اتمنح + إحداثية القاهرة")
+        grant_all_permissions()
+        Q.note("أذونات الموقع والتنبيهات والبطارية اتمنحت")
 
         # سيناريو أول تشغيل: أسترا ٣ خطوات + الجولة — بتصوير كل خطوة.
         if args.first_run:
@@ -627,6 +644,12 @@ def main():
             Q.sh("adb logcat -c")
             open_route(route)
             shot_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", route)
+            # رن ٣٥: شيت «نظام إنذار ذكي» كان بيظهر بعد الفحص بكام ثانية،
+            # فاللقطة تتصور وهو فوقها والصف يتسجل OK. بنستنى ونعيد الفحص.
+            for _ in range(3):
+                time.sleep(1.0)
+                if not clear_blockers():
+                    break
             clean = clear_blockers()
             # ١) المقدمة: قبل أي لقطة. مش لازم نحسب شاشة اللانشر شاشة.
             fg, fgline = in_foreground()
@@ -659,7 +682,11 @@ def main():
             t = texts()
             empty = len([x for x in t if len(x) > 2]) <= 2
             status = "OK"
-            if anr:
+            sheet_up = any(("نظام إنذار ذكي" in x) or ("منح الأذونات الآن" in x)
+                           or ("تثبيت الإشعارات" in x) for x in t)
+            if sheet_up:
+                status = "FAIL"
+            elif anr:
                 status = "FAIL"
             elif (crash or "").strip():
                 status = "CRASH"
@@ -676,7 +703,9 @@ def main():
             elif empty:
                 status = "EMPTY"
             note = " | ".join(t[:4])[:120]
-            if anr:
+            if sheet_up:
+                note = "شيت الأذونات فوق الشاشة · " + note
+            elif anr:
                 note = "anr_dialog (%s) · %s" % (anr, note)
             elif not fg:
                 note = "app_not_foreground · %s" % (fgline[:90] or note)
