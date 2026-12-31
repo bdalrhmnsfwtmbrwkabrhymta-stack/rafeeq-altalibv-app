@@ -10,6 +10,7 @@ import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Repository integrating Firebase AI SDK for the student chatbot.
@@ -78,8 +79,11 @@ class FirebaseStudyChatRepository(private val context: Context) {
                 } else {
                     userMessage
                 }
-                val response = generativeModel.generateContent(fullPrompt)
-                val responseText = response.text
+                // مهلة صريحة: SDK ممكن يعلّق على شبكة بطيئة والمستخدم يشوف تحميل للأبد
+                val response = withTimeoutOrNull(45_000L) {
+                    generativeModel.generateContent(fullPrompt)
+                }
+                val responseText = response?.text
                 if (!responseText.isNullOrBlank()) {
                     return@withContext Result.success(responseText)
                 }
