@@ -1,12 +1,14 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+| login_methods | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
 | first_run_sheets | OK | الشيتات اتقفلت |
-| home | OK | تخطي / التالي / الرئيسية / شخصي |
+| home | OK | تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
 | library | OK | مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: علمي علوم / في صيغة الامتحان 🎯 / المكتبة |
 | shantaty | OK | 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
 | lectures_section | OK | سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
 | book_trainer | OK | ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
-| games | OK | ألعاب المذاكرة والذكاء 🎮 / مخصصة لـ الصف الثالث الثانوي (علمي علوم) — العب بذكاء وتفوق! / مخصص لصفك: الصف الثالث الثانوي |
+| games | OK | ألعاب المذاكرة والذكاء 🎮 / العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك / مخصص لصفك: الصف الثالث الثانوي 🏆 / التركيز ال |
 | educational_games_hub | OK | كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
 | plans | OK | الأهم / الأدوات / خططي / تحدياتي |
 | tools | OK | الأهم / الأدوات / خططي / تحدياتي |
@@ -20,7 +22,7 @@
 | schedule | OK | نظمتهالك / الجدول الدراسي 📅 / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / جدول الحصص الأسبوعي |
 | study_schedule_ai | OK | المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
 | pomodoro | OK | ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
-| chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الكيميائي الذكي 🧠 |
+| chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
 | english_learning | OK | اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
 | computer_learning | OK | أساسيات الكمبيوتر / 10 وحدات • 47 درس • بالعامية / اتعلمت 0 من 47 درس / 0 / 47 |
 | courses | OK | دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
@@ -70,14 +72,14 @@
 | onboarding | OK | 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
 | exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.035332@example.com / تذكرني |
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.044412@example.com / تذكرني |
 | register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
 | feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
 | subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
 | privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-الصور على القرص: 70 · الصفوف: 75 · **سليمة على القرص: 0** · فيها مشكلة: 74
+الصور على القرص: 72 · الصفوف: 77 · **سليمة على القرص: 0** · فيها مشكلة: 76
 
 ### mResumedActivity في آخر الرن
 ```
@@ -85,26 +87,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 04:16:16.356  1625  2158 I A       : Successfully initialized all components
+12-31 05:06:03.865  1630  2314 I A       : #onActiveStateChangeEvent, newState: IDLE, previousState: IDLE.
+12-31 05:06:03.869  1806  1806 I A       : Creating pss binder().
+12-31 05:06:03.870  1630  2291 I A       : Successfully initialized all components
+12-31 05:06:03.873  1630  2291 I NgaEntryPointEventSendr: onServiceConnected
+12-31 05:06:03.873  1806  2847 I A       : Calling beginBinderSession().
+12-31 05:06:03.873  1806  2847 I A       : beginBinderSession(): calling binder
+12-31 05:06:03.874  1630  2291 I NgaEntryPointEventSendr: State changed: Connecting => Ready
 --------- beginning of system
-12-31 04:16:16.357   522   595 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-12-31 04:16:16.362  1683  2506 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-12-31 04:16:16.363  1683  2506 W SearchServiceCore: Abort, client detached.
-12-31 04:16:16.366  1683  4346 I PBSessionCacheImpl: Deleted sessionId[7403710967379945] from persistence.
-12-31 04:16:16.367  1625  2158 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-12-31 04:16:17.324   335 19344 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 04:16:17.325   335 19346 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 04:16:17.325   335 19346 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e7f06fabf10
-12-31 04:16:17.325   335 19346 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 04:16:17.325   335 19345 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 04:16:17.325   335 19345 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e7f06fae550
-12-31 04:16:17.325   335 19345 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 04:16:18.149   522   595 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10192; state: DISABLED
-12-31 04:16:18.149   522   595 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10192; state: DISABLED
-12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10192; state: DISABLED
-12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10192; state: DISABLED
-12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10169; state: DISABLED
-12-31 04:16:18.150   522   595 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10169; state: DISABLED
+12-31 05:06:03.875   520  2590 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-31 05:06:03.882  1806  2535 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+12-31 05:06:03.883  1806  2656 I PBSessionCacheImpl: Deleted sessionId[7944670691288911] from persistence.
+12-31 05:06:03.885  1806  2535 W SearchServiceCore: Abort, client detached.
+12-31 05:06:03.889  1630  2291 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+12-31 05:06:04.594   337 18948 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 05:06:04.595   337 18950 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 05:06:04.595   337 18950 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x704264e8ebb0
+12-31 05:06:04.595   337 18950 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 05:06:04.595   337 18949 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 05:06:04.595   337 18949 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x704264e8c0f0
+12-31 05:06:04.595   337 18949 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
