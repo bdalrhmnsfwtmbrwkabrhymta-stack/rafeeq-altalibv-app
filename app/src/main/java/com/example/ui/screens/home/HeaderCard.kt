@@ -96,7 +96,7 @@ fun HeaderCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Dev: Abd El-Rahman",
+                            text = "من تطوير عبد الرحمن صفوت عطا",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFC2410C)
