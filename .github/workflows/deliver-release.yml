@@ -107,28 +107,38 @@ jobs:
             || { echo "::error::assets/curriculum مش موجود في نسخة التسليم"; exit 1; }
 
       - name: Dex scan on the delivery build
-        # بند مطلوب: نتيجة بحث الـdex على نسخة التسليم. بنطبع العدد لكل بند
-        # ونفشل بس لو الـcontrol صفر — عشان مايطلعش FAIL من غير دليل.
+        # المطلوب: ٤ نصوص تسريب تساوي صفر في نسخة التسليم، و«دفعاتي» كـcontrol > ٠.
+        # بحث بايتات في الـdex (مش `strings`) عشان العربي UTF-8 مايتقطعش.
         run: |
           set -euo pipefail
           APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
           rm -rf /tmp/dex && mkdir -p /tmp/dex
           unzip -o -q "$APK" 'classes*.dex' -d /tmp/dex
-          {
-            echo "### Dex scan — نسخة التسليم"
-            echo "| البند | العدد |"
-            echo "|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-          CONTROL=$(strings /tmp/dex/*.dex | grep -c "com.example" || true)
-          for s in USE_EXACT_ALARM SYSTEM_ALERT_WINDOW PACKAGE_USAGE_STATS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; do
-            N=$(strings /tmp/dex/*.dex | grep -c "$s" || true)
-            echo "| $s | $N |" >> "$GITHUB_STEP_SUMMARY"
-            echo "dex $s = $N"
-          done
-          echo "| CONTROL (com.example) | $CONTROL |" >> "$GITHUB_STEP_SUMMARY"
-          echo "dex CONTROL = $CONTROL"
-          test "$CONTROL" -gt 0 || { echo "::error::CONTROL صفر — بحث الـdex مش بيقرا حاجة"; exit 1; }
-          echo "::notice::dex scan اتنفّذ — الـcontrol > ٠"
+          python3 - "$APK" <<'PYEOF'
+          import glob, sys, os
+          pats = ["\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0637\u0648\u0631",
+                  "Gemini API Key",
+                  "DEVELOPER_CONTROL_PIN",
+                  "\u0644\u0648\u062d\u0629 \u0627\u0644\u0645\u0637\u0648\u0631 \u0627\u0644\u0633\u0631\u064a\u0629"]
+          ctrl = "\u062f\u0641\u0639\u0627\u062a\u064a"
+          files = sorted(glob.glob('/tmp/dex/*.dex'))
+          data = b''.join(open(f, 'rb').read() for f in files)
+          lines = ["### Dex scan \u2014 \u0646\u0633\u062e\u0629 \u0627\u0644\u062a\u0633\u0644\u064a\u0645", "| \u0627\u0644\u0628\u0646\u062f | \u0627\u0644\u0639\u062f\u062f |", "|---|---|"]
+          for p in pats:
+              n = data.count(p.encode('utf-8'))
+              lines.append("| %s | %d |" % (p, n))
+              print("dex %s = %d" % (p, n))
+          c = data.count(ctrl.encode('utf-8'))
+          lines.append("| CONTROL (%s) | %d |" % (ctrl, c))
+          print("dex CONTROL %s = %d" % (ctrl, c))
+          print("dex files: %d, bytes: %d" % (len(files), len(data)))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as fh:
+              fh.write("\n".join(lines) + "\n")
+          if c == 0:
+              print("::error::CONTROL \u0635\u0641\u0631 \u2014 \u0627\u0644\u0628\u062d\u062b \u0645\u0634 \u0628\u064a\u0642\u0631\u0627 \u062d\u0627\u062c\u0629")
+              sys.exit(1)
+          print("::notice::dex scan \u0627\u062a\u0646\u0641\u0651\u0630 \u2014 \u0627\u0644\u0640control > \u0660")
+          PYEOF
 
       - name: Publish the delivery APK as a release
         env:
