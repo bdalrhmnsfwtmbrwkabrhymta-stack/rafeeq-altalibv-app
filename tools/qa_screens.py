@@ -226,16 +226,22 @@ ANR_HITS = {"n": 0}
 def in_foreground():
     """(bool, نص التشخيص) — التطبيق لازم يكون هو الشاشة الأمامية.
 
-    `dumpsys activity activities | grep mResumedActivity` بيرجع **فاضي** على
-    الإموليتور ده، فكان بيدي FAIL كذاب على كل صورة (رن ١٩: ٧٠/٧٠
-    app_not_foreground وهي سليمة). بنستخدم `dumpsys window` (mCurrentFocus /
-    mFocusedApp) ولو برضه فاضي بنسأل شجرة uiautomator نفسها.
+    `mResumedActivity` **مش موجود أصلًا** في أندرويد الحديث (رن ١٩: ٧٠/٧٠
+    app_not_foreground على صور سليمة). بنجرّب ٤ مصادر بالترتيب، وأول واحد
+    بيرجّع نص هو اللي بيحكم — وبنكتب مصدره في التشخيص عشان يبان في التقرير.
+    لو كلهم فاضيين: مش بنحسبها فشل (حارِس أعمى مش دليل).
     """
-    _rc, out, _ = Q.sh("adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -4")
-    out = (out or "").strip()
-    if out:
-        return (Q.PKG in out), out
-    # احتياطي: باكدج التطبيق موجود في شجرة الـUI؟
+    sources = [
+        ("topResumedActivity", "adb shell dumpsys activity activities | grep -m1 topResumedActivity"),
+        ("mCurrentFocus", "adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -2"),
+        ("ResumedActivity", "adb shell dumpsys activity activities | grep -m1 ResumedActivity"),
+    ]
+    for name, cmd in sources:
+        _rc, out, _ = Q.sh(cmd)
+        out = (out or "").strip()
+        if out:
+            return (Q.PKG in out), "%s: %s" % (name, out[:140])
+    # آخر ملاذ: باكدج التطبيق موجود في شجرة الـUI؟
     try:
         nodes = Q.dump_ui()
         pkgs = set((n.get("pkg") or n.get("package") or "") for n in nodes)
@@ -246,7 +252,7 @@ def in_foreground():
             return False, "uiautomator: " + ",".join(sorted(pkgs))[:120]
     except Exception:  # noqa: BLE001
         pass
-    return True, "مفيش تشخيص متاح — مش بنحسبها فشل"
+    return True, "مفيش مصدر تشخيص متاح — مش بنحسبها فشل"
 
 
 def anr_dialog(nodes=None, path=None):
