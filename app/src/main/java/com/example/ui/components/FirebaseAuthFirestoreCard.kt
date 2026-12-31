@@ -75,7 +75,7 @@ fun FirebaseAuthFirestoreCard(
                 ) {
                     Icon(
                         imageVector = if (firebaseUser != null) Icons.Default.CloudDone else Icons.Default.CloudQueue,
-                        contentDescription = "حالة السحابة",
+                        contentDescription = "Cloud Status",
                         tint = if (firebaseUser != null) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
@@ -210,7 +210,7 @@ fun FirebaseAuthFirestoreCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${syncState.tasksSyncedCount} مهام • ${syncState.notesSyncedCount} ملخص",
+                                    text = "${syncState.tasksSyncedCount} مهام / ${syncState.notesSyncedCount} ملخص",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -227,7 +227,7 @@ fun FirebaseAuthFirestoreCard(
                         if (syncState.error != null) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "⚠️ تعذّر الاتصال بالسحابة، جرّب تاني بعد شوية.",
+                                text = "⚠️ ${syncState.error}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.error
                             )
