@@ -116,25 +116,11 @@ jobs:
             adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
             adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp SCHEDULE_EXACT_ALARM allow || true
             adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp IGNORE_BATTERY_OPTIMIZATION allow || true
-            # سيناريو ١: بروفايل مكتمل → الشاشات الداخلية.
-            timeout 3000 python3 -u tools/qa_screens.py --out screens --repo . > screens.log 2>&1 && rc=0 || rc=$?
-            # سيناريو ٢: أول تشغيل — من غير بروفايل مزروع، أسترا ٣ خطوات + الجولة،
-            # وكل خطوة بتتصور. الرن الواحد بيغطي الاتنين.
-            timeout 3000 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run > screens_firstrun.log 2>&1 && rc2=0 || rc2=$?
-            echo "===== FIRST RUN LOG (tail 250) ====="
-            tail -250 screens_firstrun.log || true
-            echo "===== FIRST RUN REPORT ====="
-            cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"
-            echo "===== END FIRST RUN (rc=$rc2) ====="
-            if [ "$rc" = "0" ] && [ "$rc2" != "0" ]; then rc=$rc2; fi
-            echo "===== SCREENS LOG (tail 250) ====="
-            tail -250 screens.log || true
-            echo "===== SCREENS REPORT ====="
-            cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"
-            echo "===== END SCREENS (rc=$rc) ====="
-            ls -la screens | head -20 || true
-            echo "===== SCREENS RC=$rc ====="
-            exit "$rc"
+            # سطر واحد مقصود: android-emulator-runner بينفّذ السكربت سطر سطر بـ`sh -c`،
+            # فمتغيرات زي rc بتضيع بين السطور والخطوة اللي بعدها مش بتشوفها.
+            # كل السيناريوهين جوّه bash -c واحد عشان الحالة تفضل.
+            bash -c 'timeout 3000 python3 -u tools/qa_screens.py --out screens --repo . > screens.log 2>&1; rc=$?; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 3000 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run > screens_firstrun.log 2>&1; rc2=$?; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
+
 
       - name: Upload the screenshots
         if: always()
