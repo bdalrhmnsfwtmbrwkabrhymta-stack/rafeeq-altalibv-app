@@ -80,34 +80,32 @@ def shot(name):
     # (زي qa_chat_server) كان shot() بيموت بـNo such file or directory.
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "%02d_%s.png" % (SHOT_N[0], re.sub(r"[^A-Za-z0-9_.-]+", "_", name)))
-    rc, data, err = sh("adb exec-out screencap -p", binary=True, timeout=30)
-    # رن ٣٧: `account` و`onboarding` اتسجلوا SHOT ناجح ومفيش ملف على القرص.
-    # screencap بيفشل ساعات أثناء transition. بنعيد المحاولة ونتأكد إن الملف
-    # موجود فعلًا بعد الكتابة، مش بس إن الأمر رجع 0.
-    tries = 0
-    while tries < 3 and not (rc == 0 and isinstance(data, bytes) and len(data) > 1000):
-        tries += 1
-        note("SHOT RETRY %s (محاولة %d)" % (name, tries))
+    # رن ٣٩: `account` و`onboarding` كانوا بيتسجلوا SHOT ناجح ومفيش ملف —
+    # `exec-out screencap` بيرجع 0 وبيانات ناقصة على الشاشتين دول. بنكتب
+    # الملف على الجهاز وبنسحبه، وبنأكد وجوده وحجمه قبل ما نسجل أي حاجة.
+    ok = False
+    for attempt in range(3):
+        sh("adb shell screencap -p /sdcard/qa_shot.png", timeout=30)
+        sh("adb pull /sdcard/qa_shot.png '%s'" % path, timeout=30)
+        if os.path.exists(path) and os.path.getsize(path) > 5000:
+            ok = True
+            break
+        note("SHOT RETRY %s (محاولة %d) — مفيش ملف على القرص" % (name, attempt + 1))
         time.sleep(1.2)
-        rc, data, err = sh("adb exec-out screencap -p", binary=True, timeout=30)
-    if rc == 0 and isinstance(data, bytes) and len(data) > 1000:
-        digest = hashlib.sha1(data).hexdigest()
-        # لقطة مطابقة لللي قبلها = الشاشة ما اتغيّرتش، وده مش دليل على خطوة.
-        # بنسجّلها باسم يوضّح كده بدل ما تتحسب صورة جديدة.
-        if digest == _LAST_SHOT_HASH[0]:
-            note("SHOT DUPLICATE %s — نفس الشاشة اللي قبلها" % name)
-            path = path.replace(".png", "_DUPLICATE.png")
-        _LAST_SHOT_HASH[0] = digest
-        with open(path, "wb") as f:
-            f.write(data)
-        if not (os.path.exists(path) and os.path.getsize(path) > 5000):
-            note("SHOT FAILED %s — الملف مش على القرص بعد الكتابة" % name)
-            return None
-        note("SHOT %s" % path)
-        return path
-    note("SHOT FAILED %s %s" % (name, err[:120]))
-    return None
-
+    if not ok:
+        note("SHOT FAILED %s — screencap+pull ما كتبوش ملف أكبر من ٥ ك.ب" % name)
+        return None
+    with open(path, "rb") as f:
+        data = f.read()
+    digest = hashlib.sha1(data).hexdigest()
+    if digest == _LAST_SHOT_HASH[0]:
+        note("SHOT DUPLICATE %s — نفس الشاشة اللي قبلها" % name)
+        dup = path.replace(".png", "_DUPLICATE.png")
+        os.replace(path, dup)
+        path = dup
+    _LAST_SHOT_HASH[0] = digest
+    note("SHOT %s" % path)
+    return path
 
 def dump_ui():
     """شجرة الـUI. uiautomator بيرجع شجرة ناقصة أحيانًا (شاشة كاملة من غير أي
