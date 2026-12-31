@@ -7,8 +7,10 @@ name: Delivery APK (release)
 #
 # التشغيل يدوي بس — عشان مايتبنيش بالغلط على كل دفعة.
 # ملاحظة: أي تعديل في الملف ده بيشغّل بناء تسليم بالنسخة الافتراضية.
-# بناء 1003: تسليم بعد إصلاح المواقيت والكيمياء (رن ٥٢) — كارت المواقيت بيرجع يعرض الوقت،
-# والتابات الأربعة ظاهرة، والأرقام عربية. العمود الرقمي في الكيمياء بقى مش بيتقصّ. وفيه إصلاح التاج: --target "$GITHUB_SHA" (قبل كده كان gh بيعمل
+# بناء 1004: رجوع شكل 1002 بالحرف — الهيدر (study_hero_banner) والأيقونة (١٠ ملفات mipmap)
+# وic_launcher_art وصور الكروت (faheem/tasks/backpack) رجعوا لصور 1002، وهيدر/تاب التحديات/
+# كارت السحابة/شاشة الخطأ رجعوا لنصوص ومقاسات 1002. المنطق (المواقيت، الكيمياء، صور الشخصيات،
+# إخفاء كارت رفيق) باقي زي ما هو. وفيه إصلاح التاج: --target "$GITHUB_SHA" (قبل كده كان gh بيعمل
 # التاج من رأس main، فالتسليمات 999–1002 كانت بتشاور على كوميت غلط).
 
 on:
@@ -24,11 +26,11 @@ on:
       version_code:
         description: 'versionCode (رقم أكبر من آخر نسخة اترفعت)'
         required: true
-        default: '1003'
+        default: '1004'
       version_name:
         description: 'versionName (مثال: 3.10.1)'
         required: true
-        default: '3.10.5'
+        default: '3.10.6'
 
 permissions:
   contents: write
@@ -43,8 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1003' }}
-      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.5' }}
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1004' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.6' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -150,8 +152,8 @@ jobs:
         run: |
           set -euo pipefail
           SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
-          VC="${{ github.event.inputs.version_code || '1003' }}"
-          VN="${{ github.event.inputs.version_name || '3.10.5' }}"
+          VC="${{ github.event.inputs.version_code || '1004' }}"
+          VN="${{ github.event.inputs.version_name || '3.10.6' }}"
           SHA8="$(git rev-parse --short=8 HEAD)"
           NAME="mutaalim-release-${SHA8}-${VC}.apk"
           cp "$SRC" "/tmp/${NAME}"
@@ -186,6 +188,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mutaalim-release-${{ github.event.inputs.version_code || '1003' }}
+          name: mutaalim-release-${{ github.event.inputs.version_code || '1004' }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
