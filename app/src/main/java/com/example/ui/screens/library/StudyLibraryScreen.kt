@@ -202,7 +202,7 @@ fun StudyLibraryScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = palette.inkPrimary,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
@@ -402,8 +402,10 @@ fun StudyLibraryScreen(
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                             }
+                                            // الاسم القصير: العناوين الطويلة بتتقطع على حافة الشاشة
+                                            // («المرحلة الثانـ…») فالطالب مش بيعرف يقرا التاب.
                                             Text(
-                                                text = stage.titleAr,
+                                                text = stage.shortTitleAr,
                                                 fontFamily = StudyLibraryTypography.DisplayFont,
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 13.sp,
