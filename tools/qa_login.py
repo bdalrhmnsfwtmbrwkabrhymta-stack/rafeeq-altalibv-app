@@ -124,6 +124,63 @@ def crash_logcat():
     return (out or "").strip()
 
 
+def _by_tag(tag):
+    """(nodes, node) لأول عنصر الـresource-id بتاعه فيه الـtestTag."""
+    nodes = Q.dump_ui()
+    for n in nodes:
+        if tag in (n.get("res") or ""):
+            return nodes, n
+    return nodes, None
+
+
+def tap_tag(tag, wait=1.5):
+    nodes, n = _by_tag(tag)
+    if n is None:
+        return False
+    pt = Q.tap_point_of(nodes, n)
+    if pt:
+        Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+        time.sleep(wait)
+        return True
+    return False
+
+
+def skip_tour(rounds=12, say=None, shot=None):
+    """جولة البطاقات الـ٧ بعد الإعداد وقبل الرئيسية — لازم تتخطى.
+
+    الـtestTags اللي الباني بيحطها: app_tour · app_tour_skip · app_tour_next ·
+    app_tour_image_<i>. لو الجولة ظهرت والهارنس ماداسش «تخطي»، الرئيسية مش
+    هتظهر والشاشة كلها هتتحسب فشل وهي سليمة.
+    """
+    say = say or (lambda *a: None)
+    for i in range(rounds):
+        if Q.wait_for(*HOME_TEXTS, timeout=1) is not None:
+            return True
+        nodes, n = _by_tag("app_tour")
+        if n is None:
+            return False
+        # صورة الجولة **قبل** التخطي — الدليل إنها ظهرت فعلًا.
+        if shot is not None and i == 0:
+            try:
+                shot("first_run_tour")
+            except Exception:  # noqa: BLE001
+                pass
+        if tap_tag("app_tour_skip", wait=2.0):
+            say("الجولة: اتخطّت عند البطاقة %d" % (i + 1))
+            time.sleep(1.5)
+            if Q.wait_for(*HOME_TEXTS, timeout=8) is not None:
+                say("الجولة: اتخطّت والرئيسية ظهرت")
+                return True
+            continue
+        if tap_tag("app_tour_next", wait=1.2):
+            say("الجولة: «التالي» بدل «تخطي» (بطاقة %d)" % (i + 1))
+            continue
+        break
+    ok = Q.wait_for(*HOME_TEXTS, timeout=10) is not None
+    say("الجولة: تخطّي %s" % ("نجح" if ok else "فشل — الرئيسية مش ظاهرة"))
+    return ok
+
+
 def complete_profile_by_coords(say=None):
     """شاشة «استكمال بيانات الحساب»: خاناتها مش EditText في شجرة uiautomator.
 
@@ -177,7 +234,12 @@ def complete_profile_by_coords(say=None):
         return False
 
     got_name = fill("الاسم", "QA Student")
-    got_phone = fill("رقم الموبايل", "01000000099")
+    # الموبايل بقى اختياري (باتش ٠١٨): الشاشة بتقبل اسم + صف من غيره.
+    # بنكتبه بس لو الخانة موجودة، وغيابه مش فشل.
+    has_phone = Q.find(Q.dump_ui(), "رقم الموبايل") is not None
+    got_phone = fill("رقم الموبايل", "01000000099") if has_phone else True
+    if not has_phone:
+        say_("استكمال البيانات: مفيش خانة موبايل — اختياري، بنكمّل")
 
     # المرحلة الدراسية: الشاشة بتطلبها. من غير اختيارها «تأكيد والمتابعة»
     # بيرجع لنفس الشاشة (لوج رن ١٢: «لسه على الشاشة — التعليم الابتدائي |
@@ -210,7 +272,7 @@ def complete_profile_by_coords(say=None):
         time.sleep(1.0)
         Q.clear_field()
         Q.type_text("QA Student")
-    if not got_phone:
+    if not got_phone and has_phone:
         Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.479)))
         time.sleep(1.0)
         Q.clear_field()
@@ -224,6 +286,7 @@ def complete_profile_by_coords(say=None):
         Q.sh("adb shell input tap %d %d" % (int(w * 0.5), int(h * 0.713)))
         time.sleep(3.0)
 
+    skip_tour(say=say_)
     if Q.wait_for(*HOME_TEXTS, timeout=45) is not None:
         say_("استكمال البيانات: عدّت والرئيسية ظهرت")
         return True
@@ -231,6 +294,7 @@ def complete_profile_by_coords(say=None):
     Q.hide_keyboard_soft()
     time.sleep(1.0)
     Q.tap_text("تأكيد والمتابعة", "تأكيد", optional=True, wait=3.0)
+    skip_tour(say=say_)
     if Q.wait_for(*HOME_TEXTS, timeout=30) is not None:
         say_("استكمال البيانات: عدّت في المحاولة التانية")
         return True
@@ -255,6 +319,62 @@ def _setup_advance():
                       optional=True, wait=2.0)
 
 
+ASTRA_ADVANCE = ("كمّل", "كمل", "متابعة", "التالي", "تم", "حفظ", "ابدأ",
+                 "يلا بينا", "تأكيد", "اختار", "اختر", "موافق", "دخول")
+
+
+def _tap_first_tag(prefixes):
+    """يدوس أول عنصر الـresource-id بتاعه فيه واحد من البادئات (شرائح الصف/المواد)."""
+    nodes = Q.dump_ui()
+    for n in nodes:
+        rid = n.get("res") or ""
+        if any(p in rid for p in prefixes) and Q.is_real(n):
+            pt = Q.tap_point_of(nodes, n)
+            if pt:
+                Q.sh("adb shell input tap %d %d" % (pt[0], pt[1]))
+                time.sleep(1.2)
+                return True
+    return False
+
+
+def walk_astra(say=None, max_steps=14, shot=None):
+    """أسترا: عدد الخطوات بيتغيّر (كان ١١، بقى ٣). بنمشي اللي نلاقيه.
+
+    مفيش رقم خطوات ثابت: بنختار أول خيار متاح (صف/مواد/هدف)، وبندوس زرار
+    التقدّم، ولو خطوة مالقيناش فيها زرار معروف بنسجّلها SKIP وبنكمّل —
+    مش بنوقف الرن كله.
+    """
+    say = say or (lambda *a: None)
+    skipped = []
+    for i in range(max_steps):
+        nodes = Q.dump_ui()
+        if Q.find(nodes, *HOME_TEXTS):
+            return "home", skipped
+        if _by_tag("app_tour")[1] is not None:
+            return "tour", skipped
+        # صورة كل خطوة أسترا — دليل إن المستخدم الجديد عدّى من هنا.
+        if shot is not None:
+            try:
+                shot("first_run_astra_%d" % (i + 1))
+            except Exception:  # noqa: BLE001
+                pass
+        if _tap_first_tag(("app_grade", "grade_", "app_subject", "subject_",
+                           "app_goal", "goal_")):
+            say("أسترا: خطوة %d — اخترت أول خيار متاح" % (i + 1))
+            continue
+        if Q.tap_text(*ASTRA_ADVANCE, optional=True, wait=2.0):
+            say("أسترا: خطوة %d — دوست زرار التقدّم" % (i + 1))
+            continue
+        if _setup_advance():
+            say("أسترا: خطوة %d — اتشالت بشيت إعداد" % (i + 1))
+            continue
+        skipped.append("خطوة %d: مفيش زرار معروف" % (i + 1))
+        say("أسترا: خطوة %d — مفيش زرار معروف، SKIP وبنكمّل" % (i + 1))
+        Q.sh("adb shell input swipe 540 1600 540 700 300")
+        time.sleep(1.2)
+    return "unknown", skipped
+
+
 def walk_setup(timeout=45, say=None):
     """بعد الدخول التطبيق بيعرض خطوات إعداد لمرة واحدة؛ بنمشيها ونشوف الرئيسية.
 
@@ -265,6 +385,12 @@ def walk_setup(timeout=45, say=None):
         nodes = Q.dump_ui()
         if Q.find(nodes, *HOME_TEXTS):
             return True
+        # الجولة ممكن تظهر في أي لحظة بعد الإعداد — نتخطاها بدل ما نستنى للأبد.
+        if _by_tag("app_tour")[1] is not None:
+            if say:
+                say("دخول: جولة البطاقات ظهرت — بتتخطى")
+            skip_tour(say=say)
+            continue
         if Q.find(nodes, "تحديد الموقع", "نظام إنذار ذكي", "تثبيت الإشعارات",
                   "إذن جدولة التنبيهات", "Allow", "أثناء الاستخدام"):
             if say:
