@@ -652,7 +652,8 @@ fun HabitPresetCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onAddClick),.semantics { contentDescription = "إضافة عادة" }
+            .clickable(onClick = onAddClick)
+            .semantics { contentDescription = "إضافة عادة" }
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFF1EEF7)),
