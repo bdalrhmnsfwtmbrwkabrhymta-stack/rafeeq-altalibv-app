@@ -151,7 +151,7 @@ fun BatterySaverReliabilityBanner(
                     ) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Dismiss",
+                            contentDescription = "إغلاق",
                             tint = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f),
                             modifier = Modifier.size(16.dp)
                         )
