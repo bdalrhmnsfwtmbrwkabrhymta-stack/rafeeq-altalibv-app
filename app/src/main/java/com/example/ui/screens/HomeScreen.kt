@@ -134,6 +134,17 @@ fun HomeScreen(
     // الأرقام المستحيلة (الفجر ٧:١٧ م مثلًا) مش بتتعرض: الكارت بيقول «مش متاحة»
     // ويفتح شاشة المواقيت اللي فيها «حدّد موقعي».
     val prayerUnavailable = prayerTimesResult?.isPlausible == false
+    // كارت المواقيت كان بيفضل «مش متاحة» بعد منح إذن الموقع (رن ٣٩): الإذن
+    // اتمنح ١٣:٣٢:٣٩ والكارت في ١٣:٣٣ لسه بيقول مش متاحة، وبعد ٨ دقايق
+    // qibla عرف الموقع. السبب إن الموقع بيتقرأ مرة واحدة عند الإقلاع.
+    // بنعيد الجلب ونعيد المحاولة طالما الحالة غير متاحة.
+    LaunchedEffect(prayerUnavailable) {
+        if (!prayerUnavailable) return@LaunchedEffect
+        repeat(3) { attempt ->
+            delay(if (attempt == 0) 1_500L else 10_000L)
+            viewModel.refreshPrayerLocation()
+        }
+    }
     val nextPrayerName = if (prayerUnavailable) "—" else prayerTimesResult?.nextPrayerName ?: "—"
     val nextPrayerMs = if (prayerUnavailable) 0L else prayerTimesResult?.nextPrayerTimeMs ?: 0L
     // مفيش مفتاح للساعة هنا: القايمة كانت بتتفلتر من الأول كل ثانية (٦٠ مرة في
