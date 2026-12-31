@@ -3321,6 +3321,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     allowOfflineReturningPass = userSettings.value.isOnboardingCompleted
                 )
             }
+            // كان الفشل بيتبلع في صمت تمامًا: مفيش لوج ومفيش سبب. السلوك مش
+            // بيتغيّر (الـauth-state flow بيرجّع الشاشة للبوابة)، بس بقى لينا أثر.
+            res.onFailure { err ->
+                if (err is kotlinx.coroutines.CancellationException) throw err
+                android.util.Log.w("GoogleSignIn", "silent sign-in failed: ${err::class.simpleName}: ${err.message}")
+            }
         }
     }
 
