@@ -29,3 +29,4 @@ jobs:
           git commit -m "ci(batch): دفعة 07+08 — ١٩ ملف (P1 + الوزن المُصنَّع) وإصلاح مسار login_methods في الهارنس"
           git push origin HEAD:audit-15day
           echo "::notice::دفعة 07+08 اترفعت"
+# retrigger 0545
