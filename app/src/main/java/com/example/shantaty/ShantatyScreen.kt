@@ -171,23 +171,30 @@ fun ShantatyScreen(
                                                 fontFamily = DisplayArabicFontFamily,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }
                                 }
 
                                 // Title "شنطتي" + School Bag Sticker Emblem (matching Video 1)
+                                // العنوان كان بيتزنق بين شيب «فيديو الشرح» وزر البحث فيلفّ سطرين
+                                // واليَ الأخيرة تتقطع عند حافة الهيدر — weight + سطر واحد.
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
                                         text = "شنطتي",
                                         fontFamily = DisplayArabicFontFamily,
                                         fontSize = 24.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     SchoolBagStickerIcon(size = 34.dp)
