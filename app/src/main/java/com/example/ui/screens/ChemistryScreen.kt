@@ -305,10 +305,15 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
                                 ) {
                                     val elemObj = PERIODIC_TABLE.find { it.symbol.equals(sym, true) }
                                     val nameStr = elemObj?.nameAr ?: sym
+                                    // رن ٥٢: القيمة كانت بتتقصّ («٦٤٫٠...») لأن الأرقام
+                                    // العربية أعرض. العمود بقى للنص والوصف بيتقصّ هو،
+                                    // مش الرقم.
                                     Text(
                                         text = "• $sym ($nameStr) × ${info.first}",
                                         fontSize = 13.sp,
-                                        modifier = Modifier.weight(1f, fill = false)
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
