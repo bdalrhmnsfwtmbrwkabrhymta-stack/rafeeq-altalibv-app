@@ -11,7 +11,7 @@
 | educational_games_hub | OK | (بدون علامة محددة) · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
 | plans | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
 | tools | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
-| account | OK-NO-IMAGE | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / أحمد محمود |
+| account | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / أحمد محمود |
 | telegram_link | OK | (بدون علامة محددة) · اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
 | irab | OK | (بدون علامة محددة) · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
 | calculator | OK | (بدون علامة محددة) · الآلة الحاسبة / DEG / DEG / NORM |
@@ -31,36 +31,40 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 18:03:58.175   334 11572 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:03:58.175   334 11572 I resolv  : doQuery: rcode=3, ancount=0, return value=98
---------- beginning of system
-12-31 18:03:58.679   519   614 D ActivityManager: freezing 2645 com.android.chrome
-12-31 18:04:00.030   836   915 D EGL_emulation: app_time_stats: avg=13057.09ms min=13057.09ms max=13057.09ms count=1
-12-31 18:04:00.031  1715  1917 I AiAiEcho: Predicting[0]: 
-12-31 18:04:00.031  1715  1917 I AiAiEcho: EchoTargets: 
-12-31 18:04:00.031  1715  1917 I AiAiEcho: Filtered by AiAi flag check: 
-12-31 18:04:00.032  1715  1917 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-12-31 18:04:00.032  1715  1917 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-12-31 18:04:00.038   836   836 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-12-31 18:04:00.183   334 11574 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:04:00.184   334 11575 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:04:00.184   334 11576 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:04:00.184   334 11576 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ee670
-12-31 18:04:00.184   334 11576 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:04:00.185   334 11575 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:04:00.185   334 11575 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 --------- beginning of kernel
-12-31 18:04:01.273     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11577 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 19:02:33.786     0     0 I init    : Untracked pid 10556 exited with status 127
+12-31 19:02:33.788     0     0 I init    : Untracked pid 10556 did not have an associated service entry and will not be reaped
+12-31 19:02:34.067   335 10566 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:02:34.068   335 10568 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:02:34.068   335 10568 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959e90
+12-31 19:02:34.068   335 10568 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:02:34.068   335 10567 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:02:34.068   335 10567 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:02:34.068   335 10567 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:02:35.392   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-31 19:02:36.073   335 10570 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:02:36.074   335 10572 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:02:36.074   335 10572 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959e90
+12-31 19:02:36.074   335 10572 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:02:36.074   335 10571 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:02:36.074   335 10571 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:02:36.074   335 10571 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:02:36.113   833   833 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 19:02:36.863     0     0 I logd    : logdr: UID=2000 GID=2000 PID=10573 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
 
 ### تشخيص
-- شبكة الإيموليتور (api.aladhan.com): PING 2rdlp8ppac.geo.on.bahriya.app (5.161.200.100) 56(84) bytes of data.  --- 2rdlp8ppac.geo.on.bahriya.app ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1027ms
-- أبطأ الشاشات: games 24ث · calculator 16ث · educational_games_hub 16ث · schedule 16ث · home 16ث
+- QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1019ms
+- أبطأ الشاشات: games 25ث · educational_games_hub 16ث · home 16ث · calculator 16ث · schedule 15ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: استكمال بيانات الحساب / تم سحب بياناتك من Google، أضف رقم الموبايل وبياناتك الدراسية مرة و |
+| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
 | chemistry | OK | (بدون علامة محددة) · الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
 | english_learning | OK | (بدون علامة محددة) · اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
@@ -73,7 +77,7 @@
 | grade_selection | OK | (بدون علامة محددة) · المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
 | prayer | OK | (بدون علامة محددة) · صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
 | qibla | OK | (بدون علامة محددة) · موقعك الحالي / ميدان التحرير / مصر • تحديد تلقائي / مدينة / 136° |
-| afkar_mutallim | OK | (بدون علامة محددة) · أفكار متعلم / 0 / بتفكر في إيه يا 01000000099yyvv؟ / قناة ذاكري على الواتساب |
+| afkar_mutallim | OK | (بدون علامة محددة) · أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
 | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
 | study_tools | OK | (بدون علامة محددة) · أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة |
 | study_timer | OK | (بدون علامة محددة) · مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
@@ -91,36 +95,39 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 18:15:28.605   334 18219 I resolv  : GetHostByNameHandler::run: {101 786533 101 983141 2000 0}
-12-31 18:15:28.606   334 18219 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:15:28.679   334 18219 I resolv  : res_nsend: used send_dg 92 terrno: 0
-12-31 18:15:29.794   334 18220 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:15:29.795   334 18222 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:15:29.795   334 18222 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137eef70
-12-31 18:15:29.795   334 18222 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:15:29.795   334 18221 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:15:29.795   334 18221 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:15:29.795   334 18221 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:15:30.656   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 19:10:11.191   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-31 19:10:11.351   335 15159 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:10:11.352   335 15161 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:10:11.352   335 15161 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959e90
+12-31 19:10:11.352   335 15161 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:10:11.352   335 15160 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:10:11.352   335 15160 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:10:11.352   335 15160 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 --------- beginning of kernel
-12-31 18:15:31.896     0     0 I logd    : logdr: UID=2000 GID=2000 PID=18223 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-12-31 18:15:31.805   334 18226 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:15:31.806   334 18228 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:15:31.806   334 18228 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137eef70
-12-31 18:15:31.807   334 18228 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:15:31.807   334 18227 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:15:31.807   334 18227 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:15:31.807   334 18227 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:10:12.196     0     0 I init    : Untracked pid 15167 exited with status 127
+12-31 19:10:12.196     0     0 I init    : Untracked pid 15167 did not have an associated service entry and will not be reaped
+12-31 19:10:12.811   833   833 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 19:10:13.356   335 15177 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:10:13.357   335 15179 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:10:13.357   335 15179 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959e90
+12-31 19:10:13.357   335 15179 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:10:13.357   335 15178 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:10:13.357   335 15178 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:10:13.358   335 15178 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:10:15.262     0     0 I logd    : logdr: UID=2000 GID=2000 PID=15180 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
 
 ### تشخيص
-- شبكة الإيموليتور (api.aladhan.com): PING 2rdlp8ppac.geo.on.bahriya.app (5.161.200.100) 56(84) bytes of data.  --- 2rdlp8ppac.geo.on.bahriya.app ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1016ms
-- أبطأ الشاشات: qibla 21ث · afkar_mutallim 17ث · prayer 16ث · study_tools 16ث · study_dictionary 16ث
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1014ms
+- أبطأ الشاشات: qibla 20ث · afkar_mutallim 16ث · prayer 15ث · study_dictionary 15ث · whiteboard 15ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا 01000000099yyvv |
+| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
 | study_files | OK | (بدون علامة محددة) · أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
 | study_translator | OK | (بدون علامة محددة) · المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
@@ -151,39 +158,42 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 18:23:21.254   334 22936 I resolv  : GetHostByNameHandler::run: {101 786533 101 983141 2000 0}
-12-31 18:23:21.255   334 22936 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:23:21.405   334 22936 I resolv  : res_nsend: used send_dg 92 terrno: 0
-12-31 18:23:21.452   334 22937 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:23:21.452   334 22939 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:23:21.453   334 22938 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:23:21.453   334 22939 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137eef70
-12-31 18:23:21.453   334 22939 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:23:21.453   334 22938 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:23:21.453   334 22938 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:23:22.598   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 18:23:23.463   334 22940 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:23:23.463   334 22942 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:23:23.463   334 22942 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137eef70
-12-31 18:23:23.464   334 22942 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:23:23.464   334 22941 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:23:23.464   334 22941 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:23:23.464   334 22941 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:17:51.444 19757 19757 D AndroidRuntime: Shutting down VM
 --------- beginning of kernel
-12-31 18:23:24.632     0     0 I logd    : logdr: UID=2000 GID=2000 PID=22943 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 19:17:52.452     0     0 I init    : Untracked pid 19780 exited with status 127
+12-31 19:17:52.453     0     0 I init    : Untracked pid 19780 did not have an associated service entry and will not be reaped
+12-31 19:17:52.739   833   833 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 19:17:52.854   335 19790 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:17:52.854   335 19792 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:17:52.854   335 19792 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d95b2d0
+12-31 19:17:52.854   335 19792 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:17:52.854   335 19791 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:17:52.855   335 19791 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:17:52.855   335 19791 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:17:54.861   335 19793 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:17:54.861   335 19795 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:17:54.862   335 19794 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:17:54.862   335 19795 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d95b2d0
+12-31 19:17:54.862   335 19795 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:17:54.862   335 19794 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:17:54.862   335 19794 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:17:55.518     0     0 I logd    : logdr: UID=2000 GID=2000 PID=19796 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
 
 ### تشخيص
-- شبكة الإيموليتور (api.aladhan.com): PING 2rdlp8ppac.geo.on.bahriya.app (5.161.200.100) 56(84) bytes of data.  --- 2rdlp8ppac.geo.on.bahriya.app ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1025ms
-- أبطأ الشاشات: ai 26ث · chess 16ث · fahim_whiteboard 16ث · brain_games 16ث · study_gpa 15ث
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1014ms
+- أبطأ الشاشات: ai 21ث · chess 15ث · quran_audio 15ث · fahim_whiteboard 15ث · brain_games 15ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا 01000000099yyvv |
+| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
 | image_ocr_summary | OK | (بدون علامة محددة) · تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا / اختيار من الاست |
-| addons | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا 01000000099yyvv / كمّل يومك خطوة بخطوة |
+| addons | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
 | notification_reliability_check | OK | (بدون علامة محددة) · جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
 | app_diagnostics | OK | (بدون علامة محددة) · زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
 | settings | OK | (بدون علامة محددة) · الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
@@ -191,10 +201,10 @@
 | app_look | OK | (بدون علامة محددة) · الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
 | app_sound | OK | (بدون علامة محددة) · الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / الصوت الأساسي |
 | app_widgets | OK | (بدون علامة محددة) · ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
-| onboarding | OK-NO-IMAGE | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: (بدون علامة محددة) · 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
+| onboarding | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: (بدون علامة محددة) · 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
 | exam_simulator | OK | (بدون علامة محددة) · لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-| login | OK | (بدون علامة محددة) · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.175412@example.com / تذكرني |
+| login | OK | (بدون علامة محددة) · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.185340@example.com / تذكرني |
 | register | OK | (بدون علامة محددة) · إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
 | feedback | OK | (بدون علامة محددة) · مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
 | subscription | OK | (بدون علامة محددة) · الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
@@ -209,30 +219,33 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-12-31 18:30:24.262   334 27090 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:30:24.433   334 27090 I resolv  : res_nsend: used send_dg 92 terrno: 0
-12-31 18:30:24.517   334 27091 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:30:24.518   334 27093 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:30:24.518   334 27092 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:30:24.518   334 27092 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:30:24.518   334 27092 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:30:24.518   334 27093 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137eef70
-12-31 18:30:24.518   334 27093 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:30:26.277   836   836 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-12-31 18:30:26.527   334 27094 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-12-31 18:30:26.527   334 27096 I resolv  : res_nmkquery: (QUERY, IN, A)
-12-31 18:30:26.527   334 27096 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137eef70
-12-31 18:30:26.527   334 27096 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:30:26.527   334 27095 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-31 18:30:26.528   334 27095 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7df2137ed230
-12-31 18:30:26.528   334 27095 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-12-31 18:30:27.060   836   836 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
---------- beginning of kernel
-12-31 18:30:27.640     0     0 I logd    : logdr: UID=2000 GID=2000 PID=27097 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+12-31 19:24:45.312     0     0 I init    : Untracked pid 23910 did not have an associated service entry and will not be reaped
+--------- beginning of main
+12-31 19:24:45.420   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-31 19:24:45.612   335 23920 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:24:45.612   335 23922 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:24:45.612   335 23922 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d95b2d0
+12-31 19:24:45.612   335 23922 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:24:45.612   335 23921 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:24:45.612   335 23921 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:24:45.612   335 23921 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:24:47.572   833   833 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-31 19:24:47.618   335 23923 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+12-31 19:24:47.619   335 23925 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-31 19:24:47.619   335 23925 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d95b2d0
+12-31 19:24:47.619   335 23925 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:24:47.619   335 23924 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-31 19:24:47.619   335 23924 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7cd18d959590
+12-31 19:24:47.619   335 23924 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+12-31 19:24:47.893     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-31 19:24:48.383     0     0 I logd    : logdr: UID=2000 GID=2000 PID=23926 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
 
 ### تشخيص
-- شبكة الإيموليتور (api.aladhan.com): PING 2rdlp8ppac.geo.on.bahriya.app (5.161.200.100) 56(84) bytes of data.  --- 2rdlp8ppac.geo.on.bahriya.app ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1005ms
-- أبطأ الشاشات: onboarding 21ث · login 16ث · exam_simulator 16ث · register 16ث · addons 16ث
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1017ms
+- أبطأ الشاشات: onboarding 20ث · exam_simulator 15ث · register 15ث · login 15ث · subscription 15ث
