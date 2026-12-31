@@ -95,7 +95,7 @@ fun AnkiReviewSessionScreen(
                         title = { Text(deck.title, fontWeight = FontWeight.Bold) },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
@@ -206,7 +206,7 @@ fun AnkiReviewSessionScreen(
                         },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                             }
                         },
                         actions = {
@@ -240,7 +240,7 @@ fun AnkiReviewSessionScreen(
                             IconButton(onClick = { showAiTutor = true }) {
                                 Icon(
                                     Icons.Default.SmartToy,
-                                    contentDescription = "AI Tutor",
+                                    contentDescription = "المعلم الذكي",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -1096,7 +1096,7 @@ fun ScannerWorkflowScreen(
                             Box(modifier = Modifier.fillMaxWidth().height(180.dp)) {
                                 Image(
                                     bitmap = currentBitmap!!.asImageBitmap(),
-                                    contentDescription = "Scanned Content",
+                                    contentDescription = "المحتوى الممسوح",
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .clip(RoundedCornerShape(12.dp))
@@ -1108,7 +1108,7 @@ fun ScannerWorkflowScreen(
                                         .padding(8.dp)
                                         .background(Color.Black.copy(alpha = 0.6f), CircleShape)
                                 ) {
-                                    Icon(Icons.Default.Close, contentDescription = "Remove Image", tint = Color.White)
+                                    Icon(Icons.Default.Close, contentDescription = "حذف الصورة", tint = Color.White)
                                 }
                             }
                             Spacer(modifier = Modifier.height(12.dp))
