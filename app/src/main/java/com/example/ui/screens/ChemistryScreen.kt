@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -122,7 +123,7 @@ fun ChemistryScreen(viewModel: MainViewModel) {
                 Tab(
                     selected = activeTab == ChemTab.AI_EXPLAINER,
                     onClick = { activeTab = ChemTab.AI_EXPLAINER },
-                    text = { Text(if (isEnglish) "AI Reaction Assistant" else "المساعد الكيميائي الذكي 🧠", fontSize = 13.sp) },
+                    text = { Text(if (isEnglish) "AI Reaction Assistant" else "المساعد الذكي 🧠", fontSize = 13.sp) },
                     icon = { Icon(Icons.Outlined.Psychology, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
             }
@@ -225,7 +226,8 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
                     OutlinedTextField(
                         value = formula,
                         onValueChange = { formula = it },
-                        label = { Text(if (isEnglish) "Chemical Formula (e.g., H2SO4, Ca(OH)2)" else "الصيغة الكيميائية (مثال: H2SO4, Ca(OH)2)") },
+                        label = { Text(if (isEnglish) "Chemical Formula" else "الصيغة الكيميائية") },
+                        placeholder = { Text(if (isEnglish) "e.g. H2SO4, Ca(OH)2" else "\u2066H2SO4\u2069 أو \u2066Ca(OH)2\u2069") },
                         modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             IconButton(onClick = { calculateMolarMass() }) {
@@ -234,11 +236,11 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
                         }
                     )
 
-                    Row(
+                    LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        contentPadding = PaddingValues(horizontal = 0.dp)
                     ) {
-                        listOf("H2O", "NaCl", "H2SO4", "Ca(OH)2", "C6H12O6", "Fe2O3").forEach { sample ->
+                        items(listOf("H2O", "NaCl", "H2SO4", "Ca(OH)2", "C6H12O6", "Fe2O3")) { sample ->
                             SuggestionChip(
                                 onClick = {
                                     formula = sample
@@ -301,12 +303,19 @@ fun MolarMassCalculatorView(isEnglish: Boolean) {
                                 ) {
                                     val elemObj = PERIODIC_TABLE.find { it.symbol.equals(sym, true) }
                                     val nameStr = elemObj?.nameAr ?: sym
-                                    Text(text = "• $sym ($nameStr) × ${info.first}", fontSize = 13.sp)
                                     Text(
-                                        text = "${String.format("%.2f", info.second)} g/mol",
+                                        text = "• $sym ($nameStr) × ${info.first}",
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "${String.format(java.util.Locale.US, "%.2f", info.second)} g/mol",
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace,
-                                        fontSize = 13.sp
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -385,15 +394,15 @@ fun ChemicalBalancerView(isEnglish: Boolean) {
                     OutlinedTextField(
                         value = rawEquation,
                         onValueChange = { rawEquation = it },
-                        label = { Text(if (isEnglish) "Unbalanced Equation (e.g., H2 + O2 -> H2O)" else "المعادلة الكيميائية (مثال: H2 + O2 -> H2O)") },
+                        label = { Text(if (isEnglish) "Unbalanced Equation" else "المعادلة الكيميائية") },
+                        placeholder = { Text(if (isEnglish) "e.g. H2 + O2 -> H2O" else "\u2066H2 + O2 -> H2O\u2069") },
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("H2 + O2 -> H2O", "Fe + O2 -> Fe2O3", "N2 + H2 -> NH3", "CH4 + O2 -> CO2 + H2O").forEach { sample ->
+                        items(listOf("H2 + O2 -> H2O", "Fe + O2 -> Fe2O3", "N2 + H2 -> NH3", "CH4 + O2 -> CO2 + H2O")) { sample ->
                             SuggestionChip(
                                 onClick = {
                                     rawEquation = sample
