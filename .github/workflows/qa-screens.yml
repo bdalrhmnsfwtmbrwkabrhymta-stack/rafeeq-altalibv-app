@@ -27,7 +27,7 @@ concurrency:
 jobs:
   screens:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -130,7 +130,7 @@ jobs:
             # سطر واحد مقصود: android-emulator-runner بينفّذ السكربت سطر سطر بـ`sh -c`،
             # فمتغيرات زي rc بتضيع بين السطور والخطوة اللي بعدها مش بتشوفها.
             # كل السيناريوهين جوّه bash -c واحد عشان الحالة تفضل.
-            bash -c 'timeout 3600 python3 -u tools/qa_screens.py --out screens --repo . 2>&1 | tee -a screens.log; rc=${PIPESTATUS[0]}; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 3600 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run 2>&1 | tee -a screens_firstrun.log; rc2=${PIPESTATUS[0]}; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
+            bash -c 'rc=0; for b in 0 1 2 3; do echo "===== BATCH $b START ====="; timeout 700 python3 -u tools/qa_screens.py --out screens --repo . --batch $b --batches 4 2>&1 | tee -a screens.log; rcb=${PIPESTATUS[0]}; echo "===== BATCH $b (rc=$rcb) ====="; if [ "$rcb" != "0" ]; then rc=$rcb; fi; done; cat screens/screens_report_b0.txt screens/screens_report_b1.txt screens/screens_report_b2.txt screens/screens_report_b3.txt > screens/screens_report.txt 2>/dev/null || true; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 600 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run 2>&1 | tee -a screens_firstrun.log; rc2=${PIPESTATUS[0]}; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
 
 
       - name: Upload the screenshots
