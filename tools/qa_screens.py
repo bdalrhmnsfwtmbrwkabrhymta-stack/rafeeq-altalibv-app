@@ -558,6 +558,23 @@ def main():
                 ok_on_disk += 1
         lines.append("الصور على القرص: %d · الصفوف: %d · **سليمة على القرص: %d** · فيها مشكلة: %d"
                      % (n_png, len(rows), ok_on_disk, len(rows) - len(bad)))
+        # تشخيص آخر الرن: التطبيق سب المقدمة ليه؟ (رن ١٧ ساب المقدمة وcrash فاضي)
+        try:
+            _rc, resumed, _ = Q.sh("adb shell dumpsys activity activities | grep -m3 mResumedActivity")
+            lines.append("")
+            lines.append("### mResumedActivity في آخر الرن")
+            lines.append("```")
+            lines.extend([x for x in (resumed or "فاضي").splitlines() if x.strip()][:5])
+            lines.append("```")
+            _rc, tail, _ = Q.sh("adb logcat -d -t 20")
+            lines.append("### آخر ٢٠ سطر من logcat")
+            lines.append("```")
+            lines.extend((tail or "فاضي").splitlines()[-20:])
+            lines.append("```")
+            Q.note("تشخيص آخر الرن: اتسجّل")
+        except Exception as exc:  # noqa: BLE001
+            Q.note("تشخيص آخر الرن ما اشتغلش: %s" % exc)
+
         crash = crash_log()
         if crash:
             lines.append("")
