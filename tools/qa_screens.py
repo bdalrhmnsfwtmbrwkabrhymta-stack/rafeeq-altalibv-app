@@ -833,9 +833,18 @@ def main():
                     Q.note("وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات")
                     break
         # تشخيص (رن ٤١) — بيتكتب في التقرير نفسه مش اللوج.
-        _rc_n, net_out, _e = Q.sh("adb shell ping -c 2 -W 2 api.aladhan.com")
-        DIAG.append("شبكة الإيموليتور (api.aladhan.com): %s"
-                    % ((net_out or "").strip().replace("\n", " ")[:200] or "مفيش رد"))
+        # ICMP محجوب على شبكات كتير، فـping لوحده مش دليل على «مفيش نت».
+        # بنجرّب طلب HTTP حقيقي من جوّه الإيموليتور + البروكسي المضبوط.
+        for label, cmd in (
+            ("curl", "adb shell curl -sS -m 10 -o /dev/null -w '%{http_code}' "
+                     "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
+            ("wget", "adb shell toybox wget -q -O /dev/null https://api.aladhan.com"),
+            ("proxy", "adb shell settings get global http_proxy"),
+            ("ping", "adb shell ping -c 2 -W 2 8.8.8.8"),
+        ):
+            _rc, out, err = Q.sh(cmd)
+            txt = ((out or "") + (err or "")).strip().replace("\n", " ")[:150]
+            DIAG.append("نت/%s: rc=%s %s" % (label, _rc, txt or "مفيش رد"))
         _rc_p, pr_out, _e = Q.sh("adb logcat -d -s QA_PRAYER")
         for line in (pr_out or "").strip().splitlines()[-4:]:
             DIAG.append("QA_PRAYER: %s" % line.strip()[:220])
