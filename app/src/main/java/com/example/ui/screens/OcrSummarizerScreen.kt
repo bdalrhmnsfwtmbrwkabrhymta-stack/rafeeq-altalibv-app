@@ -219,7 +219,7 @@ fun OcrSummarizerScreen(
             append("*\n\n")
             append(editableLessonText.trim())
             append("\n\n─────────────────────\n")
-            append(if (isEnglish) "📱 Extracted via Student Planner app (ML Kit OCR)" else "📱 تم استخراج الملخص عبر تطبيق الطالب المجتهد")
+            append(if (isEnglish) "📱 Extracted via the Mutaalim student app" else "📱 تم استخراج الملخص عبر تطبيق الطالب المجتهد")
         }
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -251,7 +251,7 @@ fun OcrSummarizerScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (isEnglish) "Google ML Kit OCR • Editable Text Studio" else "استخراج النصوص من الصور • تحرير وحفظ الملخصات",
+                            text = if (isEnglish) "Scan & Edit Text Studio" else "استخراج النصوص من الصور • تحرير وحفظ الملخصات",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -367,7 +367,7 @@ fun OcrSummarizerScreen(
                                 Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isEnglish) "Camera Capture" else "التقاط بالكاميرا 📷",
+                                    text = if (isEnglish) "Camera Capture" else "التقاط بالكاميرا",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -385,7 +385,7 @@ fun OcrSummarizerScreen(
                                 Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = if (isEnglish) "From Gallery" else "اختيار من الاستوديو 🖼️",
+                                    text = if (isEnglish) "From Gallery" else "اختيار من الاستوديو",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1226,32 +1226,6 @@ fun OcrSummarizerScreen(
                                 textAlign = TextAlign.Start
                             )
 
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = { triggerCameraCapture() },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (isEnglish) "Open Camera" else "فتح الكاميرا 📷")
-                                }
-
-                                OutlinedButton(
-                                    onClick = { photoPickerLauncher.launch("image/*") },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (isEnglish) "Pick Photo" else "اختيار صورة 🖼️")
-                                }
-                            }
                         }
                     }
                 }
