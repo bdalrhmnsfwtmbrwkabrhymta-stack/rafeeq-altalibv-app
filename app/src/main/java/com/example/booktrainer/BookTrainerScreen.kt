@@ -398,7 +398,8 @@ fun BookTrainerScreen(
                                         .height(126.dp)
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(TrainerMintBg.copy(alpha = 0.55f))
-                                        .clickable { showSourcePickerSheet = true },.semantics { contentDescription = "اختيار المصدر" }
+                                        .clickable { showSourcePickerSheet = true }
+                                        .semantics { contentDescription = "اختيار المصدر" }
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Canvas(modifier = Modifier.fillMaxSize()) {
