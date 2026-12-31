@@ -40,7 +40,7 @@ import com.example.ui.MainViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private const val TOTAL_ASTRA_STEPS = 11
+private const val TOTAL_ASTRA_STEPS = 4
 
 private val OnboardingPrimaryBlue = Color(0xFF1A6FE3)
 private val OnboardingDeepText = Color(0xFF0F172A)
@@ -119,7 +119,6 @@ fun AstraOnboardingFlowScreen(
     var examStressLevel by remember { mutableIntStateOf(userSettings.examStressLevel.coerceIn(0, 100)) }
     var selectedConcern by remember { mutableStateOf(userSettings.examConcern.ifBlank { AstraOnboardingCatalog.examConcerns.first() }) }
     var dailyMinutes by remember { mutableIntStateOf(userSettings.dailyStudyMinutes.takeIf { it in AstraOnboardingCatalog.dailyMinuteOptions } ?: 60) }
-    var isCommitmentLocked by remember { mutableStateOf(false) }
     var selectedTimeSlot by remember {
         mutableStateOf(
             AstraOnboardingCatalog.studyTimeSlots.firstOrNull {
@@ -288,7 +287,7 @@ fun AstraOnboardingFlowScreen(
                     },
                     label = "astra_step_transition"
                 ) { step ->
-                    when (step) {
+        when (step) {
                         0 -> StepWelcomeGoogleAndName(
                             displayName = displayName,
                             onNameChange = { displayName = it },
@@ -315,19 +314,7 @@ fun AstraOnboardingFlowScreen(
                                 }
                             }
                         )
-                        1 -> StepRolePicker(
-                            selectedRole = selectedRole,
-                            onSelectRole = { selectedRole = it }
-                        )
-                        2 -> StepAgeCurvedRuler(
-                            age = studentAge,
-                            onAgeChange = { studentAge = it }
-                        )
-                        3 -> StepCountryCurriculum(
-                            selectedCountry = selectedCountry,
-                            onSelectCountry = { selectedCountry = it }
-                        )
-                        4 -> StepStageGradeTrack(
+                        1 -> StepStageGradeTrack(
                             selectedStage = selectedStage,
                             selectedGrade = selectedGrade,
                             selectedTrack = selectedTrack,
@@ -345,11 +332,7 @@ fun AstraOnboardingFlowScreen(
                             },
                             onSelectCurriculumScope = { selectedCurriculumScope = it }
                         )
-                        5 -> StepStudyGoal(
-                            selectedGoal = selectedGoal,
-                            onSelectGoal = { selectedGoal = it }
-                        )
-                        6 -> StepSubjectSelection(
+                        2 -> StepSubjectSelection(
                             stage = selectedStage,
                             track = selectedTrack,
                             selectedSubject = focusSubject,
@@ -372,35 +355,9 @@ fun AstraOnboardingFlowScreen(
                             },
                             onSelectSubject = { focusSubject = it }
                         )
-                        7 -> StepStressAndConcern(
-                            stressLevel = examStressLevel,
-                            onStressChange = { examStressLevel = it },
-                            selectedConcern = selectedConcern,
-                            onSelectConcern = { selectedConcern = it }
-                        )
-                        8 -> StepDailyCommitment(
-                            dailyMinutes = dailyMinutes,
-                            onMinutesChange = {
-                                dailyMinutes = it
-                                isCommitmentLocked = false
-                            },
-                            isCommitted = isCommitmentLocked,
-                            onCommit = { isCommitmentLocked = true }
-                        )
-                        9 -> StepStudyTimeAndTutor(
-                            selectedSlot = selectedTimeSlot,
-                            onSelectSlot = { selectedTimeSlot = it },
-                            selectedTutor = selectedTutor,
-                            isSpeaking = isSpeakingSample,
-                            onSelectTutor = {
-                                selectedTutor = it
-                                speakTutorSample(it)
-                            },
-                            onSpeakSample = { speakTutorSample(selectedTutor) }
-                        )
-                        10 -> StepThemeSelection(
-                            selectedTheme = selectedTheme,
-                            onSelectTheme = { selectedTheme = it }
+                        3 -> StepStudyGoal(
+                            selectedGoal = selectedGoal,
+                            onSelectGoal = { selectedGoal = it }
                         )
                         else -> StepFinishingOnboarding(
                             onFinishedBuilding = {
@@ -460,13 +417,7 @@ fun AstraOnboardingFlowScreen(
                     else -> true
                 }
                 Button(
-                    onClick = {
-                        if (currentStep == 8 && !isCommitmentLocked) {
-                            isCommitmentLocked = true
-                        } else {
-                            currentStep++
-                        }
-                    },
+                    onClick = { currentStep++ },
                     enabled = canAdvance,
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -482,10 +433,10 @@ fun AstraOnboardingFlowScreen(
                 ) {
                     Text(
                         text = when (currentStep) {
-                            0 -> "ابدأ بناء خطتك"
-                            8 -> if (isCommitmentLocked) "أكمل" else "تثبيت الهدف والمتابعة"
-                            10 -> "جهّز خطتي الدراسية ✨"
-                            else -> "أكمل"
+                            0 -> "ابدأ"
+                            1 -> "احفظ صفّي وكمّل"
+                            3 -> "جهّز خطتي الدراسية ✨"
+                            else -> "التالي"
                         },
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Black
