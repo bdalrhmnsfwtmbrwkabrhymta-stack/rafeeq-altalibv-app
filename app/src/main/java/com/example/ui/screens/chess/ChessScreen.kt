@@ -616,6 +616,15 @@ fun ChessScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (board.moveHistory.isEmpty()) {
+                                item {
+                                    Text(
+                                        "لسه مفيش نقلات — ابدأ اللعب",
+                                        fontSize = 11.5.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                }
+                            }
                             items(board.moveHistory.chunked(2).withIndex().toList()) { (turnIdx, pair) ->
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),

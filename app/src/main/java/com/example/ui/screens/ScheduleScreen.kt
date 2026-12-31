@@ -262,7 +262,7 @@ fun ScheduleScreen(
                         FilterChip(
                             selected = selectedViewMode == 1,
                             onClick = { selectedViewMode = 1 },
-                            label = { Text("جدول الحصص الأسبوعي", fontSize = 12.sp) },
+                            label = { Text("الحصص الأسبوعي", fontSize = 11.5.sp) },
                             modifier = Modifier.weight(1.2f)
                         )
                         FilterChip(
@@ -279,6 +279,7 @@ fun ScheduleScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Bright Colored-Square Interactive Calendar & Upcoming Exams Card

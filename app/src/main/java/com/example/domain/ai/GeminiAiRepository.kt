@@ -759,7 +759,7 @@ class GeminiAiRepository {
         val keyPoints = lines.filter { it.length > 15 }.take(6)
 
         val sb = StringBuilder()
-        sb.append("📋 **ملخص المستند الممسوح ضوئيًا (ML Kit Scanner)**\n\n")
+        sb.append("📋 **ملخص المستند الممسوح ضوئيًا**\n\n")
         sb.append("📌 **العنوان المقترح**: $previewTitle\n")
         sb.append("📊 **إحصائيات المسح**: ${words.size} كلمة | ${lines.size} سطور\n\n")
 
@@ -785,7 +785,7 @@ class GeminiAiRepository {
             }
             else -> {
                 sb.append("🔍 **نظرة عامة على المحتوى**:\n")
-                sb.append("تم فحص الصورة واستخراج النصوص التعليمية بنجاح عبر محرك Google ML Kit.\n\n")
+                sb.append("تم فحص الصورة واستخراج النصوص التعليمية بنجاح عبر محرك المسح المدمج في التطبيق.\n\n")
                 sb.append("📝 **النقاط والمفاهيم الرئيسية**:\n")
                 if (keyPoints.isNotEmpty()) {
                     keyPoints.forEachIndexed { idx, point ->

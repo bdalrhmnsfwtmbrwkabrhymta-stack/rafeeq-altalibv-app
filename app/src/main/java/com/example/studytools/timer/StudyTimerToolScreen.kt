@@ -43,6 +43,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.theme.DisplayArabicFontFamily
 import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 @Composable
 fun StudyTimerToolScreen(
@@ -119,9 +120,9 @@ fun StudyTimerToolScreen(
         val mins = (displaySeconds % 3600) / 60
         val secs = displaySeconds % 60
         if (hrs > 0) {
-            String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
+            arabicDigits(String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs))
         } else {
-            String.format(Locale.US, "%02d:%02d", mins, secs)
+            arabicDigits(String.format(Locale.US, "%02d:%02d", mins, secs))
         }
     }
 

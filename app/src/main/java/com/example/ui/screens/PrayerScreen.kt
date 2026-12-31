@@ -923,7 +923,7 @@ fun SalawatAndAzkarTabContent(
                         1 to if (isEnglish) "Every 1 min" else "كل دقيقة واحدة",
                         2 to if (isEnglish) "Every 2 mins" else "كل دقيقتين",
                         5 to if (isEnglish) "Every 5 mins" else "كل 5 دقائق",
-                        10 to if (isEnglish) "Every 10 mins" else "كل 10 دقائق",
+                        10 to if (isEnglish) "Every 10 mins" else "كل ١٠ دقائق",
                         15 to if (isEnglish) "Every 15 mins" else "كل 15 دقيقة",
                         30 to if (isEnglish) "Every 30 mins" else "كل نصف ساعة",
                         60 to if (isEnglish) "Every 1 Hour (Auto)" else "كل ساعة (تلقائي)",

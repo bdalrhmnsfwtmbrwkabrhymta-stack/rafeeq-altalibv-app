@@ -910,7 +910,7 @@ private fun WhiteboardEmptyCanvasContent(
             .fillMaxSize()
             .background(BoardPageBg)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 18.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 96.dp)
             .testTag("whiteboard_empty_state"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)

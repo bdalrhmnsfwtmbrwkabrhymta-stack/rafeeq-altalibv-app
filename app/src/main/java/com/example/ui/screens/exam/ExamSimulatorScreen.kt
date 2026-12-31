@@ -830,7 +830,7 @@ private fun PdfSourcePickerCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "يستخرج التطبيق النص محليًا على جهازك، وإذا كان الملف مصوّرًا يقرؤه عبر Gemini مباشرة — بدون أي معلومة من خارج الملف.",
+                        text = "يستخرج التطبيق النص محليًا على جهازك، وإذا كان الملف مصوّرًا يقرؤه مساعد فهيم مباشرة — بدون أي معلومة من خارج الملف.",
                         fontFamily = AlexandriaFontFamily,
                         fontSize = 11.5.sp,
                         lineHeight = 18.sp,

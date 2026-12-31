@@ -34,6 +34,7 @@ import com.example.domain.book.MemoryBookChapter
 import com.example.domain.book.MemoryBookData
 import com.example.domain.book.MemoryBookItem
 import com.example.ui.MainViewModel
+import com.example.data.prayer.arabicDigits
 
 // ==========================================
 // Static Repository for "كتاب كيف تتذكر كل ما تذاكره"
@@ -265,7 +266,7 @@ fun MemoryBookScreen(
                             shape = RoundedCornerShape(20.dp)
                         ) {
                             Text(
-                                text = "${activeBookData.chapters.size} فصول",
+                                text = "${arabicDigits(activeBookData.chapters.size)} فصلًا",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -353,7 +354,7 @@ fun MemoryBookScreen(
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("الفصول (${activeBookData.chapters.size})", fontWeight = FontWeight.Bold) }
+                    text = { Text("الفصول (${arabicDigits(activeBookData.chapters.size)})", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 2,

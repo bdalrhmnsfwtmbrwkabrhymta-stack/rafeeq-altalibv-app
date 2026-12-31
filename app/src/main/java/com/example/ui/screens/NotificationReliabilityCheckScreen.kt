@@ -179,7 +179,7 @@ fun NotificationReliabilityCheckScreen(
 
             item {
                 Text(
-                    text = "فحص بنود الاستقرار الستة (${formatArabicDigits(totalItems)} بنود)",
+                    text = "فحص بنود الاستقرار (${formatArabicDigits(totalItems)} بنود)",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,

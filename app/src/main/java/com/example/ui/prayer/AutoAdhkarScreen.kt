@@ -748,6 +748,25 @@ private fun OrnamentalAdhkarBoardCard(
                         )
                     }
                 }
+
+                // زر «تم» — يقفل الذكر الحالي وينتقل للتالي مهما كان العدّاد
+                Button(
+                    onClick = onNext,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AdhkarRoyalBlue),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("adhkar_done_button")
+                ) {
+                    Text(
+                        "تم — الذكر اللي بعده",
+                        fontFamily = DisplayArabicFontFamily,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
             }
         }
     }

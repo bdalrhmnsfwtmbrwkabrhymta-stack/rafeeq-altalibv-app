@@ -186,7 +186,7 @@ fun BrainGamesScreen(
                     FilterChip(
                         selected = brainGameSection == 0,
                         onClick = { brainGameSection = 0 },
-                        label = { Text("🧠 تحدي ألغاز التفكير والفيزياء", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text("🧠 تحدي ألغاز التفكير والفيزياء", fontSize = 11.5.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
@@ -198,7 +198,7 @@ fun BrainGamesScreen(
                                 brainGameSection = 1
                             }
                         },
-                        label = { Text("♟️ شطرنج المحترفين والألغاز", fontSize = 12.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text("♟️ شطرنج المحترفين والألغاز", fontSize = 11.5.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -307,7 +307,7 @@ fun BrainGamesScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
-                        Text("✂️ 50:50 (20🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("✂️ \u206650:50 (20)\u2069 🪙", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
                     // Smart Hint Lifeline
@@ -324,7 +324,7 @@ fun BrainGamesScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
-                        Text(if (showHint) "💡 إخفاء" else "💡 تلميح (١٥🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (showHint) "💡 إخفاء" else "💡 تلميح (١٥) 🪙", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
 
                     // Add Time (+20s)
@@ -340,7 +340,7 @@ fun BrainGamesScreen(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
-                        Text("⏳ +٢٠ث (١٠🪙)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("⏳ \u2066+٢٠ ث (١٠)\u2069 🪙", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

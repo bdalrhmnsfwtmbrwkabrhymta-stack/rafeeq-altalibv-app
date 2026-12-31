@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.database.DictionaryWordEntity
 import com.example.ui.MainViewModel
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +84,7 @@ fun DictionaryScreen(
             )
 
             Text(
-                text = if (isEnglish) "Total words: ${filteredWords.size}" else "عدد الكلمات المتاحة: ${filteredWords.size}",
+                text = if (isEnglish) "Total words: ${filteredWords.size}" else "عدد الكلمات المتاحة: ${arabicDigits(filteredWords.size)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -65,6 +65,7 @@ import com.example.ui.MainViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.data.prayer.arabicDigits
 
 private const val TAG = "PomodoroScreen"
 
@@ -473,9 +474,9 @@ fun PomodoroScreen(viewModel: MainViewModel) {
     val displayMinutes = (effectiveSeconds % 3600) / 60
     val displaySeconds = effectiveSeconds % 60
     val timeFormatted = if (displayHours > 0) {
-        String.format(Locale.getDefault(), "%02d:%02d:%02d", displayHours, displayMinutes, displaySeconds)
+        arabicDigits(String.format(Locale.getDefault(), "%02d:%02d:%02d", displayHours, displayMinutes, displaySeconds))
     } else {
-        String.format(Locale.getDefault(), "%02d:%02d", displayMinutes, displaySeconds)
+        arabicDigits(String.format(Locale.getDefault(), "%02d:%02d", displayMinutes, displaySeconds))
     }
 
     var doNotDisturbEnabled by remember { mutableStateOf(false) }

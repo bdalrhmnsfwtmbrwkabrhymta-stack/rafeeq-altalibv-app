@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Computer
@@ -268,6 +269,21 @@ private fun CourseHeaderCard(completedCount: Int, totalLessons: Int, onBack: () 
                 .padding(horizontal = 18.dp, vertical = 18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.18f))
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "رجوع",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Box(
                     modifier = Modifier
                         .size(52.dp)
@@ -293,7 +309,7 @@ private fun CourseHeaderCard(completedCount: Int, totalLessons: Int, onBack: () 
                         fontFamily = AlexandriaFontFamily
                     )
                     Text(
-                        text = "${ComputerCurriculum.UNITS.size} وحدات • $totalLessons درس • بالعامية",
+                        text = "${com.example.data.prayer.arabicDigits(ComputerCurriculum.UNITS.size)} وحدات • ${com.example.data.prayer.arabicDigits(totalLessons)} درس • بالعامية",
                         color = Color.White.copy(alpha = 0.85f),
                         fontSize = SmallSize,
                         lineHeight = SmallLine,
@@ -308,7 +324,7 @@ private fun CourseHeaderCard(completedCount: Int, totalLessons: Int, onBack: () 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "اتعلمت $completedCount من $totalLessons درس",
+                    text = "اتعلمت ${com.example.data.prayer.arabicDigits(completedCount)} من ${com.example.data.prayer.arabicDigits(totalLessons)} درس",
                     color = TextDark,
                     fontSize = SmallSize,
                     lineHeight = SmallLine,
@@ -381,7 +397,7 @@ private fun ResumeCard(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "${unit?.title.orEmpty()} • ${next.minutes} دقايق",
+            text = "${unit?.title.orEmpty()} • ${com.example.data.prayer.arabicDigits(next.minutes)} دقايق",
             color = TextSlate,
             fontSize = SmallSize,
             lineHeight = SmallLine,

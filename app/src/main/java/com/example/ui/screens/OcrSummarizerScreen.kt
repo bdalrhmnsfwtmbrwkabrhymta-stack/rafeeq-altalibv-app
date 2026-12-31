@@ -52,6 +52,7 @@ import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1215,9 +1216,9 @@ fun OcrSummarizerScreen(
 
                             Text(
                                 text = if (isEnglish) {
-                                    "1. 📸 Capture your textbook, notebook, or blackboard using the camera.\n2. ⚡ Google ML Kit recognizes Arabic and English text instantly on your device.\n3. ✏️ Edit words, reformat paragraphs, and fix notes inside the app.\n4. 💾 Save to your Notes, schedule study tasks, or share via WhatsApp!"
+                                    "1. 📸 Capture your textbook, notebook, or blackboard using the camera.\n2. ⚡ The built-in scanner recognizes Arabic and English text instantly on your device.\n3. ✏️ Edit words, reformat paragraphs, and fix notes inside the app.\n4. 💾 Save to your Notes, schedule study tasks, or share via WhatsApp!"
                                 } else {
-                                    "1. 📸 التقط صورة صفحة الكشكول، الملزمة، أو السبورة بالكاميرا.\n2. ⚡ يتعرف محرك Google ML Kit الذكي على النصوص فوريًا وبشكل محلي على جهازك.\n3. ✏️ عدّل الكلمات، نظّم الفقرات، وأضف ملاحظاتك من داخل محرر التطبيق.\n4. 💾 احفظ الملخص في مذكراتك، جدول مهمة لمذاكرته، أو شاركه عبر واتساب بنقرة واحدة!"
+                                    "١. 📸 التقط صورة صفحة الكشكول، الملزمة، أو السبورة بالكاميرا.\n٢. ⚡ يتعرف محرك المسح المدمج في التطبيق على النصوص فوريًا وبشكل محلي على جهازك.\n٣. ✏️ عدّل الكلمات، نظّم الفقرات، وأضف ملاحظاتك من داخل محرر التطبيق.\n٤. 💾 احفظ الملخص في مذكراتك، جدول مهمة لمذاكرته، أو شاركه عبر واتساب بنقرة واحدة!"
                                 },
                                 fontSize = 13.sp,
                                 lineHeight = 22.sp,

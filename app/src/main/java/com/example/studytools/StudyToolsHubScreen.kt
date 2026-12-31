@@ -344,7 +344,7 @@ private fun StudyToolsHubDashboard(
                                     color = Color.White.copy(alpha = 0.12f)
                                 ) {
                                     Text(
-                                        text = if (dictionaryTotalCount > 0) "أوفلاين • +$dictionaryTotalCount مادة لغوية" else "٩ أدوات متكاملة بدون إنترنت",
+                                        text = if (dictionaryTotalCount > 0) "أوفلاين • \u2066+${com.example.data.prayer.arabicDigits(dictionaryTotalCount)}\u2069 مادة لغوية" else "٩ أدوات متكاملة بدون إنترنت",
                                         color = Color(0xFFE2E8F0),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,

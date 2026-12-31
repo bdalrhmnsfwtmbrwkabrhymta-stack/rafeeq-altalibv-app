@@ -569,7 +569,7 @@ fun WhiteboardScreen(
                         text = if (selectedTool == WhiteboardTool.ERASER) {
                             "حجم الممحاة: ${(strokeWidth * 3).toInt()}"
                         } else {
-                            "السُمك: ${strokeWidth.toInt()}px"
+                            "السُمك: ${com.example.data.prayer.arabicDigits(strokeWidth.toInt())} نقطة"
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,

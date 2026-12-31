@@ -227,7 +227,7 @@ fun FirebaseAuthFirestoreCard(
                         if (syncState.error != null) {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "⚠️ ${syncState.error}",
+                                text = "⚠️ تعذّر الاتصال بالسحابة، جرّب تاني بعد شوية.",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.error
                             )

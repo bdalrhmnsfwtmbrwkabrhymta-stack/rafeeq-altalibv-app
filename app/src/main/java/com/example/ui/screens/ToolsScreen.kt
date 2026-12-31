@@ -25,6 +25,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.screens.home.*
 import com.example.ui.theme.*
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 private val learning = listOf(
     StudyCard("explain_pdf", "حدد واشرح PDF", "حدد الجزء ويتشرح لك", Icons.Default.PictureAsPdf, PastelPurple, VibrantPurple),
@@ -139,7 +140,7 @@ private fun ToolsFocusCard(viewModel: MainViewModel, lock: StudyCard, select: (S
                 Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
                     val remaining = if (timer.totalTargetSeconds > 0) (timer.remainingSeconds.toFloat() / timer.totalTargetSeconds).coerceIn(0f, 1f) else 0f
                     CircularProgressIndicator(progress = { remaining }, modifier = Modifier.fillMaxSize())
-                    Text(String.format(Locale.US, "%02d:%02d", time / 60, time % 60),
+                    Text(arabicDigits(String.format(Locale.US, "%02d:%02d", time / 60, time % 60)),
                         fontFamily = AppFontFamily, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.weight(1f)) {

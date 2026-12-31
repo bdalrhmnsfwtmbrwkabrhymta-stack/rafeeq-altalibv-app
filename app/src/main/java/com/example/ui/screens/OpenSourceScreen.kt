@@ -478,7 +478,7 @@ private val OPEN_SOURCE_RESOURCES = listOf(
         copyright = "Google Translate TTS — غير مرخّص للتضمين"
     ),
     OpenSourceResource(
-        title = "شعار متعلم والأيقونة (app_icon_logo، ic_launcher_art، splash_* — الشعار المسطّح في design/logo)",
+        title = "شعار متعلم والأيقونة (app_icon_logo، ic_launcher_art، splash_*)",
         category = "الصور والرسومات والأصوات",
         version = "—",
         description = "شعار التطبيق وصور السبلاش والوورد-مارك، منتجة للمشروع ولا تحمل حقوق طرف ثالث.",

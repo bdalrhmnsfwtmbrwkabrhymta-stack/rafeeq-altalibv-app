@@ -231,7 +231,7 @@ fun QuranAudioTabContent(
                             }
                         }
 
-                        // Full-width translucent outlined pill button "+ تحميل وتنزيل بدون إنترنت" matching Mockup 5
+                        // Full-width translucent outlined pill button "+ تحميل للاستخدام بدون إنترنت" matching Mockup 5
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
