@@ -8,17 +8,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Construction
@@ -157,6 +159,8 @@ fun AppTourScreen(onFinish: () -> Unit) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Row في RTL بيرصّ من اليمين تلقائيًا: الفهرس ٠ = أقصى اليمين.
+            // فمفيش عكس هنا — العكس هو اللي بيخلي المؤشر غلط.
             TourCards.indices.forEach { index ->
                 Box(
                     modifier = Modifier
@@ -218,14 +222,16 @@ private fun TourPage(card: TourCard, index: Int) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 4.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // ارتفاع ثابت: الصورة/البديل ما ياخدش الشاشة كلها ويزق العنوان برّه.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.78f)
+                .heightIn(min = 200.dp, max = 260.dp)
                 .background(Color.White, RoundedCornerShape(24.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -235,7 +241,8 @@ private fun TourPage(card: TourCard, index: Int) {
                     contentDescription = card.title,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .heightIn(max = 244.dp)
                         .padding(8.dp)
                         .testTag("app_tour_image_$index")
                 )
