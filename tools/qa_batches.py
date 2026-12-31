@@ -646,6 +646,7 @@ def complete_profile_if_asked():
                 # كل الضغطات (BACK/ESC) كانت بتقفل التطبيق وترمي الأسكربت على
                 # الإيمولاتور (وصلنا لشاشة App info). بنستنى تتحل لوحدها.
                 note("مفيش خانات قابلة للكتابة — بنستنى الشاشة تتحل لوحدها")
+                dismiss_app_tour()
                 wait_for("الرئيسية", "دفعات", "دفعاتك", "مركز الألعاب", timeout=150)
                 return True
             hide_keyboard()
@@ -677,6 +678,18 @@ def dismiss_adhan_alarm():
         back()
         time.sleep(1.0)
     return True
+
+
+def dismiss_app_tour():
+    """جولة أول تشغيل (٧ بطاقات) بتظهر مرة واحدة بعد الإعداد وبتغطي الرئيسية.
+
+    من غير التخطي، أي wait_for على «الرئيسية» بيقعد وقته كله ويقول «مش داخل»
+    والتطبيق شغال. الـtestTag موجود على الزرار نفسه، فالدوسة دقيقة.
+    """
+    if tap_tag("app_tour_skip", wait=2.0):
+        note("جولة أول تشغيل — اتخطت")
+        return True
+    return False
 
 
 def remember_me_on():
@@ -746,6 +759,14 @@ def login(email, password):
             hide_keyboard_soft()
             tap_text("تسجيل الدخول", wait=3)
         complete_profile_if_asked()
+        # جولة أول تشغيل بتغطي الرئيسية أول مرة — بنخطيها بدل ما الانتظار
+        # تحت يخلص وقته على شاشة مش هتظهر.
+        for _ in range(8):
+            if dismiss_app_tour():
+                break
+            if find(dump_ui(), "الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك"):
+                break
+            time.sleep(1.0)
         # مش بنقول «داخل» غير لما الشاشة اللي بعد الدخول تظهر فعلًا.
         home = wait_for("الرئيسية", "دفعات", "مركز الألعاب", "دفعاتك", timeout=40)
         if home is None:
