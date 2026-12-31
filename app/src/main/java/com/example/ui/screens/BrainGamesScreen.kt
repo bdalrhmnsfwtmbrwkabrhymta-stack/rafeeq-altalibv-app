@@ -228,7 +228,8 @@ fun BrainGamesScreen(
                                 Text(
                                     text = "المرحلة \u2066${currentStage.levelNumber} / ${allStages.size}\u2069",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
                                     color = Color.White,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )

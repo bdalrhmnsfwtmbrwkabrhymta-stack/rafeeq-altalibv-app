@@ -210,7 +210,7 @@ fun FirebaseAuthFirestoreCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${syncState.tasksSyncedCount} مهام / ${syncState.notesSyncedCount} ملخص",
+                                    text = "${syncState.tasksSyncedCount} مهام • ${syncState.notesSyncedCount} ملخص",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary

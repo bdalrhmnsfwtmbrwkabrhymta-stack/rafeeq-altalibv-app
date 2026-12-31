@@ -2183,7 +2183,7 @@ fun InAppPdfReaderDialog(
                         }
 
                         Text(
-                            text = "ص $currentPage / $totalPages",
+                            text = "ص \u2066$currentPage / $totalPages\u2069",
                             fontFamily = DisplayArabicFontFamily,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold

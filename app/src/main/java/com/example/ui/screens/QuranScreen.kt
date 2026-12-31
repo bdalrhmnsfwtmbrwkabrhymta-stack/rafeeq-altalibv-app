@@ -933,13 +933,16 @@ private fun QuranSurahsHubContent(
 
                         Spacer(modifier = Modifier.width(12.dp))
 
-                        QuranProgressRing(
-                            progress = progressFraction,
-                            percentText = "${formatArabicDigits(progressPercent)}٪",
-                            subLabel = if (isEnglish) "Daily" else "ورد اليوم",
-                            ringSize = 78.dp,
-                            strokeWidth = 6.dp
-                        )
+                        // الورد بيتعرض بس لما يبقى فيه تقدم — صفر٪ مش إنجاز
+                        if (progressPercent > 0) {
+                            QuranProgressRing(
+                                progress = progressFraction,
+                                percentText = "${formatArabicDigits(progressPercent)}٪",
+                                subLabel = if (isEnglish) "Daily" else "ورد اليوم",
+                                ringSize = 78.dp,
+                                strokeWidth = 6.dp
+                            )
+                        }
                     }
 
                     // Full-width white pill CTA button "+ متابعة القراءة"

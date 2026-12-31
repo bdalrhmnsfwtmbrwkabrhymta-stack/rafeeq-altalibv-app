@@ -797,7 +797,7 @@ private fun AzkarSection(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = if (count >= dhikr.targetCount) "تم بحمد الله ✓" else "التكرار: $count / ${dhikr.targetCount}",
+                                text = if (count >= dhikr.targetCount) "تم بحمد الله ✓" else "التكرار: \u2066$count / ${dhikr.targetCount}\u2069",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )

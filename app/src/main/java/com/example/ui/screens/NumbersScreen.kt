@@ -93,7 +93,7 @@ fun NumbersScreen(viewModel: MainViewModel) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isEnglish) "English Numbers (1 to 1,000,000) 🔢" else "الأرقام بالإنجليزية (من 1 إلى 1,000,000) 🔢",
+                        text = if (isEnglish) "English Numbers (1 to 1,000,000)" else "الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠)",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer

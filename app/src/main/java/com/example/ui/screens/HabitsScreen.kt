@@ -416,7 +416,7 @@ fun HabitsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = if (selectedTab == 1) "استكشاف" else "عاداتي (${habits.size})",
+                                        text = if (selectedTab == 1) "استكشاف" else "عاداتي",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (selectedTab == 1) Color.White else Color(0xFF7C3AED)

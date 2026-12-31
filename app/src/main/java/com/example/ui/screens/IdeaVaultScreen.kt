@@ -251,7 +251,9 @@ fun IdeaVaultScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        // الزر العائم بيغطي نص الحالة الفاضية — مساحة تحته
+                        .padding(bottom = 88.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     com.example.ui.components.AppEmptyState(

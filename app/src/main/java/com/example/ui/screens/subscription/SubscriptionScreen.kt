@@ -99,7 +99,8 @@ fun SubscriptionScreen(onNavigateBack: () -> Unit) {
                 features = PAID_FEATURES,
                 accent = ToolsOrangePrimary,
                 container = ToolsOrangeContainer,
-                badge = "قريبًا"
+                badge = "قريبًا",
+                available = false
             )
 
             Text(
@@ -122,7 +123,9 @@ private fun PlanCard(
     features: List<String>,
     accent: Color,
     container: Color,
-    badge: String
+    badge: String,
+    /** لو false، البنود بتتعرض رمادية — عشان ما تتقريش كأنها متاحة دلوقتي. */
+    available: Boolean = true
 ) {
     Column(
         modifier = Modifier
@@ -181,7 +184,7 @@ private fun PlanCard(
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
-                    tint = accent,
+                    tint = if (available) accent else TextMuted.copy(alpha = 0.55f),
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))

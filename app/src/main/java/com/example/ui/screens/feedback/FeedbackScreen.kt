@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -261,7 +262,10 @@ fun FeedbackScreen(
                         imageVector = Icons.Default.Send,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                        // في RTL السهم لازم يشاور شمال — الأيقونة الأصلية بتشاور يمين
+                        modifier = Modifier
+                            .size(18.dp)
+                            .graphicsLayer(scaleX = -1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
