@@ -114,8 +114,19 @@ def _focused_edit():
 PROFILE_SCREEN_TEXTS = ("استكمال بيانات الحساب",)
 
 
-def _profile_screen_visible():
-    return Q.find(Q.dump_ui(), *PROFILE_SCREEN_TEXTS) is not None
+def _profile_screen_visible(timeout=15):
+    """الشاشة لسه بترندر بعد الدخول — قراءة واحدة بترجع False وهي هتظهر.
+
+    كانت dump واحد، فالهارنس كان بياخد قرار «مفيش شاشة استكمال» في أول ثانية
+    وبعدين يمشي مسار مختلف — وده اللي خلّى رن ١٧ يقف على صورة واحدة.
+    """
+    deadline = time.time() + timeout
+    while True:
+        if Q.find(Q.dump_ui(), *PROFILE_SCREEN_TEXTS) is not None:
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(1.0)
 
 
 def crash_logcat():
@@ -454,10 +465,12 @@ def login_verified(email, password, tries=3, note=None):
         time.sleep(3.5)
         say("دخول: بعد الدوس — %s" % (" | ".join(
             (t or "") for t in (Q.screen_texts() or "").split("|") if t)[:200]))
-        if _profile_screen_visible():
+        # المسارين بيعدّوا من نفس الدالة — مفيش «مسار جديد» و«مسار قديم».
+        if _profile_screen_visible(timeout=15):
+            say("دخول: شاشة استكمال البيانات ظاهرة — بكمّلها بالإحداثيات")
             complete_profile_by_coords(say=say)
         else:
-            Q.complete_profile_if_asked()
+            say("دخول: مفيش شاشة استكمال — بنكمّل للإعداد")
         if walk_setup(timeout=40, say=say):
             say("دخول: الرئيسية ظهرت (محاولة %d)" % attempt)
             Q.CURRENT_EMAIL[0] = email
