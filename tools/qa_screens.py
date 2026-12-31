@@ -442,6 +442,26 @@ def main():
     rows = []
     exit_code = 0
     try:
+        # لقطات الدخول: الهارنس بيدخل **قبل** المشوار، فشاشة الدخول وطرق الدخول
+        # كانت مش بتتصور أبدًا (رن ١٩: مفيش ولا صورة لوجين).
+        try:
+            Q.app_start()
+            Q.wait_for("تسجيل الدخول", "اسم المستخدم أو البريد", "الدخول", timeout=30)
+            Q.dismiss_system_dialogs()
+            for nm in ("login", "login_methods"):
+                clean_l = clear_blockers()
+                p_l = Q.shot("screen_" + nm + ("" if clean_l else "_BAD"))
+                ok_l, why_l = postprocess(p_l)
+                rows.append((nm, "OK" if ok_l else "FAIL",
+                             why_l or " | ".join(texts()[:4])[:120]))
+                Q.note("لقطة الدخول: %s → %s" % (nm, "OK" if ok_l else "FAIL"))
+                if nm == "login":
+                    # شاشة طرق الدخول = نفس الشاشة بعد فتح خيار «الإيميل»
+                    Q.tap_text("البريد الإلكتروني", "إيميل", "بريد", optional=True, wait=2.0)
+        except Exception as exc:  # noqa: BLE001
+            rows.append(("login", "SKIP", "تعذّر تصوير شاشة الدخول: %s" % str(exc)[:100]))
+            Q.note("لقطة الدخول فشلت: %s" % exc)
+
         # qa_login بيكمّل شاشة «استكمال بيانات الحساب» بالكتابة بالإحداثيات.
         # Q.login كان بيحاول بالـEditText، الشاشة دي مفيهاش EditText في
         # uiautomator dump، فكان بيستسلم والتطبيق يفضل واقف عليها (رن ٨).
