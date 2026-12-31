@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.example.ui.screens.library
 
 import android.content.Context
@@ -422,11 +424,12 @@ fun StudyLibraryScreen(
 
                             // Grades Strip (1 Primary -> 3 Secondary, or Baccalaureate)
                             if (stageGrades.size > 1) {
-                                LazyRow(
+                                androidx.compose.foundation.layout.FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    items(stageGrades) { grade ->
+                                    stageGrades.forEach { grade ->
                                         val isSelected = grade.id == selectedGradeId
                                         Surface(
                                             onClick = {
