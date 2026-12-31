@@ -874,12 +874,14 @@ def main():
         for r, st, nt in rows:
             if st == "OK":
                 dok, dwhy = disk_status(r)
-                if not dok and r in ACCEPT_WITHOUT_FILE:
-                    # اتفاق الأب: الصورة مش متاحة → نقبل الصف بنص الشاشة
-                    # المقروء + ملاحظة صريحة، ومش نقفل البوابة عليها.
-                    st, nt = "OK-NO-IMAGE", ("الصورة مش متاحة (%s) — النص المقروء: " % dwhy + nt)[:200]
-                elif not dok:
-                    st, nt = "FAIL", ("مفيش صورة: " + dwhy + " · " + nt)[:180]
+                if not dok:
+                    # الأب رجّع القاعدة: مفيش صورة = مفيش دليل. الاسم مش بيتحول
+                    # لـOK لمجرد إن النص مقروء — بنميّزها FAIL(no-image) بس.
+                    if r in ACCEPT_WITHOUT_FILE:
+                        st, nt = "FAIL(no-image)", ("الصورة مش متاحة (%s) — النص المقروء: " % dwhy + nt)[:200]
+                    else:
+                        st, nt = "FAIL", ("مفيش صورة: " + dwhy + " · " + nt)[:180]
+
                 else:
                     ok_on_disk += 1
             fixed.append((r, st, nt))
