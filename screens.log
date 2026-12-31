@@ -1,110 +1,114 @@
-09:49:49  حساب الشاشات: 200 wXdimGBxfLdgwN2hbxoMHCaApEp1
-09:50:07  SHOT screens/01_screen_login.png
-09:50:12  لقطة الدخول: login → OK
-09:50:35  تركيز الإيميل: الخانة اتاخدت
-09:50:42  كتابة الإيميل: وصلت (محاولة 1)
-09:50:45  تركيز الباسورد: الخانة اتاخدت
-09:50:52  كتابة الباسورد: وصلت (محاولة 1)
-09:50:54  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-09:51:10  دخول: بعد الدوس — تخطي  |  يومك كله في شاشة واحدة  |  خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر.  |  التالي  |  الرئيسية  |  شخصي  |  الاختبار  |  القرآن  |  دفعات  |  أفكار متعلم
-09:51:28  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
-09:51:32  دخول: شيت إعداد واقف — بشيله
-09:51:41  دخول: الرئيسية ظهرت (محاولة 1)
-09:51:41  دخول الشاشات: True
-09:51:57  تحذير: الجولة ما اتخطّتش — صورة home ممكن تطلع كارت جولة
-09:52:33  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:52:39  الشيتات: اتقفلت
-09:52:43  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:52:50  مش في المقدمة قبل home: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:52:54  SHOT screens/02_screen_home.png
-09:53:00  شاشة home → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:53:05  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:53:11  مش في المقدمة قبل library: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:53:16  SHOT screens/03_screen_library.png
-09:53:22  شاشة library → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:53:27  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:53:33  مش في المقدمة قبل shantaty: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:53:38  SHOT screens/04_screen_shantaty.png
-09:53:44  شاشة shantaty → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:53:48  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:53:55  مش في المقدمة قبل lectures_section: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:53:59  SHOT screens/05_screen_lectures_section.png
-09:54:05  شاشة lectures_section → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:54:10  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:54:16  مش في المقدمة قبل book_trainer: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:54:21  SHOT screens/06_screen_book_trainer.png
-09:54:27  شاشة book_trainer → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:54:33  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:54:41  مش في المقدمة قبل games: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:54:47  SHOT screens/07_screen_games.png
-09:54:56  شاشة games → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:55:01  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:55:07  مش في المقدمة قبل educational_games_hub: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:55:12  SHOT screens/08_screen_educational_games_hub.png
-09:55:18  شاشة educational_games_hub → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:55:23  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:55:29  مش في المقدمة قبل plans: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:55:34  SHOT screens/09_screen_plans.png
-09:55:40  شاشة plans → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:55:45  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:55:51  مش في المقدمة قبل tools: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:55:56  SHOT screens/10_screen_tools.png
-09:56:02  شاشة tools → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:56:06  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-09:56:13  مش في المقدمة قبل account: topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fuelgauge.RequestIgnoreBatteryOpt
-09:56:17  SHOT screens/11_screen_account.png
-09:56:23  شاشة account → FAIL app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue
-09:56:23  بعد أول ١٠ شاشات: 1 نص مختلف
-09:56:23  وقف: أقل من ٨ نصوص مختلفة في أول ١٠ شاشات
-09:56:23  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-09:56:23  تخطّي مسار القاعة: الهارنس واقف
-09:56:24  تشخيص آخر الرن: اتسجّل
-09:56:24  crash buffer: فاضي — مفيش كراش
-09:56:24  التقرير: screens/screens_report.txt
-09:56:24  | الشاشة | الحالة | ملاحظة |
-09:56:24  |---|---|---|
-09:56:24  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
-09:56:24  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-09:56:24  | home | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | library | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | shantaty | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | lectures_section | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | book_trainer | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | games | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | educational_games_hub | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | plans | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | tools | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | account | FAIL | app_not_foreground · topResumedActivity: topResumedActivity=ActivityRecord{56f12b1 u0 com.android.settings/.fue |
-09:56:24  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-09:56:24  
-09:56:24  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 13 · صفوف OK بلا ملف: 12 · فيها مشكلة: 12
-09:56:24  
-09:56:24  ### mResumedActivity في آخر الرن
-09:56:24  ```
-09:56:24  فاضي
-09:56:24  ```
-09:56:24  ### آخر ٢٠ سطر من logcat
-09:56:24  ```
-09:56:24  --------- beginning of main
-09:56:24  12-31 09:56:22.704  1744  1744 I A       : Creating pss binder().
-09:56:24  12-31 09:56:22.705  1609  2168 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
-09:56:24  12-31 09:56:22.705  1609  2168 I NgaEntryPointEventSendr: onServiceConnected
-09:56:24  12-31 09:56:22.705  1744  2918 I A       : Calling beginBinderSession().
-09:56:24  12-31 09:56:22.705  1744  2918 I A       : beginBinderSession(): calling binder
-09:56:24  12-31 09:56:22.707  1609  2182 I A       : Successfully initialized all components
-09:56:24  12-31 09:56:22.714  1609  2168 I NgaEntryPointEventSendr: State changed: Connecting => Ready
-09:56:24  12-31 09:56:22.743   518  2544 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-09:56:24  12-31 09:56:22.756  1744  2631 I PBSessionCacheImpl: Deleted sessionId[7671991825934442] from persistence.
-09:56:24  12-31 09:56:22.756  1744  2631 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-09:56:24  12-31 09:56:22.758  1744  2631 W SearchServiceCore: Abort, client detached.
-09:56:24  12-31 09:56:22.761  1609  2168 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-09:56:24  12-31 09:56:23.057   336  9783 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-09:56:24  12-31 09:56:23.058   336  9785 I resolv  : res_nmkquery: (QUERY, IN, A)
-09:56:24  12-31 09:56:23.058   336  9784 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-09:56:24  12-31 09:56:23.058   336  9784 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7db48a1cf350
-09:56:24  12-31 09:56:23.058   336  9784 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-09:56:24  12-31 09:56:23.058   336  9785 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7db48a1cbd50
-09:56:24  12-31 09:56:23.058   336  9785 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-09:56:24  ```
-09:56:24  
-09:56:24  ### crash buffer: فاضي
+10:34:06  حساب الشاشات: 200 BpxN1YbtYPcItHzfA2eouMNMpGZ2
+10:35:23  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
+10:35:45  تركيز الإيميل: الخانة اتاخدت
+10:35:53  كتابة الإيميل: وصلت (محاولة 1)
+10:35:56  تركيز الباسورد: الخانة اتاخدت
+10:36:01  كتابة الباسورد: وصلت (محاولة 1)
+10:36:04  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+10:36:25  دخول: بعد الدوس — تحديد الموقع  |  لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط  |  تثبيت الموقع تلقائيًا دائمًا  |  تحديد الموقع الآن  |  أو اختر مدينتك / محافظتك من القائمة  |  ابحث أو اختر مدين
+10:36:43  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+10:36:47  دخول: شيت إعداد واقف — بشيله
+10:37:00  دخول: شيت إعداد واقف — بشيله
+10:37:10  دخول: شيت إعداد واقف — بشيله
+10:37:20  دخول: شيت إعداد واقف — بشيله
+10:37:28  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
+12-31 10:36:08.371  6431  6460 I FirebaseAuth: Logging in as qa.screens.103405@example.com with empty reCAPTCHA token
+12-31 10:36:12.244  6431  6480 D FirebaseAuth: Notifying id token listeners about user ( BpxN1YbtYPcItHzfA2eouMNMpGZ2 ).
+12-31 10:36:12.247  6431  6480 D FirebaseAuth: Notifying auth state listeners about user ( BpxN1YbtYPcItHzfA2eouMNMpGZ2 ). · كراش: 
+10:37:45  دخول: الحساب داخل بالفعل (محاولة 2)
+10:37:45  دخول الشاشات: True
+10:37:58  الجولة: اتخطّت عند البطاقة 1
+10:38:02  الجولة: اتخطّت والرئيسية ظهرت
+10:38:02  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+10:38:40  الشيتات: اتقفلت
+10:38:47  SHOT screens/01_screen_home.png
+10:38:54  شاشة home → OK مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
+10:39:01  SHOT screens/02_screen_library.png
+10:39:07  شاشة library → OK مخصص لصفك: الصف الثالث الثانوي ✨ | المسار: عام | في صيغة الامتحان 🎯 | المكتبة
+10:39:15  SHOT screens/03_screen_shantaty.png
+10:39:21  شاشة shantaty → OK 0 ملف | 0 م.ب على موبايلك | 0 PDF | 0 ريكورد
+10:39:28  SHOT screens/04_screen_lectures_section.png
+10:39:34  شاشة lectures_section → OK سجل المحاضرة وفرغها واسمعلها تاني | المحاضرات | تفريغ المحاضرة | التسجيل يبقى كلام مكتوب
+10:39:41  SHOT screens/05_screen_book_trainer.png
+10:39:48  شاشة book_trainer → OK ارفع الكتاب مرة واحدة — والتطبيق يعرفه | يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة
+10:39:58  SHOT screens/06_screen_games.png
+10:40:08  شاشة games → OK ألعاب المذاكرة والذكاء 🎮 | العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك | مخصص لصفك: الصف الثالث الثانوي 🏆 | التركيز ال
+10:40:15  SHOT screens/07_screen_educational_games_hub.png
+10:40:22  شاشة educational_games_hub → OK كل الألعاب | ركض المتفوقين | ٢٠ مرحلة | الشطرنج
+10:40:29  SHOT screens/08_screen_plans.png
+10:40:35  شاشة plans → OK الأهم | الأدوات | خططي | تحدياتي
+10:40:42  SHOT screens/09_screen_tools.png
+10:40:49  شاشة tools → OK الأهم | الأدوات | خططي | تحدياتي
+10:40:56  SHOT screens/10_screen_account.png
+10:41:02  شاشة account → OK حسابي 👤 | بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها | 🎓 | أحمد محمود
+10:41:02  بعد أول ١٠ شاشات: 10 نص مختلف
+10:41:09  SHOT screens/11_screen_telegram_link.png
+10:41:16  شاشة telegram_link → OK اربط حسابك ببوت مُتعلِّم على تليجرام | اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا
+10:41:23  SHOT screens/12_screen_irab.png
+10:41:29  شاشة irab → OK تمرين | إعراب | أعرب أي جملة أو فقرة ✍️ | اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما
+10:41:36  SHOT screens/13_screen_calculator.png
+10:41:43  شاشة calculator → OK الآلة الحاسبة | DEG | DEG | NORM
+10:41:50  SHOT screens/14_screen_tasks.png
+10:41:56  شاشة tasks → OK مهامي | ▶️ | 🌱 | النهارده
+10:42:03  SHOT screens/15_screen_home_challenges.png
+10:42:10  شاشة home_challenges → OK الأهم | الأدوات | خططي | تحدياتي
+10:42:17  SHOT screens/16_screen_quests.png
+10:42:23  شاشة quests → OK 🧑‍🎓 | أحمد محمود | طالب مجتهد | 🥉
+10:42:30  SHOT screens/17_screen_schedule.png
+10:42:37  شاشة schedule → OK نظمتهالك | الجدول الدراسي | الثانوية العامة | علمي علوم 🧬 | جدولك النهارده | الحصص الأسبوعي
+10:42:44  SHOT screens/18_screen_study_schedule_ai.png
+10:42:50  شاشة study_schedule_ai → OK المواد والمواعيد (0) | تفضيلات المذاكرة | الجدول المولد 🗓️ | 📚 موادك ومواعيد الامتحانات والتسليم
+10:42:57  SHOT screens/19_screen_pomodoro.png
+10:43:04  شاشة pomodoro → OK ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله | وقت الدراسة | ٢٥:٠٠ | ستنتهي
+10:43:11  SHOT screens/20_screen_chemistry.png
+10:43:17  شاشة chemistry → OK الكتلة المولية | وزن المعادلات | الجدول الدوري | المساعد الذكي 🧠
+10:43:24  SHOT screens/21_screen_english_learning.png
+10:43:31  شاشة english_learning → OK اختبار التشخيص 🎯 | غير محدد (ابدأ بتحديد مستواك) 🎯 | حدد مستواك | اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع
+10:43:38  SHOT screens/22_screen_computer_learning.png
+10:43:44  شاشة computer_learning → OK أساسيات الكمبيوتر | ١٠ وحدات • ٤٧ درس • بالعامية | اتعلمت ٠ من ٤٧ درس | ⁦0 / 47⁩
+10:43:51  SHOT screens/23_screen_courses.png
+10:43:57  شاشة courses → OK دوراتي | دوراتي | كمّل من حيث وقفت | الإنجليزي والكمبيوتر، درس ورا درس.
+10:44:04  SHOT screens/24_screen_flashcards.png
+10:44:11  شاشة flashcards → OK استذكار فائق السرعة ⚡ | توليد كروت ذكية وسريعة بضغطة واحدة | اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب
+10:44:18  SHOT screens/25_screen_notes.png
+10:44:24  شاشة notes → OK الملاحظات وتسجيلات الدروس 🎙️ | مسح ملخص 📸 | الملاحظات الصوتية 🎙️ | الملاحظات النصية 📝
+10:44:31  SHOT screens/26_screen_whiteboard.png
+10:44:37  شاشة whiteboard → OK السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 | ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا
+10:44:44  SHOT screens/27_screen_pdf_studio.png
+10:44:51  شاشة pdf_studio → OK PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
+10:44:58  SHOT screens/28_screen_grade_selection.png
+10:45:04  شاشة grade_selection → OK المفكرة المدرسية | لمرحلتك الدراسية | اختر مرحلتك وسنتك الدراسية لبدء التخصيص | المدرسة الابتدائية
+10:45:11  SHOT screens/29_screen_prayer.png
+10:45:18  شاشة prayer → OK صلاتك ووردك في مكان واحد | المواقيت، الأذان، القبلة، الأذكار، والحفظ | مواقيت الصلاة | مواقيت اليوم والصلوات القادمة
+10:45:27  SHOT screens/30_screen_qibla.png
+10:45:37  شاشة qibla → OK موقعك الحالي | Ukiah | الولايات المتحدة • تحديد تلقائي / مدينة | 18°
+10:45:46  SHOT screens/31_screen_afkar_mutallim.png
+10:45:52  شاشة afkar_mutallim → OK أفكار متعلم | أ | بتفكر في إيه يا أحمد محمود؟ | قناة ذاكري على الواتساب
+10:45:59  SHOT screens/32_screen_dofaati.png
+10:46:05  شاشة dofaati → OK دفعاتي | جروب دفعتك: شات وتسجيلات وملفات كل مادة | دور على دفعتك باسمها... | دفعاتك
+10:46:13  SHOT screens/33_screen_study_tools.png
+10:46:19  شاشة study_tools → OK أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية | أَدَوَاتُ المُذَاكَرَة | ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت | ابحث عن أداة
+10:46:26  SHOT screens/34_screen_study_timer.png
+10:46:32  شاشة study_timer → OK مُؤَقِّتُ المُذَاكَرَة | تركيز متواصل مع إشعار حي في الخلفية | 0 د | بومودورو الكلاسيكي
+10:46:39  SHOT screens/35_screen_study_inheritance.png
+10:46:46  شاشة study_inheritance → OK حَاسِبَةُ الْمَوَارِيث | نصيب كل وارث بالشرع | المتوفى | راجل
+10:46:53  SHOT screens/36_screen_study_irab.png
+10:46:59  شاشة study_irab → OK الإِعْرَابُ الذَّكِيُّ | إعراب | تدريب | جاهز للإعراب
+10:47:06  SHOT screens/37_screen_study_dictionary.png
+10:47:13  شاشة study_dictionary → OK القاموس الشامل | 7524 مادة تعليمية بدون إنترنت | ابحث بالإنجليزية أو العربية... | القاموس الشامل (3436)
+10:47:20  SHOT screens/38_screen_study_scanner.png
+10:47:26  شاشة study_scanner → OK المَاسِحُ الضَّوْئِيُّ | تحسين الصفحات • استخراج النص • تصدير PDF | 0 صفحة | تصوير صفحة
+10:47:33  SHOT screens/39_screen_study_files.png
+10:47:39  شاشة study_files → OK أدوات الملفات | إدارة ومعالجة ملفات PDF والصور والباركود بسهولة | PDF | دمج عدة ملفات PDF
+10:47:46  SHOT screens/40_screen_study_translator.png
+10:47:52  شاشة study_translator → OK المُتَرْجِمُ الدِّرَاسِيُّ | إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا | من لغة | كشف اللغة تلقائيًا
+10:47:59  SHOT screens/41_screen_study_gpa.png
+10:48:06  شاشة study_gpa → OK المُعَدَّلُ وَالتَّحْوِيلَاتُ | حساب المعدل التراكمي • تحويل الوحدات والثوابت | المعدل والنسبة | الوحدات والثوابت
+10:48:13  SHOT screens/42_screen_zakat.png
+10:48:19  شاشة zakat → OK حاسبة الزكاة | كيفية حساب الزكاة؟ (الشروط والنصاب) | 💰 | ادخل سعر الجرام الحالي (عيار 24)
+10:48:26  SHOT screens/43_screen_god_names.png
+10:48:32  شاشة god_names → OK الله | أسماء الله الحسنى | ابحث في أسماء الله الحسنى ومعانيها... | اللهُ
+10:48:40  SHOT screens/44_screen_azkar.png
+10:48:46  شاشة azkar → OK أذكار الصباح والمساء | تلقائي عند الصباح والمساء | أذكار الصباح | أذكار المساء
+10:48:53  SHOT screens/45_screen_quran.png
+10:48:59  شاشة quran → OK ٱلْقُرْآنُ ٱلْكَرِيمُ | ٣٠ جزءًا مباركًا • ١١٤ سورة | فهرس السور (١١٤) | الأجزاء (٣٠)
