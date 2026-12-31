@@ -19,8 +19,8 @@ object CloudErrorMessages {
     const val ALREADY_EXISTS = "الحاجة دي موجودة بالفعل."
     const val UNKNOWN = "حصلت مشكلة غير متوقعة. جرّب تاني."
     const val APP_CHECK_FAILED =
-        "مشكلة تحقق الجهاز (App Check) — التطبيق مش قادر يثبت إنه نسخة أصلية على الجهاز ده. " +
-            "لو المشكلة مستمرة، اتحقق من إعداد App Check أو جرّب تحديث خدمات Google Play."
+        "مش قادر أتأكد إن التطبيق نسخة أصلية على الجهاز ده. " +
+            "حدّث «خدمات Google Play» من المتجر، ولو المشكلة كررت كلّم الدعم."
 
     fun isPermissionDenied(rawMessage: String?): Boolean {
         val m = rawMessage?.lowercase().orEmpty()
@@ -46,7 +46,7 @@ object CloudErrorMessages {
         return when {
             isPermissionDenied(rawMessage) ->
                 if (!signedIn) SESSION_EXPIRED
-                else SERVER_REFUSED + (rawMessage?.takeIf { it.isNotBlank() }?.let { " (" + it.take(90) + ")" } ?: "")
+                else SERVER_REFUSED + ". جرّب تاني، ولو المشكلة كررت ابعت صورة الشاشة للدعم."
             else -> fromRaw(rawMessage, signedIn)
         }
     }
