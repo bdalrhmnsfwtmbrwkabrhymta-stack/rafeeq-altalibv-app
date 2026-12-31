@@ -80,6 +80,34 @@ def grant_all_permissions():
     time.sleep(1.0)
 
 
+# علامة متوقعة لكل مسار: الصف يبقى OK **بس** لو العلامة موجودة في نص الشاشة.
+# اللي مش محدد له علامة بيتسجل بملاحظة NO-MARKER (مش OK أعمى) لحد ما نضيفه.
+EXPECTED = {
+    "quests": ("مهام المغامرة",),
+    "library": ("المكتبة الدراسية",),
+    "dofaati": ("دفعاتي",),
+    "account": ("حسابي",),
+    "games": ("مركز الألعاب", "الألعاب"),
+}
+
+# شاشات لو ظهرت في مسار تاني يبقى ده مش المسار المطلوب.
+WRONG_SCREENS = {
+    "login": ("أهلًا بعودتك", "سجّل الدخول للمتابعة"),
+    "onboarding": ("أهلًا بك في متعلم",),
+}
+
+
+def wrong_screen_for(route, text_list):
+    """اسم الشاشة الغلط لو النص بتاع مسار تاني، وإلا None."""
+    joined = " | ".join(text_list)
+    for other, marks in WRONG_SCREENS.items():
+        if other == route:
+            continue
+        if any(m in joined for m in marks):
+            return other
+    return None
+
+
 def grant_location(lat=30.0444, lon=31.2357):
     """إذن الموقع + إحداثية **قبل** ما التطبيق يفتح أول مرة.
 
@@ -513,6 +541,18 @@ def prepare_app():
     Q.sh("adb shell am force-stop %s" % Q.PKG)
     time.sleep(2.0)
     open_route("home", wait=5.0)
+    # رن ٤٠ مات لأن **لانشر الإيموليتور** نفسه علّق («Pixel Launcher isn't
+    # responding») مش التطبيق. بنتأكد إن اللانشر رد قبل ما نمشي على أي شاشة.
+    for _ in range(2):
+        t = " ".join(texts())
+        if ("isn't responding" in t) or ("Not responding" in t) or ("لا يستجيب" in t):
+            Q.note("اللانشر معلّق — بنقفله ونعيد الرئيسية")
+            Q.sh("adb shell am force-stop com.google.android.apps.nexuslauncher")
+            Q.sh("adb shell am force-stop %s" % Q.PKG)
+            time.sleep(3.0)
+            open_route("home", wait=5.0)
+            continue
+        break
     # جولة البطاقات الـ٧ بتظهر **بعد** فتح الرئيسية، فالتخطي لازم يكون بعد
     # الفتح — قبل كده كان بيتخطى جولة مش ظاهرة أصلًا، والرئيسية ما بتظهرش.
     try:
@@ -574,6 +614,7 @@ def main():
 
     rows = []
     exit_code = 0
+    login_failed = False
     try:
         # لقطات الدخول: الهارنس بيدخل **قبل** المشوار، فشاشة الدخول وطرق الدخول
         # كانت مش بتتصور أبدًا (رن ١٩: مفيش ولا صورة لوجين).
@@ -618,6 +659,14 @@ def main():
         grant_location()
         grant_all_permissions()
         Q.note("أذونات الموقع والتنبيهات والبطارية اتمنحت")
+        # رن ٤٠: المشي كمل ٦ شاشات وهو لسه على شاشة الدخول. لو النص لسه
+        # فيه «سجّل الدخول» يبقى الدخول فشل — نوقف بدل ما نمشي على الغلط.
+        login_failed = Q.wait_for("سجّل الدخول", "أهلًا بعودتك", timeout=4) is not None
+        if login_failed:
+            rows.append(("login_gate", "FAIL",
+                         "الدخول ما تمّش — الشاشة لسه شاشة الدخول"))
+            Q.note("وقف: الدخول فشل — مش هنمشي على الشاشات")
+            STALL[0] = ("login_gate", "الدخول فشل")
 
         # سيناريو أول تشغيل: أسترا ٣ خطوات + الجولة — بتصوير كل خطوة.
         if args.first_run:
@@ -653,7 +702,7 @@ def main():
             Q.note("فشل قبل المشوار: %s" % STALL[0][1])
         route_shots = 0
         DURATIONS = []
-        for route in (ROUTES if first_clean else []):
+        for route in (ROUTES if (first_clean and not login_failed) else []):
             route_t0 = time.time()
             Q.sh("adb logcat -c")
             open_route(route)
@@ -695,6 +744,10 @@ def main():
             t = texts()
             empty = len([x for x in t if len(x) > 2]) <= 2
             status = "OK"
+            # علامة الشاشة المتوقعة — OK بس لو موجودة.
+            marks = EXPECTED.get(route)
+            wrong = wrong_screen_for(route, t)
+            marker_ok = True if not marks else any(m in " | ".join(t) for m in marks)
             sheet_up = any(("نظام إنذار ذكي" in x) or ("منح الأذونات الآن" in x)
                            or ("تثبيت الإشعارات" in x) for x in t)
             if sheet_up:
@@ -716,7 +769,15 @@ def main():
             elif empty:
                 status = "EMPTY"
             note = " | ".join(t[:4])[:120]
-            if sheet_up:
+            if not marks:
+                note = "(بدون علامة محددة) · " + note
+            if wrong:
+                status = "WRONG_SCREEN"
+                note = "دي شاشة %s مش %s · %s" % (wrong, route, note)
+            elif marks and not marker_ok:
+                status = "NO-MARKER"
+                note = "مفيش علامة «%s» · %s" % (marks[0], note)
+            elif sheet_up:
                 note = "شيت الأذونات فوق الشاشة · " + note
             elif anr:
                 note = "anr_dialog (%s) · %s" % (anr, note)
