@@ -388,7 +388,15 @@ fun ThemeCardItem(
 
                 Switch(
                     checked = isSelected,
-                    onCheckedChange = { onSelect() }
+                    onCheckedChange = { onSelect() },
+                    // ألوان صريحة: الافتراضي على الكارت الملوّن بيطلع دايرة فاتحة على مسار رمادي = مش واضح
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
             }
 
