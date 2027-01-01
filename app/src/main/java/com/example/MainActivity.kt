@@ -1259,6 +1259,9 @@ fun MainAppContent(
                                 com.example.ui.navigation.AppDestination.PRIVACY -> com.example.ui.screens.privacy.PrivacyPolicyScreen(
                                     onNavigateBack = { currentRoute = "account" }
                                 )
+                                com.example.ui.navigation.AppDestination.OPEN_SOURCE -> com.example.ui.screens.OpenSourceScreen(
+                                    onBack = { currentRoute = "settings" }
+                                )
                                 com.example.ui.navigation.AppDestination.NOTIFICATION_RELIABILITY_CHECK -> NotificationReliabilityCheckScreen(
                                     onNavigateBack = {
                                         currentRoute = if (subRouteOrigin == "prayer") {

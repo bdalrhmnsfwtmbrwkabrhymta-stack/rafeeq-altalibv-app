@@ -255,6 +255,8 @@ fun SettingsScreen(
                 SettingsGroup(if (isEnglish) "About" else "عن التطبيق") {
                     SettingsIconRow(R.drawable.ic_settings_info, "عن متعلم والمطور",
                         "تطوير: عبد الرحمن صفوت عطا", onClick = { showAboutDialog = true })
+                    SettingsIconRow(R.drawable.ic_settings_info, "التراخيص مفتوحة المصدر",
+                        "المكتبات والمحتوى وتراخيصهم", onClick = { onNavigate("open_source") })
                     // F-018: السطر كان بيقول للمستخدم «اضغط ٧ مرات للأدوات» — دعوة صريحة
                     // لبوابة الأدمن في واجهة عادية، وأثر تطوير ظاهر.
                     // F-019: والرقم كان مكتوب بالإيد «٣.٩» بينما التطبيق ٣.٩.٧/٣.٩.٩.

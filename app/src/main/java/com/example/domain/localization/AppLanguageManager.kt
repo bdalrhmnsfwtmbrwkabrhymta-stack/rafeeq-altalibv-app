@@ -2,33 +2,8 @@ package com.example.domain.localization
 
 object AppLanguageManager {
 
-    data class SupportedLanguage(
-        val code: String,
-        val nativeName: String,
-        val englishName: String,
-        val flagEmoji: String,
-        val landmark: String,
-        val isRtl: Boolean = false
-    )
-
-    val supportedLanguages = listOf(
-        SupportedLanguage("ar", "العربية", "Arabic", "🇸🇦", "الكعبة المشرفة (مكة المكرمة)", isRtl = true),
-        SupportedLanguage("en", "English", "English", "🇬🇧", "Big Ben (London)", isRtl = false),
-        SupportedLanguage("fr", "Français", "French", "🇫🇷", "Tour Eiffel (Paris)", isRtl = false),
-        SupportedLanguage("zh", "中文", "Chinese (Mandarin)", "🇨🇳", "万里长城 (Great Wall)", isRtl = false),
-        SupportedLanguage("de", "Deutsch", "German", "🇩🇪", "Brandenburger Tor (Berlin)", isRtl = false),
-        SupportedLanguage("es", "Español", "Spanish", "🇪🇸", "La Sagrada Família (Madrid)", isRtl = false),
-        SupportedLanguage("tr", "Türkçe", "Turkish", "🇹🇷", "Sultanahmet Camii (Istanbul)", isRtl = false),
-        SupportedLanguage("id", "Bahasa Indonesia", "Indonesian", "🇮🇩", "Candi Borobudur (Jakarta)", isRtl = false),
-        SupportedLanguage("ru", "Русский", "Russian", "🇷🇺", "Московский Кремль (Moscow)", isRtl = false)
-    )
-
     fun isRtlLanguage(langCode: String): Boolean {
         return langCode == "ar"
-    }
-
-    fun getLanguage(code: String): SupportedLanguage {
-        return supportedLanguages.firstOrNull { it.code == code } ?: supportedLanguages.first()
     }
 
     fun applyLocale(context: android.content.Context, langCode: String) {

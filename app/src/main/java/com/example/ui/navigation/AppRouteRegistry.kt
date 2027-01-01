@@ -80,7 +80,8 @@ enum class AppDestination {
     REGISTER,
     FEEDBACK,
     SUBSCRIPTION,
-    PRIVACY
+    PRIVACY,
+    OPEN_SOURCE
 }
 
 object AppRouteRegistry {
@@ -163,6 +164,7 @@ object AppRouteRegistry {
             "feedback" -> AppDestination.FEEDBACK
             "subscription" -> AppDestination.SUBSCRIPTION
             "privacy" -> AppDestination.PRIVACY
+            "open_source", "licenses" -> AppDestination.OPEN_SOURCE
             else -> null
         }
     }

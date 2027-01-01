@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 /**
  * شاشة التراخيص مفتوحة المصدر.
@@ -617,7 +618,7 @@ private fun readLicenseText(context: Context, fileName: String): String {
 }
 
 @Composable
-fun OpenSourceScreen() {
+fun OpenSourceScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     var shown by remember { mutableStateOf<OpenSourceResource?>(null) }
     val grouped = OPEN_SOURCE_RESOURCES.groupBy { it.category }
@@ -628,12 +629,21 @@ fun OpenSourceScreen() {
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text(
-                text = "التراخيص مفتوحة المصدر",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "رجوع",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                Text(
+                    text = "التراخيص مفتوحة المصدر",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "متعلم مبني على مكتبات ومحتوى من مشروعات مفتوحة المصدر، ونص المصحف من مشروع تنزيل بترخيص CC BY 3.0. اضغط على أي مكوّن لقراءة ترخيصه كاملًا، وكل المصادر والخدمات مذكورة تحت.",
