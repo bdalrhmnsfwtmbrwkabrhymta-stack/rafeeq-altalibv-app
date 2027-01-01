@@ -41,7 +41,7 @@ jobs:
           RESOLVED=""
           FAILED=""
           SKIPPED=""
-          for PATCH in ALL-BATCHES-33-47-07d2fb71.patch BATCH-48-5838cfee.patch DOCS-48-d41dc2f2.patch; do
+          for PATCH in BATCH-50-5c430e5b.patch DOCS-50-3fd57370.patch; do
             [ -f "$PATCH" ] || { echo "MISSING $PATCH"; continue; }
             echo "=== $PATCH"
             git am -3 "$PATCH" > /tmp/am.log 2>&1
@@ -65,7 +65,7 @@ jobs:
               status=$?
             done
             if [ "$status" -ne 0 ]; then
-              if [ "$PATCH" = "DOCS-48-d41dc2f2.patch" ]; then
+              if [ "$PATCH" = "DOCS-50-3fd57370.patch" ]; then
                 echo "SKIP $PATCH (docs only, does not apply)"
                 SKIPPED="$SKIPPED $PATCH"
                 git am --abort >/dev/null 2>&1 || true
