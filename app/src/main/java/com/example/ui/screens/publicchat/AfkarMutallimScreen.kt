@@ -280,13 +280,27 @@ fun AfkarMutallimScreen(
 
         error?.let { message ->
             Surface(color = Color(0xFFFFEBEE), modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = message,
-                    fontFamily = ReadexProFontFamily,
-                    fontSize = 13.sp,
-                    color = Color(0xFFB71C1C),
-                    modifier = Modifier.padding(12.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = message,
+                        fontFamily = ReadexProFontFamily,
+                        fontSize = 13.sp,
+                        color = Color(0xFFB71C1C),
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { reload() }) {
+                        Text(
+                            text = "جرّب تاني",
+                            fontFamily = ReadexProFontFamily,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFB71C1C)
+                        )
+                    }
+                }
             }
         }
 
