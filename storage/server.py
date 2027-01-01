@@ -1154,7 +1154,8 @@ AUTO_UPDATE_STATE_FILE = (os.environ.get("RAFIQ_AUTO_STATE")
 _SHA256_PKCS1_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
 _AUTO_UPDATE = {"last_check": 0.0, "last_result": "", "busy": False}
 _AUTO_UPDATE_LOCK = threading.Lock()
-LAST_REQUEST_AT = [0.0]     # آخر طلب وصله السيرفر — عشان ما نعملش restart وسط رفع
+LAST_REQUEST_AT = [0.0]     # آخر طلب وصله السيرفر
+LAST_WRITE_AT = [0.0]       # آخر طلب كتابة (POST/PUT/DELETE) — ده اللي بيأجّل restart
 
 
 def _auto_update_stamp():
@@ -1554,8 +1555,10 @@ def auto_update_check(force=False, target_path=None):
                 LOG.warning("auto-update: %s — %s", result.get("stage"), result.get("error"))
             result["app"] = app_result
             return result
-        idle = now - float(LAST_REQUEST_AT[0] or 0.0)
-        # لو السيرفر مش بيسكن أبدًا (تطبيق بيسأل كل شوية) ما نفضلش بنأجّل للأبد:
+        # السكون المحسوب على طلبات الكتابة بس: قراءة حالة (/health أو /batch) مش
+        # سبب كافي نأجّل restart، وكانت هي اللي حبست التحديث قبل كده.
+        idle = now - float(LAST_WRITE_AT[0] or 0.0)
+        # لو السيرفر مش بيسكن أبدًا (تطبيق بيكتب كل شوية) ما نفضلش بنأجّل للأبد:
         # بعد ٣ تأجيلات لنفس النسخة بننزّل ونعمل restart مهما كان فيه طلبات.
         deferred = int(state.get("deferred_count") or 0)
         if state.get("deferred_sha") != manifest_sha:
@@ -3970,7 +3973,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2027-01-01.4"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2027-01-01.5"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 _BUILD_FP_CACHE = {}
@@ -6162,6 +6165,8 @@ class Handler(BaseHTTPRequestHandler):
             LOG.warning("slow %s %s %dms uid=%s code=%s size=%s",
                         command, parts.path, elapsed, who, code, size)
         LAST_REQUEST_AT[0] = time.time()
+        if command in ("POST", "PUT", "DELETE", "PATCH"):
+            LAST_WRITE_AT[0] = time.time()
 
     def _split(self):
         self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
