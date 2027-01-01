@@ -219,11 +219,11 @@ fun GodNamesScreen(
                             // 3D-styled green Islamic octagram badge with "الله" in calligraphy
                             Surface(
                                 modifier = Modifier
-                                    .size(54.dp)
-                                    .shadow(6.dp, RoundedCornerShape(16.dp)),
-                                shape = RoundedCornerShape(16.dp),
+                                    .size(40.dp)
+                                    .shadow(3.dp, RoundedCornerShape(12.dp)),
+                                shape = RoundedCornerShape(12.dp),
                                 color = Color(0xFF689F38), // Soft green Islamic badge matching image 2
-                                border = BorderStroke(2.dp, Color(0xFFC5E1A5))
+                                border = BorderStroke(1.5.dp, Color(0xFFC5E1A5))
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -236,15 +236,15 @@ fun GodNamesScreen(
                                         )
                                 ) {
                                     Surface(
-                                        modifier = Modifier.size(38.dp),
-                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.size(28.dp),
+                                        shape = RoundedCornerShape(7.dp),
                                         color = Color(0xFFF9F7F2),
                                         border = BorderStroke(1.dp, Color(0xFFDCEDC8))
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Text(
                                                 text = "الله",
-                                                fontSize = 20.sp,
+                                                fontSize = 15.sp,
                                                 fontWeight = FontWeight.Black,
                                                 color = Color(0xFF33691E)
                                             )
@@ -253,7 +253,7 @@ fun GodNamesScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
 
                             Text(
                                 text = "أسماء الله الحسنى",

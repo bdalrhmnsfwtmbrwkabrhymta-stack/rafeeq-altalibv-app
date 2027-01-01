@@ -18,7 +18,6 @@ enum class AppFontChoice(
 ) {
     CAIRO("CAIRO", "القاهرة", "Cairo"),
     NASKH("NASKH", "نسخ", "Naskh"),
-    KUFI("KUFI", "كوفي", "Kufi"),
     DEVICE("DEVICE", "خط جهازك", "Device font"),
     // خط التطبيق الأصلي اللي المستخدم اختاره بنفسه — الاختيار الافتراضي.
     ALEXANDRIA("ALEXANDRIA", "الإسكندرية (خط التطبيق)", "Alexandria (app font)");
@@ -51,18 +50,10 @@ val NaskhRawFontFamily = FontFamily(
     Font(R.font.noto_naskh_bold, FontWeight.Bold)
 )
 
-val KufiRawFontFamily = FontFamily(
-    Font(R.font.reem_kufi_regular, FontWeight.Normal),
-    Font(R.font.reem_kufi_regular, FontWeight.Medium),
-    Font(R.font.reem_kufi_bold, FontWeight.SemiBold),
-    Font(R.font.reem_kufi_bold, FontWeight.Bold)
-)
-
 fun fontFamilyFor(choice: AppFontChoice): FontFamily = when (choice) {
     AppFontChoice.ALEXANDRIA -> AlexandriaRawFontFamily
     AppFontChoice.CAIRO -> CairoRawFontFamily
     AppFontChoice.NASKH -> NaskhRawFontFamily
-    AppFontChoice.KUFI -> KufiRawFontFamily
     // خط جهازك = خط النظام الحقيقي، مش خط مزروع في التطبيق.
     AppFontChoice.DEVICE -> FontFamily.Default
 }
