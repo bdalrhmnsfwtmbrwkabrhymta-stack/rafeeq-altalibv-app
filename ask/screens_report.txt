@@ -1,9 +1,9 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: Fri, Jan 1 / Phone / Messages |
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
 | fahim_ask | FAIL | فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطلب شرحه خطوة بخطوة على السبورة بالألوان لسه مفيش أسئلة — ابدأ أول سؤال اكتب سؤالك |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+| home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
 | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
 | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
@@ -11,11 +11,11 @@
 | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside | DUPLICATE | نسخة بايت ببايت من 09_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 09_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_hand | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside | DUPLICATE | نسخة بايت ببايت من 10_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside_chat.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 
-**صور سليمة على القرص (>٥ ك.ب): 10** · كل ملفات PNG: 10 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
+**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
 ### mResumedActivity في آخر الرن
 ```
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 06:43:14.549  1703  1703 I A       : Creating pss binder().
-01-01 06:43:14.550  1645  2118 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
-01-01 06:43:14.550  1645  2118 I NgaEntryPointEventSendr: onServiceConnected
-01-01 06:43:14.550  1703  1811 I A       : Calling beginBinderSession().
-01-01 06:43:14.550  1703  1811 I A       : beginBinderSession(): calling binder
-01-01 06:43:14.550  1645  2118 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+01-01 07:13:27.182  1692  2187 I NgaEntryPointEventSendr: onServiceConnected
+01-01 07:13:27.182  1733  3469 I A       : Calling beginBinderSession().
+01-01 07:13:27.183  1733  3469 I A       : beginBinderSession(): calling binder
+01-01 07:13:27.183  1692  2187 I NgaEntryPointEventSendr: State changed: Connecting => Ready
 --------- beginning of system
-01-01 06:43:14.552   521  1102 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-01-01 06:43:14.552  1645  2097 I A       : Successfully initialized all components
-01-01 06:43:14.557  1703  2556 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-01-01 06:43:14.558  1703  2556 W SearchServiceCore: Abort, client detached.
-01-01 06:43:14.559  1703  3277 I PBSessionCacheImpl: Deleted sessionId[7491671993677993] from persistence.
-01-01 06:43:14.561  1645  2097 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-01-01 06:43:15.381   334 10432 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 06:43:15.381   334 10434 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 06:43:15.381   334 10434 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7b350f828670
-01-01 06:43:15.381   334 10434 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 06:43:15.381   334 10433 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 06:43:15.381   334 10433 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7b350f828790
-01-01 06:43:15.381   334 10433 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 07:13:27.192   523   597 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-01 07:13:27.208  1692  2187 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-01 07:13:27.210  1733  2590 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-01 07:13:27.212  1733  2590 W SearchServiceCore: Abort, client detached.
+01-01 07:13:27.212  1733  3112 I PBSessionCacheImpl: Deleted sessionId[7623613390785956] from persistence.
+01-01 07:13:27.325  5196  5243 W TimedProcessReaper: Memory state is: 125
+--------- beginning of kernel
+01-01 07:13:28.426     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+01-01 07:13:28.748   338 11366 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 07:13:28.749   338 11368 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 07:13:28.749   338 11368 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e8fd9c39110
+01-01 07:13:28.749   338 11368 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 07:13:28.749   338 11367 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 07:13:28.749   338 11367 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7e8fd9c39590
+01-01 07:13:28.749   338 11367 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1012ms
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1019ms
 - أبطأ الشاشات: home 16ث
