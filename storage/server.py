@@ -6517,15 +6517,18 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(404, "not found")
             return
         absolute = os.path.join(APP_DIR, name)
-        if not os.path.isfile(absolute):
+        # symlink ممكن يشاور برّه المجلد — الحقيقي لازم يفضل جواه
+        root = os.path.realpath(APP_DIR)
+        real = os.path.realpath(absolute)
+        if not real.startswith(root + os.sep) or not os.path.isfile(real):
             self._reject(404, "not found")
             return
         if name.endswith(".json"):
-            self._send_app_json(absolute, head_only=head_only)
+            self._send_app_json(real, head_only=head_only)
             return
         kind = ("application/vnd.android.package-archive"
                 if name.endswith(".apk") else None)
-        self._media_send(absolute, head_only=head_only, content_type=kind)
+        self._media_send(real, head_only=head_only, content_type=kind)
 
     def _send_app_json(self, absolute, head_only=False):
         """الملف بيتقرا من القرص كل طلب — تعديله ما بيحتاجش restart."""
