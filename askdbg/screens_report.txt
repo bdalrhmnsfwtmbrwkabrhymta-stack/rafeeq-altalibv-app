@@ -13,9 +13,9 @@
 | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_hand | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 
-**صور سليمة على القرص (>٥ ك.ب): 12** · كل ملفات PNG: 12 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
 
 ### mResumedActivity في آخر الرن
 ```
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 10:42:17.417 10546 10564 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {3fc58f1} sending message to a Handler on a dead thread
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.post(Handler.java:435)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.HandlerExecutor.execute(HandlerExecutor.java:41)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.init(AccessibilityService.java:2886)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.accessibilityservice.IAccessibilityServiceClient$Stub.onTransact(IAccessibilityServiceClient.java:235)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
-01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Binder.execTransact(Binder.java:1275)
-01-01 10:42:17.417 10546 10564 W Binder  : Caught a RuntimeException from the binder stub implementation.
-01-01 10:42:17.417 10546 10564 W Binder  : java.util.concurrent.RejectedExecutionException: Handler (android.os.Handler) {3fc58f1} is shutting down
-01-01 10:42:17.417 10546 10564 W Binder  : 	at android.os.HandlerExecutor.execute(HandlerExecutor.java:42)
-01-01 10:42:17.417 10546 10564 W Binder  : 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.init(AccessibilityService.java:2886)
-01-01 10:42:17.417 10546 10564 W Binder  : 	at android.accessibilityservice.IAccessibilityServiceClient$Stub.onTransact(IAccessibilityServiceClient.java:235)
-01-01 10:42:17.417 10546 10564 W Binder  : 	at android.os.Binder.execTransactInternal(Binder.java:1344)
-01-01 10:42:17.417 10546 10564 W Binder  : 	at android.os.Binder.execTransact(Binder.java:1275)
-01-01 10:42:17.418 10546 10546 D AndroidRuntime: Shutting down VM
-01-01 10:42:18.370   518  2158 D OomAdjuster: Not killing cached processes
+01-01 11:19:51.400 10654 10654 W AccessibilityNodeInfoDumper: Fetch time: 18ms
+01-01 11:19:51.402   518  1696 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+01-01 11:19:51.402   518  1696 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+01-01 11:19:51.403  1627  3180 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+01-01 11:19:51.404 10654 10654 D AndroidRuntime: Shutting down VM
+01-01 11:19:51.406  1627  1749 I AiAiEcho: Predicting[0]: 
+01-01 11:19:51.406  1627  1749 I AiAiEcho: EchoTargets: 
+01-01 11:19:51.406  1627  1749 I AiAiEcho: Filtered by AiAi flag check: 
+01-01 11:19:51.406  1627  1749 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-01 11:19:51.406  1627  1749 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+01-01 11:19:51.407   518   518 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-01 11:19:51.409   831   831 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+01-01 11:19:51.730   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 11:19:51.931   335 10670 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 11:19:51.931   335 10672 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 11:19:51.931   335 10672 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x766698875150
+01-01 11:19:51.931   335 10672 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 11:19:51.932   335 10671 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 11:19:51.932   335 10671 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x766698873f50
+01-01 11:19:51.932   335 10671 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1027ms
-- أبطأ الشاشات: home 17ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
+- أبطأ الشاشات: home 18ث

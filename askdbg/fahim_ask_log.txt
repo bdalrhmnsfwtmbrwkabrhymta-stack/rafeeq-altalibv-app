@@ -1,25 +1,4 @@
-فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة ينشر طاقة حرارية للوسط المحيط وترتفع حرارته، بينما التفاعل الماص للحرارة يمتص طاقة حرارية من الوسط وتنخفض حرارته. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
+فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة يطلق طاقة للوسط المحيط وترتفع حرارته، بينما التفاعل الماص للحرارة يمتص طاقة من الوسط وتنخفض حرارته. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + مسح صورة مسألة اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
 
 === logcat ===
-568, SyncStart=286486424463, IssueDrawCommandsStart=286547681157, SwapBuffers=286558121575, FrameCompleted=286579038255, DequeueBufferDuration=5418, QueueBufferDuration=5487403, GpuCompleted=286578960689, SwapBuffersCompleted=286579038255, DisplayPresentTime=2444647470797038057, CommandSubmissionCompleted=286558121575, 
-W/FirebaseAiLogicClient( 8199): Primary model gemini-4-hydrogen timed out after 10000ms; switching to gemini-3.5-flash-lite
-W/FirebaseAiLogicClient( 8199): kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
-W/FirebaseAiLogicClient( 8199): 	at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
-W/GenerativeModel( 8199): Error obtaining AppCheck token
-W/GenerativeModel( 8199): com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8199): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck.lambda$getToken$1$com-google-firebase-appcheck-internal-DefaultFirebaseAppCheck(DefaultFirebaseAppCheck.java:217)
-W/GenerativeModel( 8199): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
-W/GenerativeModel( 8199): 	at com.google.android.gms.tasks.zze.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8199): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-W/GenerativeModel( 8199): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-W/GenerativeModel( 8199): 	at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
-W/GenerativeModel( 8199): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-W/GenerativeModel( 8199): 	at java.lang.Thread.run(Thread.java:1012)
-W/GenerativeModel( 8199): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8199): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
-W/GenerativeModel( 8199): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
-W/GenerativeModel( 8199): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
-W/GenerativeModel( 8199): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
-W/GenerativeModel( 8199): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8199): 	... 5 more
-W/CorpusConfigHelper( 1810): android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+W/WindowOnBackDispatcher( 1746): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@c854291
