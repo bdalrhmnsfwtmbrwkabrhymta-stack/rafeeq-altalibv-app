@@ -31,6 +31,7 @@ import com.example.data.quran.DownloadedSurahItem
 import com.example.data.quran.ImportedQuranAudio
 import com.example.data.quran.SurahDetail
 import com.example.ui.MainViewModel
+import com.example.data.prayer.arabicDigits
 
 @Composable
 fun AudioDownloadsManagerTab(
@@ -187,7 +188,7 @@ fun AudioDownloadsManagerTab(
                     FilterChip(
                         selected = sectionTab == "ALL",
                         onClick = { sectionTab = "ALL" },
-                        label = { Text("الكل (${downloadedSurahs.size + importedAudios.size})") },
+                        label = { Text(arabicDigits("الكل (${downloadedSurahs.size + importedAudios.size})")) },
                         shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
@@ -199,7 +200,7 @@ fun AudioDownloadsManagerTab(
                     FilterChip(
                         selected = sectionTab == "DOWNLOADED",
                         onClick = { sectionTab = "DOWNLOADED" },
-                        label = { Text("تنزيلات القراء (${downloadedSurahs.size}) 📥") },
+                        label = { Text(arabicDigits("تنزيلات القراء (${downloadedSurahs.size}) 📥")) },
                         shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
@@ -211,7 +212,7 @@ fun AudioDownloadsManagerTab(
                     FilterChip(
                         selected = sectionTab == "IMPORTED",
                         onClick = { sectionTab = "IMPORTED" },
-                        label = { Text("أصوات الهاتف (${importedAudios.size}) 📱") },
+                        label = { Text(arabicDigits("أصوات الهاتف (${importedAudios.size}) 📱")) },
                         shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,

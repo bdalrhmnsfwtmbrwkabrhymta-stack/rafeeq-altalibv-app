@@ -80,6 +80,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.roundToInt
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 /**
  * الواجهة الثالثة: شاشة الضغط الذكي وتنظيم الصفحات المطابقة للشكل (3).
@@ -121,7 +122,7 @@ fun PdfCompressionOrganizeScreen(
             originalBytes = copied.length()
             pageCount = count
             pageItems = (0 until count).map { idx ->
-                OrganizePageItem(UUID.randomUUID().toString(), idx, 0, "صفحة ${idx + 1}")
+                OrganizePageItem(UUID.randomUUID().toString(), idx, 0, arabicDigits("صفحة ${idx + 1}"))
             }
             result = null
         } else {
@@ -572,7 +573,7 @@ fun PdfCompressionOrganizeScreen(
                                 if (bmp != null && !bmp.isRecycled) {
                                     Image(
                                         bitmap = bmp.asImageBitmap(),
-                                        contentDescription = "صفحة ${idx + 1}",
+                                        contentDescription = arabicDigits("صفحة ${idx + 1}"),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -606,7 +607,7 @@ fun PdfCompressionOrganizeScreen(
                                     )
                                 }
                                 Text(
-                                    text = "صفحة ${idx + 1}",
+                                    text = arabicDigits("صفحة ${idx + 1}"),
                                     style = PdfTypography.uiLabel(12.sp, FontWeight.SemiBold),
                                     color = PdfStudioColors.titleText()
                                 )

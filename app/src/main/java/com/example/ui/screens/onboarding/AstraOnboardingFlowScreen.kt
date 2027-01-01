@@ -39,6 +39,7 @@ import com.example.data.preferences.UserSettings
 import com.example.ui.MainViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 private const val TOTAL_ASTRA_STEPS = 4
 
@@ -682,7 +683,7 @@ private fun StepStageGradeTrack(
         )
         Spacer(modifier = Modifier.height(14.dp))
 
-        Text("1. المرحلة التعليمية", color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(arabicDigits("1. المرحلة التعليمية"), color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AstraEducationStage.entries.forEach { stage ->
@@ -698,7 +699,7 @@ private fun StepStageGradeTrack(
         }
 
         Spacer(modifier = Modifier.height(18.dp))
-        Text("2. الصف الدراسي", color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(arabicDigits("2. الصف الدراسي"), color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             selectedStage.defaultGrades.forEach { grade ->
@@ -731,7 +732,7 @@ private fun StepStageGradeTrack(
 
         if (tracks.size > 1) {
             Spacer(modifier = Modifier.height(18.dp))
-            Text("3. الشعبة / المسار التخصصي (علمي علوم / علمي رياضة / أدبي)", color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(arabicDigits("3. الشعبة / المسار التخصصي (علمي علوم / علمي رياضة / أدبي)"), color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Spacer(modifier = Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 tracks.forEach { track ->
@@ -748,7 +749,7 @@ private fun StepStageGradeTrack(
         }
 
         Spacer(modifier = Modifier.height(18.dp))
-        Text("4. نطاق المنهج الدراسي والامتحانات والألعاب", color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(arabicDigits("4. نطاق المنهج الدراسي والامتحانات والألعاب"), color = OnboardingPrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
         Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),

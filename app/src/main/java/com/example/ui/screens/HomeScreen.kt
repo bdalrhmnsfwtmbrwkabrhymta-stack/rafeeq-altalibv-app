@@ -1685,7 +1685,7 @@ internal fun ExamCountdownManagerDialog(
 
                 if (exams.isNotEmpty()) {
                     HorizontalDivider()
-                    Text("الامتحانات المسجلة (${exams.size}):", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(arabicDigits("الامتحانات المسجلة (${exams.size}):"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     exams.take(3).forEach { exam ->
                         val daysLeft = max(0L, (exam.examTimestampMillis - System.currentTimeMillis()) / 86_400_000L)
                         Surface(

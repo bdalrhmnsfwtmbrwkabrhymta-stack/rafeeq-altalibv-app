@@ -106,6 +106,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.roundToInt
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 object PdfOrganizeMergeSplitEngine {
     suspend fun exportOrganizedPdf(
@@ -384,7 +385,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                         sourceFile = f
                         fileName = name
                         items = (0 until count).map { idx ->
-                            OrganizePageItem(UUID.randomUUID().toString(), idx, 0, "ص ${idx + 1}")
+                            OrganizePageItem(UUID.randomUUID().toString(), idx, 0, arabicDigits("ص ${idx + 1}"))
                         }
                         selectedUids = emptySet()
                         exportedFile = null
@@ -519,7 +520,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Text("قص الهوامش: ${(cropFraction * 100).roundToInt()}%", style = PdfTypography.uiLabel(11.sp))
+                    Text(arabicDigits("قص الهوامش: ${(cropFraction * 100).roundToInt()}%"), style = PdfTypography.uiLabel(11.sp))
                     Slider(
                         value = cropFraction,
                         onValueChange = { cropFraction = it },
@@ -666,7 +667,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "تقديم", modifier = Modifier.size(16.dp))
                                 }
-                                Text("صفحة ${idx + 1}", style = PdfTypography.uiLabel(10.sp))
+                                Text(arabicDigits("صفحة ${idx + 1}"), style = PdfTypography.uiLabel(10.sp))
                                 IconButton(
                                     onClick = {
                                         if (idx < items.lastIndex) {
@@ -712,7 +713,7 @@ private fun OrganizePagesPanel(onOpenInReader: (String, String) -> Unit) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                Text("حفظ وبناء الملف النهائي (${items.size} صفحة)", style = PdfTypography.uiTitle(14.sp))
+                Text(arabicDigits("حفظ وبناء الملف النهائي (${items.size} صفحة)"), style = PdfTypography.uiTitle(14.sp))
             }
 
             exportedFile?.let { out ->
@@ -855,7 +856,7 @@ private fun MergePdfsPanel(onOpenInReader: (String, String) -> Unit) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(doc.title, style = PdfTypography.uiTitle(13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    "${doc.pageCount} صفحة • ${PdfEngineHelper.formatFileSize(doc.sizeBytes)}",
+                                    arabicDigits("${doc.pageCount} صفحة • ${PdfEngineHelper.formatFileSize(doc.sizeBytes)}"),
                                     style = PdfTypography.uiLabel(11.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -899,7 +900,7 @@ private fun MergePdfsPanel(onOpenInReader: (String, String) -> Unit) {
                     isMerging = false
                     if (res.isSuccess) {
                         mergedFile = res.getOrThrow()
-                        Toast.makeText(context, "تم دمج ${mergeList.size} ملفات بنجاح ✅", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, arabicDigits("تم دمج ${mergeList.size} ملفات بنجاح ✅"), Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "فشل الدمج. اتأكد إن الملفات مش محمية بكلمة سر."), Toast.LENGTH_LONG).show()
                     }
@@ -912,7 +913,7 @@ private fun MergePdfsPanel(onOpenInReader: (String, String) -> Unit) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Text("دمج ${mergeList.size} ملفات الآن", style = PdfTypography.uiTitle(14.sp))
+            Text(arabicDigits("دمج ${mergeList.size} ملفات الآن"), style = PdfTypography.uiTitle(14.sp))
         }
 
         mergedFile?.let { out ->
@@ -1059,7 +1060,7 @@ private fun SplitPdfPanel(onOpenInReader: (String, String) -> Unit) {
                         OutlinedTextField(
                             value = customRangeText,
                             onValueChange = { customRangeText = it },
-                            label = { Text("النطاقات (1 إلى $totalPages)", style = PdfTypography.uiLabel()) },
+                            label = { Text(arabicDigits("النطاقات (1 إلى $totalPages)"), style = PdfTypography.uiLabel()) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("split_custom_range_input")
                         )
@@ -1110,7 +1111,7 @@ private fun SplitPdfPanel(onOpenInReader: (String, String) -> Unit) {
             }
 
             if (splitParts.isNotEmpty()) {
-                Text("الملفات الناتجة (${splitParts.size})", style = PdfTypography.uiTitle(15.sp))
+                Text(arabicDigits("الملفات الناتجة (${splitParts.size})"), style = PdfTypography.uiTitle(15.sp))
                 splitParts.forEachIndexed { idx, (file, pages) ->
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -1123,8 +1124,8 @@ private fun SplitPdfPanel(onOpenInReader: (String, String) -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("الجزء ${idx + 1}: ${file.name}", style = PdfTypography.uiTitle(13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("$pages صفحة • ${PdfEngineHelper.formatFileSize(file.length())}", style = PdfTypography.uiLabel(11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(arabicDigits("الجزء ${idx + 1}: ${file.name}"), style = PdfTypography.uiTitle(13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(arabicDigits("$pages صفحة • ${PdfEngineHelper.formatFileSize(file.length())}"), style = PdfTypography.uiLabel(11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row {
                                 IconButton(onClick = { onOpenInReader(Uri.fromFile(file).toString(), file.name) }) {

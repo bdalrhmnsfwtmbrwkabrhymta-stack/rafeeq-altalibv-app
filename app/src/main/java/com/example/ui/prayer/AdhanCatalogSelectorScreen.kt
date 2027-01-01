@@ -57,6 +57,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.outlined.Info
+import com.example.data.prayer.arabicDigits
 
 /**
  * شاشة اختيار صوت الأذان — بتقرا الكتالوج المرخّص من الشبكة.
@@ -168,7 +169,7 @@ fun AdhanCatalogSelectorScreen(
                     )
                 }
                 if (items.isNotEmpty()) {
-                    Text("${items.size} صوت", fontSize = 12.sp, color = Color(0xFF64748B))
+                    Text(arabicDigits("${items.size} صوت"), fontSize = 12.sp, color = Color(0xFF64748B))
                 }
                 // مؤشر صغير وقت تحديث الشبكة — الشاشة بتفضل معروضة، مفيش سبينر بيغطيها.
                 if (loading && items.isNotEmpty()) {

@@ -691,7 +691,7 @@ fun DashboardContent(
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF1E1B4B)
                             )
-                            Text("${lesson.minutes} دقايق • ${lesson.slides.size} خطوات", fontSize = 11.5.sp, color = Color(0xFF64748B))
+                            Text(arabicDigits("${lesson.minutes} دقايق • ${lesson.slides.size} خطوات"), fontSize = 11.5.sp, color = Color(0xFF64748B))
                         }
                     }
                     

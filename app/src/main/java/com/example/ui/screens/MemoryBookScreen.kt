@@ -1339,7 +1339,7 @@ fun PdfPageByPageReaderSection(
                 if (searchMatches.isEmpty()) {
                     Text("لم يتم العثور على نتائج لـ \"$pageSearchQuery\"", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                 } else {
-                    Text("تم العثور على ${searchMatches.size} صفحة تحتوي على الكلمة:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(arabicDigits("تم العثور على ${searchMatches.size} صفحة تحتوي على الكلمة:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(4.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(searchMatches) { matchPage ->
@@ -1347,7 +1347,7 @@ fun PdfPageByPageReaderSection(
                                 onClick = {
                                     currentPageIndex = matchPage.pageNumber - 1
                                 },
-                                label = { Text("صفحة ${matchPage.pageNumber}: ${matchPage.title.take(15)}", fontSize = 10.sp) }
+                                label = { Text(arabicDigits("صفحة ${matchPage.pageNumber}: ${matchPage.title.take(15)}"), fontSize = 10.sp) }
                             )
                         }
                     }

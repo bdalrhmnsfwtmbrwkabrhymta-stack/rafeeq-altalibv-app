@@ -584,7 +584,7 @@ fun QuickReviewFlashcardsScreen(
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(doc.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                                Text("مستند دراسي • ${doc.extractedText.length} حرف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(arabicDigits("مستند دراسي • ${doc.extractedText.length} حرف"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
                                     }
@@ -611,7 +611,7 @@ fun QuickReviewFlashcardsScreen(
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(note.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                                Text("ملاحظة ملخصة • ${note.content.length} حرف", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(arabicDigits("ملاحظة ملخصة • ${note.content.length} حرف"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
                                     }

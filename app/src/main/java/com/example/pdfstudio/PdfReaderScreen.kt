@@ -126,6 +126,7 @@ import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.max
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -559,7 +560,7 @@ fun PdfReaderScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "نتيجة ${currentSearchIndex + 1} من ${searchMatches.size} (ص ${match.pageIndex + 1}): ${match.snippet}",
+                                            text = arabicDigits("نتيجة ${currentSearchIndex + 1} من ${searchMatches.size} (ص ${match.pageIndex + 1}): ${match.snippet}"),
                                             style = PdfTypography.uiLabel(11.sp),
                                             color = PdfStudioColors.RoyalBlue,
                                             maxLines = 1,
@@ -911,7 +912,7 @@ fun PdfReaderScreen(
 
                     // أسفل الشاشة: نص "صفحة X من Y" وتحته شريط مصغرات الصفحات الأفقي
                     Text(
-                        text = "صفحة ${currentPage + 1} من $pageCount",
+                        text = arabicDigits("صفحة ${currentPage + 1} من $pageCount"),
                         style = PdfTypography.uiLabel(13.sp, FontWeight.Medium),
                         color = floatingMutedColor,
                         textAlign = TextAlign.Center
@@ -956,7 +957,7 @@ fun PdfReaderScreen(
                                     if (bmp != null && !bmp.isRecycled) {
                                         Image(
                                             bitmap = bmp.asImageBitmap(),
-                                            contentDescription = "صفحة ${pIndex + 1}",
+                                            contentDescription = arabicDigits("صفحة ${pIndex + 1}"),
                                             contentScale = ContentScale.Crop,
                                             colorFilter = pageColorFilter,
                                             modifier = Modifier.fillMaxSize()
@@ -1177,7 +1178,7 @@ fun PdfReaderScreen(
                     ) {
                         Icon(Icons.Default.FullscreenExit, contentDescription = "إظهار الأدوات", tint = floatingTitleColor, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("إظهار الأدوات (ص ${currentPage + 1}/$pageCount)", style = PdfTypography.uiLabel(12.sp), color = floatingTitleColor)
+                        Text(arabicDigits("إظهار الأدوات (ص ${currentPage + 1}/$pageCount)"), style = PdfTypography.uiLabel(12.sp), color = floatingTitleColor)
                     }
                 }
             }
@@ -1360,12 +1361,12 @@ fun PdfReaderScreen(
                     Tab(
                         selected = sheetTab == 0,
                         onClick = { sheetTab = 0 },
-                        text = { Text("العلامات (${bookmarks.size})", style = PdfTypography.uiLabel(12.sp)) }
+                        text = { Text(arabicDigits("العلامات (${bookmarks.size})"), style = PdfTypography.uiLabel(12.sp)) }
                     )
                     Tab(
                         selected = sheetTab == 1,
                         onClick = { sheetTab = 1 },
-                        text = { Text("الفهرس (${outlineNodes.size})", style = PdfTypography.uiLabel(12.sp)) }
+                        text = { Text(arabicDigits("الفهرس (${outlineNodes.size})"), style = PdfTypography.uiLabel(12.sp)) }
                     )
                     Tab(
                         selected = sheetTab == 2,
@@ -1385,7 +1386,7 @@ fun PdfReaderScreen(
                             OutlinedTextField(
                                 value = bookmarkLabelInput,
                                 onValueChange = { bookmarkLabelInput = it },
-                                placeholder = { Text("عنوان للعلامة (ص ${currentPage + 1})", style = PdfTypography.uiBody(13.sp)) },
+                                placeholder = { Text(arabicDigits("عنوان للعلامة (ص ${currentPage + 1})"), style = PdfTypography.uiBody(13.sp)) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -1394,7 +1395,7 @@ fun PdfReaderScreen(
                                     bookmarks = storage.toggleBookmark(
                                         uriString,
                                         currentPage,
-                                        bookmarkLabelInput.ifBlank { "مراجعة صفحة ${currentPage + 1}" }
+                                        bookmarkLabelInput.ifBlank { arabicDigits("مراجعة صفحة ${currentPage + 1}") }
                                     )
                                     bookmarkLabelInput = ""
                                 }
@@ -1437,7 +1438,7 @@ fun PdfReaderScreen(
                                                 Spacer(modifier = Modifier.width(10.dp))
                                                 Text(bm.label, style = PdfTypography.uiBody())
                                             }
-                                            Text("ص ${bm.pageIndex + 1}", style = PdfTypography.uiLabel(), color = PdfStudioColors.RoyalBlue)
+                                            Text(arabicDigits("ص ${bm.pageIndex + 1}"), style = PdfTypography.uiLabel(), color = PdfStudioColors.RoyalBlue)
                                         }
                                     }
                                 }
@@ -1480,7 +1481,7 @@ fun PdfReaderScreen(
                                             )
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text(
-                                                text = "ص ${node.pageIndex + 1}",
+                                                text = arabicDigits("ص ${node.pageIndex + 1}"),
                                                 style = PdfTypography.uiLabel(12.sp),
                                                 color = PdfStudioColors.RoyalBlue
                                             )
@@ -1688,7 +1689,7 @@ private fun PdfRenderedPageCard(
             if (bmp != null && !bmp.isRecycled) {
                 Image(
                     bitmap = bmp.asImageBitmap(),
-                    contentDescription = "صفحة PDF رقم ${pageIndex + 1}",
+                    contentDescription = arabicDigits("صفحة PDF رقم ${pageIndex + 1}"),
                     contentScale = ContentScale.FillBounds,
                     colorFilter = colorFilter,
                     modifier = Modifier.fillMaxSize()

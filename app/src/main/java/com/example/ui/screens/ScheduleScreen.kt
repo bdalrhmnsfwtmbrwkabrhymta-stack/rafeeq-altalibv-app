@@ -1354,7 +1354,7 @@ fun ScheduleScreen(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { newSubjectWeeklyHours = hours },
-                                label = { Text("${hours}س", fontSize = 11.sp) },
+                                label = { Text(arabicDigits("${hours}س"), fontSize = 11.sp) },
                                 modifier = Modifier.weight(1f)
                             )
                         }

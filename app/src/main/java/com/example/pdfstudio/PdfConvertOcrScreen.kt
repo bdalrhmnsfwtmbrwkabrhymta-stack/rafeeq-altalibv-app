@@ -111,6 +111,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.roundToInt
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 /**
  * مدير حزم اللغات لـ Tesseract4Android:
@@ -577,7 +578,7 @@ private fun ImagesToPdfPanel(onOpenInReader: (String, String) -> Unit) {
         )
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("جودة الصور: ${(quality * 100).roundToInt()}%", style = PdfTypography.uiLabel(12.sp))
+            Text(arabicDigits("جودة الصور: ${(quality * 100).roundToInt()}%"), style = PdfTypography.uiLabel(12.sp))
             Slider(
                 value = quality,
                 onValueChange = { quality = it },
@@ -587,7 +588,7 @@ private fun ImagesToPdfPanel(onOpenInReader: (String, String) -> Unit) {
         }
 
         if (selectedUris.isNotEmpty()) {
-            Text("الصور المختارة (${selectedUris.size}) — رتبها قبل الإنشاء:", style = PdfTypography.uiTitle(14.sp))
+            Text(arabicDigits("الصور المختارة (${selectedUris.size}) — رتبها قبل الإنشاء:"), style = PdfTypography.uiTitle(14.sp))
             selectedUris.forEachIndexed { idx, uri ->
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -800,7 +801,7 @@ private fun PdfToImagesPanel() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("الصور الناتجة (${exportedImages.size})", style = PdfTypography.uiTitle(14.sp))
+                    Text(arabicDigits("الصور الناتجة (${exportedImages.size})"), style = PdfTypography.uiTitle(14.sp))
                     OutlinedButton(
                         onClick = {
                             val mime = if (exportFormat == PdfExportFormat.PNG) "image/png" else "image/jpeg"
@@ -997,7 +998,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                     }
                     if (downloadingLang != null) {
                         LinearProgressIndicator(progress = { downloadProgress }, modifier = Modifier.fillMaxWidth())
-                        Text("جارٍ التحميل: ${(downloadProgress * 100).roundToInt()}%", style = PdfTypography.uiLabel(11.sp))
+                        Text(arabicDigits("جارٍ التحميل: ${(downloadProgress * 100).roundToInt()}%"), style = PdfTypography.uiLabel(11.sp))
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1373,7 +1374,7 @@ private fun SecurityWatermarkMetadataPanel(onOpenInReader: (String, String) -> U
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("الشفافية: ${(watermarkOpacity * 100).roundToInt()}%", style = PdfTypography.uiLabel(12.sp))
+                        Text(arabicDigits("الشفافية: ${(watermarkOpacity * 100).roundToInt()}%"), style = PdfTypography.uiLabel(12.sp))
                         Slider(
                             value = watermarkOpacity,
                             onValueChange = { watermarkOpacity = it },

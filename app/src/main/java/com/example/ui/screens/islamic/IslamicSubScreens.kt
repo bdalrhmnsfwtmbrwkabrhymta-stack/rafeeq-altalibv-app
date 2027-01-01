@@ -733,7 +733,7 @@ fun QuranHifzSubScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("${info.number}. سورة ${info.nameAr}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text(arabicDigits("${info.number}. سورة ${info.nameAr}"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                     Text("${formatArabicDigits(info.numberOfAyahs)} ${ayahCountLabel(info.numberOfAyahs)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }

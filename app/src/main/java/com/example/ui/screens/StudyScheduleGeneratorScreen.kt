@@ -1182,7 +1182,7 @@ fun GeneratedPlanTab(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(if (isEnglish) "Subjects" else "عدد المواد", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("${plan.subjectAllocations.size} مواد", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(arabicDigits("${plan.subjectAllocations.size} مواد"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
 

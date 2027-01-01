@@ -30,6 +30,7 @@ import com.example.domain.english.EnglishCurriculumRepository
 import com.example.domain.english.EnglishProgressRepository
 import com.example.domain.english.EnglishReviewDueData
 import kotlinx.coroutines.launch
+import com.example.data.prayer.arabicDigits
 
 private val Purple = Color(0xFF7C5CFC)
 private val DeepInk = Color(0xFF1E1B4B)
@@ -944,7 +945,7 @@ fun EnglishReviewHubScreen(speak: (String) -> Unit, onExit: () -> Unit) {
             Spacer(modifier = Modifier.height(12.dp))
             Text("خلصت مراجعة النهارده", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DeepInk)
             Spacer(modifier = Modifier.height(6.dp))
-            Text("$correctCount صح من ${items.size}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (correctCount * 2 >= items.size) GreenOk else RedNo)
+            Text(arabicDigits("$correctCount صح من ${items.size}"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (correctCount * 2 >= items.size) GreenOk else RedNo)
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onExit, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                 Text("رجوع")
@@ -964,7 +965,7 @@ fun EnglishReviewHubScreen(speak: (String) -> Unit, onExit: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text("${index + 1} من ${items.size}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SoftGrey)
+        Text(arabicDigits("${index + 1} من ${items.size}"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SoftGrey)
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { (index + 1) / items.size.toFloat() },

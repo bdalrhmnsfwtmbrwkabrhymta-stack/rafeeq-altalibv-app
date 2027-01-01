@@ -69,6 +69,7 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.coroutines.resume
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 private enum class ScanFilterMode(val labelAr: String) {
     ORIGINAL("الأصلي"),
@@ -376,7 +377,7 @@ fun StudyScannerToolScreen(
                                 Box(contentAlignment = Alignment.BottomEnd) {
                                     Image(
                                         bitmap = page.originalBitmap.asImageBitmap(),
-                                        contentDescription = "صفحة ${index + 1}",
+                                        contentDescription = arabicDigits("صفحة ${index + 1}"),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
                                     )
@@ -450,7 +451,7 @@ fun StudyScannerToolScreen(
                                         leadingIcon = {
                                             Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null)
                                         },
-                                        label = { Text("تدوير 90°") }
+                                        label = { Text(arabicDigits("تدوير 90°")) }
                                     )
                                     AssistChip(
                                         onClick = {

@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -639,7 +640,7 @@ fun UserProfileTabSection(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text("جولة التعريف ومميزات التطبيق 🚀", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
-                            Text("استعراض شرائح الترحيب الـ 4 المنظمة", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(arabicDigits("استعراض شرائح الترحيب الـ 4 المنظمة"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -1090,7 +1091,7 @@ fun NotificationProtectionTabSection(
                 ) {
                     Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("فتح فحص وضبط الأذونات الـ 5 ⚡", fontWeight = FontWeight.Bold)
+                    Text(arabicDigits("فتح فحص وضبط الأذونات الـ 5 ⚡"), fontWeight = FontWeight.Bold)
                 }
 
                 Row(
