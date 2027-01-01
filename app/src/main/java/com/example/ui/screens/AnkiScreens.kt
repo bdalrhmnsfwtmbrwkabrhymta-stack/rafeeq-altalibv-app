@@ -983,7 +983,7 @@ fun ScannerWorkflowScreen(
         coroutineScope.launch {
             val finalDeckId = if (isCreatingNewDeck || selectedDeckId == 0L) {
                 val title = if (newDeckTitle.isNotBlank()) newDeckTitle.trim() else if (isEnglish) "AI Smart Deck ✨" else "حزمة ذكية ✨"
-                viewModel.createFlashcardDeck(title, if (isEnglish) "Created with Gemini AI" else "تم إنشاؤها بواسطة فهيم")
+                viewModel.createFlashcardDeck(title, if (isEnglish) "Created with Fahim" else "تم إنشاؤها بواسطة فهيم")
                 // Fetch newly created deck
                 viewModel.flashcardDecks.value.firstOrNull { it.title == title }?.id ?: 1L
             } else {
@@ -1301,7 +1301,7 @@ fun ScannerWorkflowScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
-                            text = if (isEnglish) "Gemini AI is crafting your flashcards..." else "الذكاء الاصطناعي بيحلل ويصمم البطاقات...",
+                            text = if (isEnglish) "فهيم بيجهّز البطاقات..." else "فهيم بيحلل وبيصمم البطاقات...",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )

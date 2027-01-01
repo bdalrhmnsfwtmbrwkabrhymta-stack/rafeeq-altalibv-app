@@ -3479,7 +3479,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val timestamp = System.currentTimeMillis()
             firebaseLastUpdateTime.value = timestamp
             prefsRepo.updateFirebaseLastSync(timestamp)
-            onComplete("تم التحقق من جاهزية محرك الذكاء الاصطناعي والمزامنة السحابية بنجاح ✅")
+            onComplete("تم التحقق من جاهزية الصوت والمزامنة السحابية بنجاح ✅")
         }
     }
 

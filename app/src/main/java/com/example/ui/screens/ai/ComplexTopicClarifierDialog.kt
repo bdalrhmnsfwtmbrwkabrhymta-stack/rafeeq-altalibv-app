@@ -63,7 +63,7 @@ fun ComplexTopicClarifierDialog(
                     text = if (isEnglish)
                         "Enter any difficult academic concept or rule. Gemini will break it down using analogies and clear examples:"
                     else
-                        "اكتب أي مصطلح أو قاعدة أو مسألة صعبة الفهم، وسيقوم الذكاء الاصطناعي بشرحها بطريقة مبسطة وتشبيهات واقعية:",
+                        "اكتب أي مصطلح أو قاعدة أو مسألة صعبة الفهم، وفهيم هيشرحها بطريقة مبسطة وتشبيهات واقعية:",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

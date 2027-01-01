@@ -570,7 +570,7 @@ fun InteractiveAnnouncementsCard(
                                 color = Color.White
                             )
                             Text(
-                                text = "احصل على جميع ميزات الذكاء الاصطناعي والمزامنة السحابية مجانًا!",
+                                text = "احصل على كل ميزات فهيم والمزامنة السحابية مجانًا!",
                                 fontSize = 11.sp,
                                 color = Color.White.copy(alpha = 0.85f)
                             )

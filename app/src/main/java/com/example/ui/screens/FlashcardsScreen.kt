@@ -542,9 +542,9 @@ fun FlashcardsScreen(
                                                 icon = Icons.Default.Layers,
                                                 title = if (isEnglish) "No Flashcard Decks Yet" else "لا توجد حزم بطاقات بعد",
                                                 message = if (isEnglish) {
-                                                    "Create your first deck, or scan a book page and let the AI build one for you."
+                                                    "Create your first deck, or scan a book page and it will build one for you."
                                                 } else {
-                                                    "أنشئ أول حزمة، أو صوّر صفحة من الكتاب وخلي الذكاء الاصطناعي يبنيها لك."
+                                                    "أنشئ أول حزمة، أو صوّر صفحة من الكتاب وهو يبنيها لك."
                                                 },
                                                 actionLabel = if (isEnglish) "Create a deck" else "أنشئ حزمة جديدة",
                                                 onAction = { showAddDeckDialog = true },

@@ -662,7 +662,7 @@ fun AiChemistryExplainerView(viewModel: MainViewModel, isEnglish: Boolean) {
                         if (isLoading) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                         } else {
-                            Text(if (isEnglish) "Explain with Gemini AI" else "شرح بالتفصيل 🧠")
+                            Text(if (isEnglish) "Explain in detail 🧠" else "شرح بالتفصيل 🧠")
                         }
                     }
                 }

@@ -2162,7 +2162,7 @@ fun QuickStatsHistoryDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("100%", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text("دقة الذكاء الاصطناعي", fontSize = 10.sp)
+                            Text("دقة التوليد", fontSize = 10.sp)
                         }
                     }
 

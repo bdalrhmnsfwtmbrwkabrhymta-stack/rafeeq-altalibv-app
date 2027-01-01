@@ -879,7 +879,7 @@ fun VoiceLanguageSettingsCard(
                 )
                 Column {
                     Text(
-                        text = "لغة الصوت (محرك الذكاء الاصطناعي)",
+                        text = "لغة الصوت",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface

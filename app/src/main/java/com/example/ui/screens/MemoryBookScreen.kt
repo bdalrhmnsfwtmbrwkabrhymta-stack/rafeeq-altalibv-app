@@ -76,7 +76,7 @@ fun MemoryBookScreen(
                 introBody = "هذا المستند لم يُعالج بالكامل بعد. اضغط زر المعالجة بالأسفل.",
                 chapters = emptyList(),
                 conclusionTitle = "الخاتمة",
-                conclusionBody = "يرجى معالجة الكتاب عبر الذكاء الاصطناعي لبناء الفصول والبطاقات."
+                conclusionBody = "يرجى معالجة الكتاب أولًا لبناء الفصول والبطاقات."
             )
         }
     }

@@ -91,9 +91,9 @@ fun AiScheduleSuggestionDialog(
                 ) {
                     Text(
                         text = if (isEnglish)
-                            "Enter your target exam or study goals to get an optimized daily schedule from Gemini:"
+                            "Enter your target exam or study goals to get an optimized daily schedule:"
                         else
-                            "أدخل أهدافك الدراسية أو مواد الاختبارات ليقوم الذكاء الاصطناعي بتنظيم وتوزيع جلسات المذاكرة والراحة:",
+                            "أدخل أهدافك الدراسية أو مواد الاختبارات ليقوم فهيم بتنظيم وتوزيع جلسات المذاكرة والراحة:",
                         fontFamily = AlexandriaFontFamily,
                         fontSize = 13.sp,
                         lineHeight = 20.sp,

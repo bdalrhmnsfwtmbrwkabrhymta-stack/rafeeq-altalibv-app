@@ -113,7 +113,7 @@ fun StudyScheduleGeneratorScreen(
                             onClick = {
                                 val plan = generatedPlan ?: return@IconButton
                                 val msg = StringBuilder().apply {
-                                    append("📅 *خطة المذاكرة الذكية المقترحة بواسطة الذكاء الاصطناعي* 🎓\n")
+                                    append("📅 *خطة المذاكرة الذكية المقترحة* 🎓\n")
                                     val name = if (userSettings.userName.isNotBlank()) userSettings.userName else "طالب العلم"
                                     append("👤 *الطالب:* $name\n")
                                     append("━━━━━━━━━━━━━━━━━━━━━━━━\n\n")
