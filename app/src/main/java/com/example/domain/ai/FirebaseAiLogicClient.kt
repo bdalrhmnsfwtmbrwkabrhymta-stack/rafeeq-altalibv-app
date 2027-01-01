@@ -97,9 +97,10 @@ object FirebaseAiLogicClient {
         temperature: Float,
         responseMimeType: String?,
         responseSchema: Schema?,
-        maxOutputTokens: Int
+        maxOutputTokens: Int,
+        thinkingLevelOverride: ThinkingLevel? = null
     ): GenerativeModel {
-        val level = resolveThinkingLevel(modelName)
+        val level = thinkingLevelOverride ?: resolveThinkingLevel(modelName)
         val config = generationConfig {
             this.temperature = temperature
             this.maxOutputTokens = maxOutputTokens
@@ -148,7 +149,9 @@ object FirebaseAiLogicClient {
         responseMimeType: String? = null,
         responseSchema: Schema? = null,
         maxOutputTokens: Int = 4096,
-        modelName: String = PRIMARY_MODEL
+        modelName: String = PRIMARY_MODEL,
+        // مستوى التفكير بيحدد زمن أول توكن: MINIMAL أسرع بكتير من LOW.
+        thinkingLevel: ThinkingLevel? = null
     ): Result<FirebaseAiTextOutput> = withContext(Dispatchers.IO) {
         if (!isAvailable()) {
             _connectionStatus.value = AiConnectionStatus.ERROR
@@ -176,7 +179,8 @@ object FirebaseAiLogicClient {
                 temperature = temperature,
                 responseMimeType = responseMimeType,
                 responseSchema = responseSchema,
-                maxOutputTokens = maxOutputTokens
+                maxOutputTokens = maxOutputTokens,
+                thinkingLevelOverride = thinkingLevel
             )
             return withTimeout(timeoutMs) {
                 val accumulated = StringBuilder()
