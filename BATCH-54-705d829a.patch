@@ -1,0 +1,59 @@
+From a3f814dd0ee1d148773bcf8a0895d2af979546cf Mon Sep 17 00:00:00 2001
+From: audit <audit@local>
+Date: Fri, 1 Jan 2027 19:04:18 +0200
+Subject: [PATCH] =?UTF-8?q?fix(afkar):=20=D8=B2=D8=B1=D8=A7=D8=B1=20=C2=AB?=
+ =?UTF-8?q?=D8=AC=D8=B1=D9=91=D8=A8=20=D8=AA=D8=A7=D9=86=D9=8A=C2=BB=20?=
+ =?UTF-8?q?=D9=81=D9=8A=20=D8=B4=D8=B1=D9=8A=D8=B7=20=D8=A7=D9=84=D8=AE?=
+ =?UTF-8?q?=D8=B7=D8=A3=20=D8=A8=D8=AF=D9=84=20=D8=B1=D8=B3=D8=A7=D9=84?=
+ =?UTF-8?q?=D8=A9=20=D9=85=D9=86=20=D8=BA=D9=8A=D8=B1=20=D9=85=D8=AE=D8=B1?=
+ =?UTF-8?q?=D8=AC?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../screens/publicchat/AfkarMutallimScreen.kt | 28 ++++++++++++++-----
+ 1 file changed, 21 insertions(+), 7 deletions(-)
+
+diff --git a/app/src/main/java/com/example/ui/screens/publicchat/AfkarMutallimScreen.kt b/app/src/main/java/com/example/ui/screens/publicchat/AfkarMutallimScreen.kt
+index 1b358b83..077edaa9 100644
+--- a/app/src/main/java/com/example/ui/screens/publicchat/AfkarMutallimScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/publicchat/AfkarMutallimScreen.kt
+@@ -280,13 +280,27 @@ fun AfkarMutallimScreen(
+ 
+         error?.let { message ->
+             Surface(color = Color(0xFFFFEBEE), modifier = Modifier.fillMaxWidth()) {
+-                Text(
+-                    text = message,
+-                    fontFamily = ReadexProFontFamily,
+-                    fontSize = 13.sp,
+-                    color = Color(0xFFB71C1C),
+-                    modifier = Modifier.padding(12.dp)
+-                )
++                Row(
++                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
++                    verticalAlignment = Alignment.CenterVertically
++                ) {
++                    Text(
++                        text = message,
++                        fontFamily = ReadexProFontFamily,
++                        fontSize = 13.sp,
++                        color = Color(0xFFB71C1C),
++                        modifier = Modifier.weight(1f)
++                    )
++                    TextButton(onClick = { reload() }) {
++                        Text(
++                            text = "جرّب تاني",
++                            fontFamily = ReadexProFontFamily,
++                            fontSize = 13.sp,
++                            fontWeight = FontWeight.Bold,
++                            color = Color(0xFFB71C1C)
++                        )
++                    }
++                }
+             }
+         }
+ 
+-- 
+2.34.1
+
