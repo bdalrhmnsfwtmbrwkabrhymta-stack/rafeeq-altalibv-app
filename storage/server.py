@@ -1474,6 +1474,20 @@ def auto_update_app_sync(manifest):
             "downloaded": downloaded, "latest": wanted}
 
 
+def auto_update_version_key(text):
+    """مفتاح مقارنة لنسخة زي 2027-01-01.2 — بيرجّع tuple أرقام أو None."""
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    pieces = raw.replace("_", ".").replace("-", ".").split(".")
+    numbers = []
+    for piece in pieces:
+        if not piece.isdigit():
+            return None
+        numbers.append(int(piece))
+    return tuple(numbers) if len(numbers) >= 3 else None
+
+
 def auto_update_check(force=False, target_path=None):
     """دورة واحدة. force بيتخطى شرط السكون (مش شرط الأمان)."""
     if not _AUTO_UPDATE_LOCK.acquire(blocking=False):
@@ -1501,6 +1515,20 @@ def auto_update_check(force=False, target_path=None):
                 elif not app_result.get("ok"):
                     LOG.warning("auto-update: مزامنة التطبيق فشلت — %s", app_result.get("error"))
         manifest_sha = str(result.get("manifest_sha") or "")
+        # ممنوع ننزل نسخة أقدم من الشغالة: راو جيت هاب بيخزّن ٥ دقايق، فممكن
+        # يبان manifest قديم بعد دفعة — من غير الحاجز ده السيرفر يرجع نفسه لورا.
+        running_key = auto_update_version_key(BUILD_TAG)
+        target_key = auto_update_version_key(result.get("version"))
+        if running_key and target_key and target_key < running_key:
+            _AUTO_UPDATE["last_result"] = "downgrade_refused"
+            auto_update_state_write(last_result="downgrade_refused",
+                                    manifest_sha=manifest_sha,
+                                    version=result.get("version", ""),
+                                    last_check=_auto_update_stamp())
+            LOG.warning("auto-update: مرفوض — الـmanifest بيشاور على نسخة أقدم (%s < %s)",
+                        result.get("version"), BUILD_TAG)
+            return {"ok": False, "stage": "downgrade_refused",
+                    "manifest_sha": manifest_sha, "app": app_result}
         if manifest_sha and state.get("failed_sha") == manifest_sha:
             fails = int(state.get("fails") or 0)
             if fails >= AUTO_UPDATE_MAX_FAILS and result.get("action") == "update":
@@ -3935,7 +3963,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2027-01-01.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2027-01-01.3"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 _BUILD_FP_CACHE = {}
