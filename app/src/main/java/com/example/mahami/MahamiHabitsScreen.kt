@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -398,6 +400,7 @@ private fun HabitPresetCard(preset: HabitPreset, modifier: Modifier = Modifier, 
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun MahamiHabitSheet(
     preset: HabitPreset,
     onDismiss: () -> Unit,
@@ -461,9 +464,11 @@ private fun MahamiHabitSheet(
                 color = MahamiColors.TextPrimary
             )
             Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically
+            // شرايح أوقات التذكير بتلف بدل التمرير الأفقي (2027-01-01).
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 times.forEach { time ->
                     MahamiChip(
