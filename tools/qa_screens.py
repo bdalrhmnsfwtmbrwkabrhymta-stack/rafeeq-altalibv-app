@@ -519,12 +519,23 @@ def postprocess(path):
              % (path, w, h - cut, cut, path))
     except ValueError:
         pass
+    # الإيميل التجريبي بيتغطّى مش بيتشال (طلب المالك، 2027-01-01: لقطة لكل شاشة):
+    # شاشة «حسابي» وشاشة الترحيب بيعرضوا إيميل الحساب التجريبي، وكان الكود
+    # بيمسح الصورة كلها — ففضلوا من غير لقطة ٤ رنات. بنرسم مستطيل فوق النص.
     if "example.com" in (Q.screen_texts() or ""):
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-        return False, "فيها إيميل تجريبي — اتشالت"
+        rects = []
+        for n in Q.dump_ui():
+            if "example.com" in (n.get("text") or ""):
+                l, t, r, b = _bounds_of(n)
+                if None not in (l, t, r, b) and r > l and b > t:
+                    rects.append("%d,%d %d,%d" % (l - 4, t - 4, r + 4, b + 4))
+        if rects:
+            draws = " ".join("-draw \"rectangle %s\"" % rr for rr in rects)
+            Q.sh("convert %s -fill '#111111' %s %s 2>/dev/null" % (path, draws, path))
+            Q.note("لقطة %s: الإيميل التجريبي اتغطّى (%d مستطيل)" % (os.path.basename(path), len(rects)))
+        else:
+            Q.note("لقطة %s: فيه إيميل تجريبي بس مفيش إحداثيات — الصورة اتحفظت زي ما هي"
+                   % os.path.basename(path))
     rc, md5, _ = Q.sh("md5sum %s 2>/dev/null | cut -d' ' -f1" % path)
     md5 = (md5 or "").strip()
     if md5 and md5 in SEEN_MD5:
@@ -783,6 +794,13 @@ def run_ask(question, wait_s=75, tag="ask", via_intent=False):
                 changed = True
                 break
     after = Q.shot(tag + "_answer")
+    # آخر المحادثة: بنزحلق لتحت ونصوّر — عشان نتأكد إن آخر المحتوى بيعدّي شريط
+    # الإجراءات السريعة ومايفضلش تحته (طلب المالك، 2027-01-01).
+    for _i in range(5):
+        Q.sh("adb shell input swipe 540 1450 540 420 200")
+        time.sleep(0.7)
+    time.sleep(1.2)
+    Q.shot(tag + "_answer_end")
     final_text = " ".join(texts())
     Q.note("فهم: الشاشة اتغيرت=%s · نصها=%s" % (changed, final_text[:300]))
     _rc, log, _e = Q.sh("adb logcat -d -v brief -t 800", timeout=40)
