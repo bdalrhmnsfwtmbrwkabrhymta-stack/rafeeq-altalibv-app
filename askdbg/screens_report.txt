@@ -1,0 +1,58 @@
+| الشاشة | الحالة | ملاحظة |
+|---|---|---|
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+| fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · تحديد الموقع لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط تثبيت الموقع تلقائيًا دائمًا تحديد الموقع الآن أو اختر مدينتك / محا |
+| first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+| home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+| rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+| rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+
+**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
+
+### mResumedActivity في آخر الرن
+```
+فاضي
+```
+### آخر ٢٠ سطر من logcat
+```
+01-01 06:53:50.017 11368 11368 W AccessibilityNodeInfoDumper: Fetch time: 15ms
+--------- beginning of system
+01-01 06:53:50.018   520  2656 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+01-01 06:53:50.018   520  2656 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+01-01 06:53:50.018  1611  6819 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+01-01 06:53:50.018  1611  1780 I AiAiEcho: Predicting[0]: 
+01-01 06:53:50.018  1611  1780 I AiAiEcho: EchoTargets: 
+01-01 06:53:50.018  1611  1780 I AiAiEcho: Filtered by AiAi flag check: 
+01-01 06:53:50.018  1611  1780 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+01-01 06:53:50.018   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-01 06:53:50.019  1611  1780 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+01-01 06:53:50.020 11368 11368 D AndroidRuntime: Shutting down VM
+01-01 06:53:50.021   834   834 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+01-01 06:53:51.449   336 11389 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 06:53:51.449   336 11391 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 06:53:51.449   336 11391 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f677ed09850
+01-01 06:53:51.449   336 11391 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 06:53:51.450   336 11390 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 06:53:51.450   336 11390 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f677ed0adb0
+01-01 06:53:51.450   336 11390 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+```
+
+### crash buffer: فاضي
+
+### تشخيص
+- QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/nc: rc=0 NC_OK
+- نت/dns: rc=0 [init.svc.mdnsd]: [running]
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1007ms
+- أبطأ الشاشات: home 15ث

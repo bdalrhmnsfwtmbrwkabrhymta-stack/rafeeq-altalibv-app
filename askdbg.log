@@ -1,0 +1,122 @@
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:972: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+  "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
+06:42:17  حساب الشاشات: 200 QWIFHwGb60Thhn9RxILzfjiJJcN2
+06:42:18  لقطات سريعة: 1 مسار (home)
+06:42:18  geo fix rc=0 OK
+06:43:23  SHOT screens/01_screen_login.png
+06:43:28  لقطة الدخول: login → OK
+06:43:52  تركيز الإيميل: الخانة اتاخدت
+06:43:58  كتابة الإيميل: وصلت (محاولة 1)
+06:44:01  تركيز الباسورد: الخانة اتاخدت
+06:44:06  كتابة الباسورد: وصلت (محاولة 1)
+06:44:08  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+06:44:23  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.debug.064216@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  جاري تسجيل الدخول...  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حساب
+06:44:39  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+06:45:23  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: 1/4 | أهلًا بك في متعلم ✨ | أهلًا بك في متعلم!
+لنبنِ خطتك الدراسية معًا | سجّل الدخول بحساب Google لمزامنة خطتك وامتحاناتك ودردشة دفعتك على السحابة مجانًا. | تم · لوج: --------- beginning of main
+01-01 06:44:12.756  6151  6259 I FirebaseAuth: Logging in as qa.debug.064216@example.com with empty reCAPTCHA token
+01-01 06:44:15.320  6151  6238 D FirebaseAuth: Notifying id token listeners about user ( QWIFHwGb60Thhn9RxILzfjiJJcN2 ).
+01-01 06:44:15.320  6151  6238 D FirebaseAuth: Notifying auth state listeners about user ( QWIFHwGb60Thhn9RxILzfjiJJcN2 ). · كراش: 
+06:46:27  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: تحديد الموقع | لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط | تثبيت الموقع تلقائيًا دائمًا | تحديد الموقع الآن | أو اخ
+06:47:28  دخول: مفيش شاشة دخول ولا رئيسية — نص الشاشة: تحديد الموقع | لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط | تثبيت الموقع تلقائيًا دائمًا | تحديد الموقع الآن | أو اخ
+06:47:31  دخول الشاشات: False
+06:47:32  geo fix rc=0 OK
+06:47:34  أذونات الموقع والتنبيهات والبطارية اتمنحت
+06:47:54  فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = 'What is Newton second law of motion'
+06:48:00  SHOT screens/02_ask_sent.png
+06:50:07  SHOT screens/03_ask_answer.png
+06:50:12  فهم: الشاشة اتغيرت=False · نصها=تحديد الموقع لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط تثبيت الموقع تلقائيًا دائمًا تحديد الموقع الآن أو اختر مدينتك / محافظتك من القائمة ابحث أو اختر مدينتك (القاهرة، مكة، الإسكندرية...) القاهرة مصر الجيزة مصر الإسكندرية مصر المنصورة مصر
+06:50:12  فهم: قبل=True بعد=True
+06:50:12  فهم/نص الشاشة: تحديد الموقع لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط تثبيت الموقع تلقائيًا دائمًا تحديد الموقع الآن أو اختر مدينتك / محافظتك من القائمة ابحث أو اختر مدينتك (القاهرة، مكة، الإسكندرية...) القاهرة مصر الجيزة مصر الإسكندرية مصر المنصورة مصر
+06:50:12  فهم/لوج: 
+06:50:30  تحذير: الجولة ما اتخطّتش — صورة home ممكن تطلع كارت جولة
+06:51:06  محجوب بـ تحديد الموقع / تثبيت الموقع تلقائيًا — محاولة 1
+06:51:13  الشيتات: اتقفلت
+06:51:21  SHOT screens/04_screen_home.png
+06:51:28  شاشة home → OK (بدون علامة محددة) · تخطي | يومك كله في شاشة واحدة | خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. | التالي
+06:51:38  SHOT screens/05_screen_rooms_hub.png
+06:51:44  شاشة rooms_hub → OK
+06:51:51  SHOT screens/06_screen_rooms_wizard_1_name.png
+06:51:57  شاشة rooms_wizard_1_name → OK
+06:52:05  SHOT screens/07_screen_rooms_wizard_1_typed.png
+06:52:11  شاشة rooms_wizard_1_typed → OK
+06:52:18  SHOT screens/08_screen_rooms_wizard_2_seats.png
+06:52:24  شاشة rooms_wizard_2_seats → OK
+06:52:32  SHOT screens/09_screen_rooms_wizard_2_selected.png
+06:52:38  شاشة rooms_wizard_2_selected → OK
+06:52:45  SHOT screens/10_screen_rooms_wizard_3_character.png
+06:52:51  شاشة rooms_wizard_3_character → OK
+06:53:05  SHOT screens/11_screen_rooms_wizard_4_code.png
+06:53:11  شاشة rooms_wizard_4_code → OK
+06:53:13  مالقيتش زر: ادخل القعدة
+06:53:22  SHOT DUPLICATE screen_rooms_inside — نفس الشاشة اللي قبلها
+06:53:22  SHOT screens/12_screen_rooms_inside_DUPLICATE.png
+06:53:28  شاشة rooms_inside → DUPLICATE
+06:53:32  SHOT DUPLICATE screen_rooms_inside_chat — نفس الشاشة اللي قبلها
+06:53:32  SHOT screens/13_screen_rooms_inside_chat_DUPLICATE.png
+06:53:38  شاشة rooms_inside_chat → DUPLICATE
+06:53:45  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
+06:53:45  SHOT screens/14_screen_rooms_inside_hand_DUPLICATE.png
+06:53:51  شاشة rooms_inside_hand → DUPLICATE
+06:53:52  تشخيص آخر الرن: اتسجّل
+06:53:52  crash buffer: فاضي — مفيش كراش
+06:53:52  التقرير: screens/screens_report.txt
+06:53:52  | الشاشة | الحالة | ملاحظة |
+06:53:52  |---|---|---|
+06:53:52  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+06:53:52  | fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · تحديد الموقع لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط تثبيت الموقع تلقائيًا دائمًا تحديد الموقع الآن أو اختر مدينتك / محا |
+06:53:52  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+06:53:52  | home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+06:53:52  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+06:53:52  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+06:53:52  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+06:53:52  
+06:53:52  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
+06:53:52  
+06:53:52  ### mResumedActivity في آخر الرن
+06:53:52  ```
+06:53:52  فاضي
+06:53:52  ```
+06:53:52  ### آخر ٢٠ سطر من logcat
+06:53:52  ```
+06:53:52  01-01 06:53:50.017 11368 11368 W AccessibilityNodeInfoDumper: Fetch time: 15ms
+06:53:52  --------- beginning of system
+06:53:52  01-01 06:53:50.018   520  2656 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+06:53:52  01-01 06:53:50.018   520  2656 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+06:53:52  01-01 06:53:50.018  1611  6819 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+06:53:52  01-01 06:53:50.018  1611  1780 I AiAiEcho: Predicting[0]: 
+06:53:52  01-01 06:53:50.018  1611  1780 I AiAiEcho: EchoTargets: 
+06:53:52  01-01 06:53:50.018  1611  1780 I AiAiEcho: Filtered by AiAi flag check: 
+06:53:52  01-01 06:53:50.018  1611  1780 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+06:53:52  01-01 06:53:50.018   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+06:53:52  01-01 06:53:50.019  1611  1780 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+06:53:52  01-01 06:53:50.020 11368 11368 D AndroidRuntime: Shutting down VM
+06:53:52  01-01 06:53:50.021   834   834 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+06:53:52  01-01 06:53:51.449   336 11389 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+06:53:52  01-01 06:53:51.449   336 11391 I resolv  : res_nmkquery: (QUERY, IN, A)
+06:53:52  01-01 06:53:51.449   336 11391 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f677ed09850
+06:53:52  01-01 06:53:51.449   336 11391 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+06:53:52  01-01 06:53:51.450   336 11390 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+06:53:52  01-01 06:53:51.450   336 11390 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f677ed0adb0
+06:53:52  01-01 06:53:51.450   336 11390 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+06:53:52  ```
+06:53:52  
+06:53:52  ### crash buffer: فاضي
+06:53:52  
+06:53:52  ### تشخيص
+06:53:52  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+06:53:52  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+06:53:52  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+06:53:52  - نت/proxy: rc=0 null
+06:53:52  - نت/nc: rc=0 NC_OK
+06:53:52  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+06:53:52  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1007ms
+06:53:52  - أبطأ الشاشات: home 15ث
+06:53:52  فشل: 3 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside, rooms_inside_chat, rooms_inside_hand)
