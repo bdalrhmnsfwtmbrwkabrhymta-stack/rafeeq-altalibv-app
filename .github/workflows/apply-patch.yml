@@ -5,6 +5,12 @@ name: Apply team patch (temporary)
 # فشلت وليه. بيتشال بعد ما يخلص.
 
 on:
+  # زرار Run workflow مش بيظهر لوركفلوز على فرع مش افتراضي، فالتشغيل
+  # بيحصل بتعديل الملف نفسه (نفس حل deliver-release.yml).
+  push:
+    branches: [audit-15day]
+    paths:
+      - '.github/workflows/apply-patch.yml'
   workflow_dispatch:
 
 permissions:
