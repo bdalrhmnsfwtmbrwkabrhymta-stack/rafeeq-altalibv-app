@@ -12,6 +12,14 @@ on:
       - 'tools/qa_screens.py'
   workflow_dispatch:
     inputs:
+      version_code:
+        description: 'versionCode للتسليم (افتراضي 1006 زي deliver-release)'
+        required: false
+        default: '1006'
+      version_name:
+        description: 'versionName للتسليم (افتراضي 3.10.8 زي deliver-release)'
+        required: false
+        default: '3.10.8'
       apk_url:
         description: 'رابط الـAPK'
         required: false
@@ -28,6 +36,11 @@ jobs:
   screens:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # من غير السطرين دول build.gradle.kts بيقع على القيم الاحتياطية
+    # وبيطلع «الإصدار 2.1» على اللقطات بدل نسخة التسليم.
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1006' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.8' }}
     steps:
       - uses: actions/checkout@v4
 
