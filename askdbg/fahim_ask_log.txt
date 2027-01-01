@@ -1,27 +1,24 @@
-فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الفيزياء السبورة نص قانون نيوتن الثاني للحركة الافتراض الموضّح تم اعتبار قوى الاحتكاك مهملة في هذا المثال البسيط للتوضيح. مصطلحات مهمة القوة المحصلة الكتلة التسارع الفكرة الأساسية ينص على أن القوة المؤثرة على جسم تساوي معدل التغير في كمية تحركه، أو كتلة الجسم مضروبة في تسارعه. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
+فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري الفكرة الأساسية التفاعل الطارد للحرارة يطلق طاقة للوسط المحيط وترتفع درجة حرارته، بينما التفاعل الماص للحرارة يمتص طاقة وتنخفض درجة حرارة الوسط المحيط. القاعدة / القانون المستخدم سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
 
 === logcat ===
-W/FirebaseAiLogicClient( 8248): Primary model gemini-4-hydrogen timed out after 25000ms; switching to gemini-3.5-flash-lite
-W/FirebaseAiLogicClient( 8248): kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 25000 ms
-W/FirebaseAiLogicClient( 8248): 	at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
-W/GenerativeModel( 8248): Error obtaining AppCheck token
-W/GenerativeModel( 8248): com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8248): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck.lambda$getToken$1$com-google-firebase-appcheck-internal-DefaultFirebaseAppCheck(DefaultFirebaseAppCheck.java:217)
-W/GenerativeModel( 8248): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
-W/GenerativeModel( 8248): 	at com.google.android.gms.tasks.zze.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8248): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-W/GenerativeModel( 8248): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-W/GenerativeModel( 8248): 	at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
-W/GenerativeModel( 8248): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-W/GenerativeModel( 8248): 	at java.lang.Thread.run(Thread.java:1012)
-W/GenerativeModel( 8248): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8248): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
-W/GenerativeModel( 8248): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
-W/GenerativeModel( 8248): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
-W/GenerativeModel( 8248): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
-W/GenerativeModel( 8248): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8248): 	... 5 more
-W/TapAndPay( 5634): java.lang.NullPointerException: NfcAdapter is null
-W/GLSUser ( 5634): [AppCertManager] Exception while requesting key: 
-W/GLSUser ( 5634): java.util.concurrent.ExecutionException: avvw: Parse Proto Exception.
-W/GLSUser ( 5634): Caused by: avvw: Parse Proto Exception.
+ PerformTraversalsStart=349637070664, DrawStart=349637300594, FrameDeadline=351662799796, FrameInterval=349544991704, FrameStartTime=16666666, SyncQueued=349638253000, SyncStart=351625110688, IssueDrawCommandsStart=351628118651, SwapBuffers=351644460569, FrameCompleted=351679590760, DequeueBufferDuration=6121, QueueBufferDuration=775187, GpuCompleted=351679590760, SwapBuffersCompleted=351671814786, DisplayPresentTime=0, CommandSubmissionCompleted=351644460569, 
+W/FirebaseAiLogicClient( 8359): Primary model gemini-4-hydrogen timed out after 10000ms; switching to gemini-3.5-flash-lite
+W/FirebaseAiLogicClient( 8359): kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+W/FirebaseAiLogicClient( 8359): 	at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
+W/GenerativeModel( 8359): Error obtaining AppCheck token
+W/GenerativeModel( 8359): com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8359): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck.lambda$getToken$1$com-google-firebase-appcheck-internal-DefaultFirebaseAppCheck(DefaultFirebaseAppCheck.java:217)
+W/GenerativeModel( 8359): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
+W/GenerativeModel( 8359): 	at com.google.android.gms.tasks.zze.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8359): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+W/GenerativeModel( 8359): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+W/GenerativeModel( 8359): 	at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
+W/GenerativeModel( 8359): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+W/GenerativeModel( 8359): 	at java.lang.Thread.run(Thread.java:1012)
+W/GenerativeModel( 8359): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8359): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
+W/GenerativeModel( 8359): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
+W/GenerativeModel( 8359): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
+W/GenerativeModel( 8359): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
+W/GenerativeModel( 8359): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8359): 	... 5 more
