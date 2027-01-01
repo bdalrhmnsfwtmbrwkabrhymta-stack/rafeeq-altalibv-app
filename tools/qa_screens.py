@@ -637,44 +637,57 @@ def _type_and_verify(question, tag):
     return ""
 
 
-def run_ask(question, wait_s=75, tag="ask"):
-    """اختبار فهيم الحقيقي: يفتح شاشة فهيم، يكتب سؤال، يبعت، ويستنى الرد.
+def run_ask(question, wait_s=75, tag="ask", via_intent=False):
+    """اختبار فهيم الحقيقي.
 
-    `adb shell input text` مش بيكتب عربي، فالسؤال لازم يكون ASCII.
+    via_intent=True يستخدم خطاف الـdebug في MainActivity (`FAHIM_PROMPT`):
+    التطبيق نفسه يبعت السؤال لفهيم — من غير لوحة مفاتيح ولا كتابة.
+    (الخطاف موجود بس في نسخ debug.)
     """
-    open_route("ai", wait=8)
+    open_route("ai", wait=7)
     time.sleep(2)
-    got = _type_and_verify(question, tag)
-    before = Q.shot(tag + "_typed")
     text_before = " ".join(texts())
 
-    if not got:
-        Q.note("فهم: الكتابة فشلت ٣ مرات — مش هنجرب نبعت على خانة فاضية")
-        return before, None, text_before[:400], ""
-
-    nodes = Q.dump_ui()
-    btn = _find_send(nodes)
-    if btn is not None:
-        Q.note("فهم: زرار الإرسال bounds=%s" % (_bounds_of(btn),))
-        _tap_node(nodes, btn, wait=2.0)
+    if via_intent:
+        q = question.replace('"', "")
+        Q.sh('adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT "%s"'
+             % (Q.PKG, q), timeout=30)
+        Q.note("فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = %r" % q[:60])
+        time.sleep(5)
     else:
-        Q.sh("adb shell input tap 105 1760")
-        Q.note("فهم: مفيش زرار في الشجرة — دوسنا الإرسال بالإحداثيات")
+        got = _type_and_verify(question, tag)
+        if not got:
+            Q.note("فهم: الكتابة فشلت ٣ مرات — مش هنجرب نبعت على خانة فاضية")
+            before = Q.shot(tag + "_typed")
+            return before, None, text_before[:400], ""
+        nodes = Q.dump_ui()
+        btn = _find_send(nodes)
+        if btn is not None:
+            Q.note("فهم: زرار الإرسال bounds=%s" % (_bounds_of(btn),))
+            _tap_node(nodes, btn, wait=2.0)
+        else:
+            Q.sh("adb shell input tap 105 1760")
+            Q.note("فهم: مفيش زرار في الشجرة — دوسنا الإرسال بالإحداثيات")
 
+    before = Q.shot(tag + "_sent")
     deadline = time.time() + wait_s
+    changed = False
     while time.time() < deadline:
         time.sleep(5)
         now = " ".join(texts())
         if now != text_before and len(now) > 40:
             if any(k in now for k in ("خطأ", "عذر", "تعذّر", "مش قادر", "403", "429", "404")):
+                changed = True
                 break
             if len(now) > len(text_before) + 25:
+                changed = True
                 break
     after = Q.shot(tag + "_answer")
     final_text = " ".join(texts())
-    _rc, log, _e = Q.sh("adb logcat -d -v brief -t 500", timeout=40)
+    Q.note("فهم: الشاشة اتغيرت=%s · نصها=%s" % (changed, final_text[:300]))
+    _rc, log, _e = Q.sh("adb logcat -d -v brief -t 800", timeout=40)
     keep = [l for l in (log or "").splitlines()
-            if any(k in l.lower() for k in ("fahim", "gemini", "generative", "appcheck", "403", "429", "permission_denied", "http", "exception"))]
+            if any(k in l.lower() for k in ("fahim", "gemini", "generative", "appcheck", "403", "429", "permission_denied", "http", "exception", "gamesquestions"))]
     return before, after, final_text[:800], "\n".join(keep)[-3000:]
 
 
@@ -690,6 +703,7 @@ def main():
     ap.add_argument("--only", default="", help="مسارات محددة بالاسم مفصولة بفاصلة — للقطات السريعة")
     ap.add_argument("--ask", default="", help="سؤال فهيم الحقيقي (ASCII) — يفتح فهيم ويبعت ويصوّر قبل/بعد")
     ap.add_argument("--ask-wait", type=int, default=75)
+    ap.add_argument("--ask-intent", action="store_true", help="ابعت السؤال بخطاف الـintent (نسخ debug) بدل الكتابة")
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     args = ap.parse_args()
@@ -793,7 +807,7 @@ def main():
 
         # اختبار فهيم الحقيقي: قبل المشي، نسأل سؤال ونسجّل الرد أو الخطأ.
         if args.ask:
-            b, a, t, lg = run_ask(args.ask, args.ask_wait)
+            b, a, t, lg = run_ask(args.ask, args.ask_wait, via_intent=args.ask_intent)
             rows.append(("fahim_ask", "OK" if a else "FAIL", t[:200]))
             with open(os.path.join(Q.OUT, "fahim_ask_log.txt"), "w", encoding="utf-8") as fh:
                 fh.write(t + "\n\n=== logcat ===\n" + (lg or ""))
