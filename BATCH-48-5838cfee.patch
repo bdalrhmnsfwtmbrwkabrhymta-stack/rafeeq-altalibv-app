@@ -1,0 +1,170 @@
+From 7ec8177c3b978261b1e8cbc185c0fb862d2d6a91 Mon Sep 17 00:00:00 2001
+From: audit <audit@local>
+Date: Fri, 1 Jan 2027 18:10:23 +0200
+Subject: [PATCH] =?UTF-8?q?fix(ui):=20=D9=87=D9=8A=D8=AF=D8=B1=20=D9=81?=
+ =?UTF-8?q?=D9=87=D9=8A=D9=85=20=D9=85=D8=A7=D9=8A=D8=AA=D9=82=D8=B7=D8=B9?=
+ =?UTF-8?q?=D8=B4=20=C2=B7=20=D8=B4=D8=B1=D9=8A=D8=B7=20=D8=AA=D8=A8=D9=88?=
+ =?UTF-8?q?=D9=8A=D8=A8=D8=A7=D8=AA=20PDF=20=D8=A8=D9=8A=D9=84=D9=81=20?=
+ =?UTF-8?q?=C2=B7=20=D9=83=D8=B1=D9=88=D8=AA=20PDF=20=D8=A8=D8=A7=D8=B1?=
+ =?UTF-8?q?=D8=AA=D9=81=D8=A7=D8=B9=20=D9=88=D8=A7=D8=AD=D8=AF=20=C2=B7=20?=
+ =?UTF-8?q?=D8=A2=D8=AE=D8=B1=20=D8=B5=D9=81=20=D9=81=D9=8A=20=D8=A7=D9=84?=
+ =?UTF-8?q?=D8=AE=D8=B7=D8=B7=20=D8=A8=D8=B9=D9=8A=D8=AF=20=D8=B9=D9=86=20?=
+ =?UTF-8?q?=D8=A7=D9=84=D9=86=D8=A7=D9=81=20=D8=A8=D8=A7=D8=B1=20=C2=B7=20?=
+ =?UTF-8?q?=D9=81=D9=84=D8=AA=D8=B1=20=D8=A7=D9=84=D9=85=D9=84=D8=A7=D8=AD?=
+ =?UTF-8?q?=D8=B8=D8=A7=D8=AA=20=D9=85=D8=B4=20=D9=84=D9=88=D8=AD=D8=AF?=
+ =?UTF-8?q?=D9=87=20=C2=B7=20=D9=85=D8=B3=D8=A7=D8=AD=D8=A9=20=D8=A7=D9=84?=
+ =?UTF-8?q?=D8=AD=D8=A7=D9=84=D8=A9=20=D8=A7=D9=84=D9=81=D8=A7=D8=B6=D9=8A?=
+ =?UTF-8?q?=D8=A9=20=D8=A3=D9=82=D9=84?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../com/example/pdfstudio/PdfStudioHubScreen.kt | 17 +++++++++++------
+ .../java/com/example/ui/screens/AiScreen.kt     |  8 ++++----
+ .../java/com/example/ui/screens/NotesScreen.kt  |  8 ++++----
+ .../java/com/example/ui/screens/PlansScreen.kt  |  2 +-
+ 4 files changed, 20 insertions(+), 15 deletions(-)
+
+diff --git a/app/src/main/java/com/example/pdfstudio/PdfStudioHubScreen.kt b/app/src/main/java/com/example/pdfstudio/PdfStudioHubScreen.kt
+index 3b0d7b9b..08fe054a 100644
+--- a/app/src/main/java/com/example/pdfstudio/PdfStudioHubScreen.kt
++++ b/app/src/main/java/com/example/pdfstudio/PdfStudioHubScreen.kt
+@@ -1,3 +1,4 @@
++@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+ package com.example.pdfstudio
+ 
+ import android.content.Intent
+@@ -67,6 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import com.example.ui.MainViewModel
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.IntrinsicSize
++import androidx.compose.foundation.layout.fillMaxHeight
+ 
+ private data class HubToolItem(
+     val id: String,
+@@ -236,7 +240,7 @@ fun PdfStudioHubScreen(
+             ),
+             HubToolItem(
+                 id = "ocr",
+-                title = "استخراج النص OCR",
++                title = "استخراج النص",
+                 subtitle = "قراءة الكتب المصورة بالعربية",
+                 icon = Icons.Default.DocumentScanner,
+                 accent = PdfStudioColors.AccentCyan,
+@@ -375,11 +379,12 @@ fun PdfStudioHubScreen(
+ 
+             // 2. شريط التصنيف الأفقي (LazyRow): الكل | القراءة والتحرير | الضغط والحجم | التنظيم والصفحات
+             item {
+-                LazyRow(
++                FlowRow(
+                     modifier = Modifier.fillMaxWidth(),
+-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
++                    horizontalArrangement = Arrangement.spacedBy(8.dp),
++                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                 ) {
+-                    items(PdfHubTab.entries) { tab ->
++                    PdfHubTab.entries.forEach { tab ->
+                         val isSel = tab == selectedTab
+                         Surface(
+                             onClick = { selectedTab = tab },
+@@ -406,13 +411,13 @@ fun PdfStudioHubScreen(
+                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                     rows.forEach { pair ->
+                         Row(
+-                            modifier = Modifier.fillMaxWidth(),
++                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                             horizontalArrangement = Arrangement.spacedBy(12.dp)
+                         ) {
+                             pair.forEach { tool ->
+                                 HubGridToolCard(
+                                     tool = tool,
+-                                    modifier = Modifier.weight(1f)
++                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                 )
+                             }
+                             if (pair.size == 1) {
+diff --git a/app/src/main/java/com/example/ui/screens/AiScreen.kt b/app/src/main/java/com/example/ui/screens/AiScreen.kt
+index e07c91d9..b79a9fdd 100644
+--- a/app/src/main/java/com/example/ui/screens/AiScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/AiScreen.kt
+@@ -811,7 +811,7 @@ fun AiScreen(
+ 
+                         Spacer(modifier = Modifier.width(4.dp))
+ 
+-                        Column {
++                        Column(modifier = Modifier.weight(1f)) {
+                             val liveAiStatus by com.example.domain.ai.FirebaseAiLogicClient.connectionStatus.collectAsState()
+                             val lastModel by com.example.domain.ai.FirebaseAiLogicClient.lastUsedModel.collectAsState()
+                             val statusBg = when (liveAiStatus) {
+@@ -835,7 +835,7 @@ fun AiScreen(
+                                 else -> FahimEmerald
+                             }
+                             Text(
+-                                text = "$tutorName • المساعد الدراسي الذكي",
++                                text = "$tutorName • المساعد الذكي",
+                                 fontFamily = AlexandriaFontFamily,
+                                 fontSize = 17.5.sp,
+                                 fontWeight = FontWeight.Bold,
+@@ -1074,7 +1074,7 @@ fun AiScreen(
+             modifier = Modifier
+                 .weight(1f)
+                 .fillMaxWidth(),
+-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
++            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
+             verticalArrangement = Arrangement.spacedBy(14.dp)
+         ) {
+             if (fahimMessages.isEmpty()) {
+@@ -1164,7 +1164,7 @@ fun AiScreen(
+                                 textAlign = TextAlign.Center
+                             )
+                             Text(
+-                                text = "اكتب سؤالك في الحقل بالأسفل أو سجّله بالصوت أو صوّر مسألة، وسيشرح لك $tutorName بالمادة والقانون والخطوات والنتيجة النهائية والغلطة الشائعة.",
++                                text = "اكتب أو سجّل سؤالك، و$tutorName هيشرحه خطوة بخطوة.",
+                                 fontFamily = AlexandriaFontFamily,
+                                 fontSize = 12.5.sp,
+                                 color = DaylightMuted,
+diff --git a/app/src/main/java/com/example/ui/screens/NotesScreen.kt b/app/src/main/java/com/example/ui/screens/NotesScreen.kt
+index e379af28..4d9642a3 100644
+--- a/app/src/main/java/com/example/ui/screens/NotesScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/NotesScreen.kt
+@@ -199,8 +199,8 @@ fun NotesScreen(
+ 
+             Spacer(modifier = Modifier.height(14.dp))
+ 
+-            // Subjects Filter Chips
+-            LazyRow(
++            // Subjects Filter Chips — تظهر بس لما يكون فيه مواد فعلاً، عشان ما تبقاش شريحة «الكل» لوحدها
++            if (subjects.isNotEmpty()) LazyRow(
+                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                 modifier = Modifier.fillMaxWidth()
+             ) {
+@@ -295,8 +295,8 @@ fun NotesScreen(
+                     Box(
+                         modifier = Modifier
+                             .fillMaxSize()
+-                            .padding(20.dp),
+-                        contentAlignment = Alignment.Center
++                            .padding(horizontal = 20.dp, vertical = 12.dp),
++                        contentAlignment = Alignment.TopCenter
+                     ) {
+                         com.example.ui.components.AppEmptyState(
+                             icon = androidx.compose.material.icons.Icons.Default.Edit,
+diff --git a/app/src/main/java/com/example/ui/screens/PlansScreen.kt b/app/src/main/java/com/example/ui/screens/PlansScreen.kt
+index 2f8749f3..d5dcc62c 100644
+--- a/app/src/main/java/com/example/ui/screens/PlansScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/PlansScreen.kt
+@@ -86,7 +86,7 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
+             else -> detail = card.id
+         }
+     }
+-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)
++    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp)
+         .testTag("home_plans_content"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+         ReferencePanel {
+             ReferenceCopy("الميدتيرم والفاينال")
+-- 
+2.34.1
+
