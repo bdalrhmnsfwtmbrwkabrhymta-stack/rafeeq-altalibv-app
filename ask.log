@@ -1,128 +1,127 @@
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:992: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1088: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-08:03:40  حساب الشاشات: 200 lu3BBG30Bqb4hwCKpbMqPo2oAA23
-08:03:40  لقطات سريعة: 1 مسار (home)
-08:03:40  geo fix rc=0 OK
-08:04:48  SHOT screens/01_screen_login.png
-08:04:53  لقطة الدخول: login → OK
-08:05:16  تركيز الإيميل: الخانة اتاخدت
-08:05:23  كتابة الإيميل: وصلت (محاولة 1)
-08:05:27  تركيز الباسورد: الخانة اتاخدت
-08:05:34  كتابة الباسورد: وصلت (محاولة 1)
-08:05:36  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-08:05:54  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.ask.080339@example.com
-08:06:09  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
-08:06:13  دخول: شيت إعداد واقف — بشيله
-08:06:26  دخول: شيت إعداد واقف — بشيله
-08:06:36  دخول: شيت إعداد واقف — بشيله
-08:06:45  دخول: شيت إعداد واقف — بشيله
-08:06:53  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
-01-01 08:05:41.382  6534  6610 I FirebaseAuth: Logging in as qa.ask.080339@example.com with empty reCAPTCHA token
-01-01 08:05:46.079  6534  6588 D FirebaseAuth: Notifying id token listeners about user ( lu3BBG30Bqb4hwCKpbMqPo2oAA23 ).
-01-01 08:05:46.079  6534  6588 D FirebaseAuth: Notifying auth state listeners about user ( lu3BBG30Bqb4hwCKpbMqPo2oAA23 ). · كراش: 
-08:07:13  دخول: الحساب داخل بالفعل (محاولة 2)
-08:07:13  دخول الشاشات: True
-08:07:13  geo fix rc=0 OK
-08:07:15  أذونات الموقع والتنبيهات والبطارية اتمنحت
-08:07:22  geo fix rc=0 OK
-08:07:57  فهم: الشاشة قبل السؤال = فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطل
-08:08:02  فهم: محاولة 1 — الخانة موجودة bounds=(None, None, None, None)
-08:08:15  فهم: محاولة 1 — نص الخانة بعد الكتابة = ''
-08:08:20  فهم: محاولة 2 — الخانة مش موجودة bounds=-
-08:08:35  فهم: محاولة 2 — نص الخانة بعد الكتابة = ''
-08:08:41  فهم: محاولة 3 — الخانة مش موجودة bounds=-
-08:08:56  فهم: محاولة 3 — نص الخانة بعد الكتابة = ''
-08:08:56  فهم: الكتابة فشلت ٣ مرات — مش هنجرب نبعت على خانة فاضية
-08:08:58  SHOT screens/02_ask_typed.png
-08:08:58  فهم: قبل=True بعد=False
-08:08:58  فهم/نص الشاشة: فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطلب شرحه خطوة بخطوة على السبورة بالألوان لسه مفيش أسئلة — ابدأ أول سؤال اكتب سؤالك في الحقل بالأسفل أو سجّله بالصوت أو صوّر مسألة، وسيشرح لك فهيم بالمادة والقانون والخطوات والنتيجة النهائية والغلطة الشائعة. افتح سبورة الشرح خطوة بخطوة اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسي
-08:08:58  فهم/لوج: 
-08:09:14  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-08:09:51  الشيتات: اتقفلت
-08:10:01  SHOT screens/03_screen_home.png
-08:10:07  شاشة home → OK (بدون علامة محددة) · تخطي | يومك كله في شاشة واحدة | خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. | التالي
-08:10:18  SHOT screens/04_screen_rooms_hub.png
-08:10:24  شاشة rooms_hub → OK
-08:10:32  SHOT screens/05_screen_rooms_wizard_1_name.png
-08:10:38  شاشة rooms_wizard_1_name → OK
-08:10:46  SHOT screens/06_screen_rooms_wizard_1_typed.png
-08:10:52  شاشة rooms_wizard_1_typed → OK
-08:10:59  SHOT screens/07_screen_rooms_wizard_2_seats.png
-08:11:06  شاشة rooms_wizard_2_seats → OK
-08:11:14  SHOT screens/08_screen_rooms_wizard_2_selected.png
-08:11:20  شاشة rooms_wizard_2_selected → OK
-08:11:28  SHOT screens/09_screen_rooms_wizard_3_character.png
-08:11:34  شاشة rooms_wizard_3_character → OK
-08:11:49  SHOT screens/10_screen_rooms_wizard_4_code.png
-08:11:55  شاشة rooms_wizard_4_code → OK
-08:11:57  مالقيتش زر: ادخل القعدة
-08:12:06  SHOT screens/11_screen_rooms_inside.png
-08:12:12  شاشة rooms_inside → OK
-08:12:17  SHOT DUPLICATE screen_rooms_inside_chat — نفس الشاشة اللي قبلها
-08:12:17  SHOT screens/12_screen_rooms_inside_chat_DUPLICATE.png
-08:12:23  شاشة rooms_inside_chat → DUPLICATE
-08:12:30  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
-08:12:30  SHOT screens/13_screen_rooms_inside_hand_DUPLICATE.png
-08:12:36  شاشة rooms_inside_hand → DUPLICATE
-08:12:37  تشخيص آخر الرن: اتسجّل
-08:12:37  crash buffer: فاضي — مفيش كراش
-08:12:37  التقرير: screens/screens_report.txt
-08:12:37  | الشاشة | الحالة | ملاحظة |
-08:12:37  |---|---|---|
-08:12:37  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
-08:12:37  | fahim_ask | FAIL | فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطلب شرحه خطوة بخطوة على السبورة بالألوان لسه مفيش أسئلة — ابدأ أول سؤال اكتب سؤالك |
-08:12:37  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-08:12:37  | home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
-08:12:37  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
-08:12:37  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-08:12:37  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-08:12:37  
-08:12:37  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
-08:12:37  
-08:12:37  ### mResumedActivity في آخر الرن
-08:12:37  ```
-08:12:37  فاضي
-08:12:37  ```
-08:12:37  ### آخر ٢٠ سطر من logcat
-08:12:37  ```
-08:12:37  01-01 08:12:35.735  1677  2234 I A       : Successfully initialized all components
-08:12:37  01-01 08:12:35.741  1796  1796 I A       : Creating pss binder().
-08:12:37  01-01 08:12:35.745  1677  2236 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
-08:12:37  01-01 08:12:35.746  1677  2236 I NgaEntryPointEventSendr: onServiceConnected
-08:12:37  01-01 08:12:35.746  1796  5529 I A       : Calling beginBinderSession().
-08:12:37  01-01 08:12:35.746  1796  5529 I A       : beginBinderSession(): calling binder
-08:12:37  01-01 08:12:35.747  1677  2236 I NgaEntryPointEventSendr: State changed: Connecting => Ready
-08:12:37  --------- beginning of system
-08:12:37  01-01 08:12:35.754   521  2531 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-08:12:37  01-01 08:12:35.772  1796  2727 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-08:12:37  01-01 08:12:35.775  1796  2878 I PBSessionCacheImpl: Deleted sessionId[7900690324535414] from persistence.
-08:12:37  01-01 08:12:35.776  1677  2236 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-08:12:37  01-01 08:12:35.777  1796  2727 W SearchServiceCore: Abort, client detached.
-08:12:37  01-01 08:12:35.888   337 11023 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-08:12:37  01-01 08:12:35.889   337 11025 I resolv  : res_nmkquery: (QUERY, IN, A)
-08:12:37  01-01 08:12:35.889   337 11025 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x798c63c84370
-08:12:37  01-01 08:12:35.889   337 11025 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-08:12:37  01-01 08:12:35.889   337 11024 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-08:12:37  01-01 08:12:35.889   337 11024 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x798c63c88c90
-08:12:37  01-01 08:12:35.889   337 11024 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-08:12:37  ```
-08:12:37  
-08:12:37  ### crash buffer: فاضي
-08:12:37  
-08:12:37  ### تشخيص
-08:12:37  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
-08:12:37  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-08:12:37  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-08:12:37  - نت/proxy: rc=0 null
-08:12:37  - نت/nc: rc=0 NC_OK
-08:12:37  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-08:12:37  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1017ms
-08:12:37  - أبطأ الشاشات: home 16ث
-08:12:37  فشل: 2 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside_chat, rooms_inside_hand)
+10:04:53  حساب الشاشات: 200 F2QBBSH3t2aD55IhIpdBc1S2xN72
+10:04:54  لقطات سريعة: 1 مسار (home)
+10:04:54  geo fix rc=0 OK
+10:05:58  SHOT screens/01_screen_login.png
+10:06:02  لقطة الدخول: login → OK
+10:06:24  تركيز الإيميل: الخانة اتاخدت
+10:06:30  كتابة الإيميل: وصلت (محاولة 1)
+10:06:33  تركيز الباسورد: الخانة اتاخدت
+10:06:38  كتابة الباسورد: وصلت (محاولة 1)
+10:06:40  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+10:06:54  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.ask.100452@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  تسجيل الدخول  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حساب جديد
+10:07:12  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+10:07:16  دخول: شيت إعداد واقف — بشيله
+10:07:25  دخول: الرئيسية ظهرت (محاولة 1)
+10:07:25  دخول الشاشات: True
+10:07:25  geo fix rc=0 OK
+10:07:27  أذونات الموقع والتنبيهات والبطارية اتمنحت
+10:07:34  geo fix rc=0 OK
+10:07:55  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
+10:08:01  محجوب بـ نظام إنذار ذكي — محاولة 2
+10:08:07  محجوب بـ نظام إنذار ذكي — محاولة 3
+10:08:13  محجوب بـ نظام إنذار ذكي — محاولة 4
+10:08:31  فهم: الشاشة قبل السؤال = نظام إنذار ذكي وتثبيت الإشعارات لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات 
+10:08:36  فهم: محاولة 1 — الخانة مش موجودة bounds=-
+10:08:45  فهم: محاولة 1 — نص الخانة بعد الكتابة = ''
+10:08:50  فهم: محاولة 2 — الخانة مش موجودة bounds=-
+10:08:58  فهم: محاولة 2 — نص الخانة بعد الكتابة = ''
+10:09:03  فهم: محاولة 3 — الخانة مش موجودة bounds=-
+10:09:12  فهم: محاولة 3 — نص الخانة بعد الكتابة = ''
+10:09:12  فهم: الكتابة فشلت ٣ مرات — مش هنجرب نبعت على خانة فاضية
+10:09:14  SHOT screens/02_ask_typed.png
+10:09:14  فهم: قبل=True بعد=False
+10:09:14  فهم/نص الشاشة: نظام إنذار ذكي وتثبيت الإشعارات لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. إذن جدولة التنبيهات بدقة لتشغيل مواعيد الأذان والمذاكرة في وقتها المحدد بالثانية عرض شاشة الأذان على شاشة القفل (Full-Screen) يسمح بفتح شاشة الأذان الكاملة تلقائيًا دون الحاجة لإذن الظهور المقيد اسمح بتلقي الإشعارات لتلقي تحديثات التنبيهات المهمة إظهار الإشعارات والتقاري
+10:09:14  فهم/لوج: 
+10:09:32  الجولة: اتخطّت عند البطاقة 1
+10:09:36  الجولة: اتخطّت والرئيسية ظهرت
+10:09:36  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+10:10:12  الشيتات: اتقفلت
+10:10:23  SHOT screens/03_screen_home.png
+10:10:29  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
+10:10:40  SHOT screens/04_screen_rooms_hub.png
+10:10:46  شاشة rooms_hub → OK
+10:10:53  SHOT screens/05_screen_rooms_wizard_1_name.png
+10:10:59  شاشة rooms_wizard_1_name → OK
+10:11:06  SHOT screens/06_screen_rooms_wizard_1_typed.png
+10:11:12  شاشة rooms_wizard_1_typed → OK
+10:11:19  SHOT screens/07_screen_rooms_wizard_2_seats.png
+10:11:25  شاشة rooms_wizard_2_seats → OK
+10:11:32  SHOT screens/08_screen_rooms_wizard_2_selected.png
+10:11:38  شاشة rooms_wizard_2_selected → OK
+10:11:45  SHOT screens/09_screen_rooms_wizard_3_character.png
+10:11:51  شاشة rooms_wizard_3_character → OK
+10:12:06  SHOT screens/10_screen_rooms_wizard_4_code.png
+10:12:12  شاشة rooms_wizard_4_code → OK
+10:12:14  مالقيتش زر: ادخل القعدة
+10:12:22  SHOT screens/11_screen_rooms_inside.png
+10:12:28  شاشة rooms_inside → OK
+10:12:32  SHOT DUPLICATE screen_rooms_inside_chat — نفس الشاشة اللي قبلها
+10:12:32  SHOT screens/12_screen_rooms_inside_chat_DUPLICATE.png
+10:12:38  شاشة rooms_inside_chat → DUPLICATE
+10:12:45  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
+10:12:45  SHOT screens/13_screen_rooms_inside_hand_DUPLICATE.png
+10:12:51  شاشة rooms_inside_hand → DUPLICATE
+10:12:52  تشخيص آخر الرن: اتسجّل
+10:12:52  crash buffer: فاضي — مفيش كراش
+10:12:52  التقرير: screens/screens_report.txt
+10:12:52  | الشاشة | الحالة | ملاحظة |
+10:12:52  |---|---|---|
+10:12:52  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+10:12:52  | fahim_ask | FAIL | نظام إنذار ذكي وتثبيت الإشعارات لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. إذن جدولة التنبيهات بدقة لتشغيل مواعيد الأذان والمذاكرة في وقتها المحدد |
+10:12:52  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+10:12:52  | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+10:12:52  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+10:12:52  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+10:12:52  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+10:12:52  
+10:12:52  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+10:12:52  
+10:12:52  ### mResumedActivity في آخر الرن
+10:12:52  ```
+10:12:52  فاضي
+10:12:52  ```
+10:12:52  ### آخر ٢٠ سطر من logcat
+10:12:52  ```
+10:12:52  --------- beginning of main
+10:12:52  01-01 10:12:50.140 10488 10488 D AndroidRuntime: Shutting down VM
+10:12:52  01-01 10:12:50.140  1645  3780 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+10:12:52  01-01 10:12:50.141  1645  2113 I AiAiEcho: Predicting[0]: 
+10:12:52  01-01 10:12:50.141  1645  2113 I AiAiEcho: EchoTargets: 
+10:12:52  01-01 10:12:50.141  1645  2113 I AiAiEcho: Filtered by AiAi flag check: 
+10:12:52  01-01 10:12:50.141  1645  2113 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+10:12:52  01-01 10:12:50.141  1645  2113 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+10:12:52  01-01 10:12:50.142   830   830 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+10:12:52  01-01 10:12:50.142   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
+10:12:52  01-01 10:12:50.359   830   830 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+10:12:52  01-01 10:12:50.674   522  2222 D OomAdjuster: Not killing cached processes
+10:12:52  01-01 10:12:50.836   522   612 D ActivityManager: freezing 5819 com.google.android.gms.ui
+10:12:52  01-01 10:12:51.630   336 10508 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+10:12:52  01-01 10:12:51.630   336 10510 I resolv  : res_nmkquery: (QUERY, IN, A)
+10:12:52  01-01 10:12:51.630   336 10509 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+10:12:52  01-01 10:12:51.630   336 10509 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d562d293f10
+10:12:52  01-01 10:12:51.630   336 10510 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d562d296550
+10:12:52  01-01 10:12:51.631   336 10510 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+10:12:52  01-01 10:12:51.631   336 10509 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+10:12:52  ```
+10:12:52  
+10:12:52  ### crash buffer: فاضي
+10:12:52  
+10:12:52  ### تشخيص
+10:12:52  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+10:12:52  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+10:12:52  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+10:12:52  - نت/proxy: rc=0 null
+10:12:52  - نت/nc: rc=0 NC_OK
+10:12:52  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+10:12:52  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1005ms
+10:12:52  - أبطأ الشاشات: home 17ث
+10:12:52  فشل: 2 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside_chat, rooms_inside_hand)
