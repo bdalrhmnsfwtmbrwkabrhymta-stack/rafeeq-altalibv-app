@@ -664,8 +664,12 @@ def run_ask(question, wait_s=75, tag="ask", via_intent=False):
         # من غير إعادة تركيب، فالخطاف ما بيشتغلش (رن ask-debug ٢).
         Q.sh("adb shell am force-stop %s" % Q.PKG, timeout=20)
         time.sleep(2)
-        Q.sh('adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT "%s"'
-             % (Q.PKG, q), timeout=30)
+        # العربي بيتكسر على قشرة adb، فبنبعت السؤال base64 (الكود بيفكّه:
+        # FAHIM_PROMPT_B64 → String(Base64.decode(URL_SAFE|NO_WRAP), UTF_8)).
+        import base64 as _b64
+        enc = _b64.urlsafe_b64encode(q.encode("utf-8")).decode("ascii")
+        Q.sh('adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT_B64 "%s"'
+             % (Q.PKG, enc), timeout=30)
         Q.note("فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = %r" % q[:60])
         time.sleep(12)
         _rc, hook, _e = Q.sh("adb logcat -d -v brief -t 400 | grep -iE 'GamesQuestions|fahim prompt' | tail -5", timeout=25)
