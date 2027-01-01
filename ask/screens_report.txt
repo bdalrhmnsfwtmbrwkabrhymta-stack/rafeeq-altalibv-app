@@ -11,9 +11,9 @@
 | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside | DUPLICATE | نسخة بايت ببايت من 10_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside_chat.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 
 **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 12:13:35.855  1635  2292 I A       : Recognizer choice: (recognizer_type: 1, recognizer_mode: 1, choice_reason: 4)
-01-01 12:13:35.855  1635  2292 I A       : onActiveStateChangeEvent: IDLE => IDLE
-01-01 12:13:35.855  1635  2292 I A       : #onActiveStateChangeEvent, newState: IDLE, previousState: IDLE.
-01-01 12:13:35.859  1635  2292 I A       : Successfully initialized all components
-01-01 12:13:35.867  1635  2382 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
-01-01 12:13:35.867  1635  2382 I A       : on opa visibility changed false
-01-01 12:13:35.867  1635  2382 I A       : on opa visibility changed false
-01-01 12:13:35.867  1635  2382 I NgaEntryPointEventSendr: setupConnection
-01-01 12:13:35.872  1719  1719 I A       : Creating pss binder().
-01-01 12:13:35.873  1635  2382 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
-01-01 12:13:35.874  1635  2382 I NgaEntryPointEventSendr: onServiceConnected
-01-01 12:13:35.875  1719  3210 I A       : Calling beginBinderSession().
-01-01 12:13:35.875  1719  3210 I A       : beginBinderSession(): calling binder
-01-01 12:13:35.875  1635  2382 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+01-01 12:55:20.180  1651  2412 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+01-01 12:55:20.184  1651  2412 I NgaEntryPointEventSendr: onServiceConnected
+01-01 12:55:20.184  1771  2416 I A       : Calling beginBinderSession().
+01-01 12:55:20.184  1771  2416 I A       : beginBinderSession(): calling binder
+01-01 12:55:20.185  1651  2412 I NgaEntryPointEventSendr: State changed: Connecting => Ready
 --------- beginning of system
-01-01 12:13:35.877   523   597 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-01-01 12:13:35.884  1719  2312 I PBSessionCacheImpl: Deleted sessionId[7562040757679460] from persistence.
-01-01 12:13:35.885  1719  2712 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-01-01 12:13:35.887  1635  2382 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-01-01 12:13:35.893  1719  2712 W SearchServiceCore: Abort, client detached.
+01-01 12:55:20.187   522  2143 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-01 12:55:20.187   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-01 12:55:20.188  1651  2391 I A       : Successfully initialized all components
+01-01 12:55:20.203  1651  2391 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-01 12:55:20.204  1771  2878 I PBSessionCacheImpl: Deleted sessionId[7790739178737824] from persistence.
+01-01 12:55:20.205  1771  2783 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-01 12:55:20.210  1771  2783 W SearchServiceCore: Abort, client detached.
+01-01 12:55:21.659   336 10606 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 12:55:21.659   336 10608 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:55:21.659   336 10608 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f0a758592f0
+01-01 12:55:21.659   336 10607 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:55:21.660   336 10608 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:55:21.660   336 10607 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7f0a7585b390
+01-01 12:55:21.660   336 10607 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1014ms
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=8.29 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=9.3
 - أبطأ الشاشات: home 18ث
