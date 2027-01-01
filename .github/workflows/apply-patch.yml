@@ -1,0 +1,51 @@
+name: Apply team patch (temporary)
+
+# مؤقت (طلب المالك، 2027-01-01): بيطبّق باتش دفعات فريق متعلم (٢٥ كوميت)
+# بـgit am -3 على نفس الفرع، ويطبع مخرجات git am بالكامل عشان نعرف أي دفعة
+# فشلت وليه. بيتشال بعد ما يخلص.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apply-patch
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: audit-15day
+          fetch-depth: 0
+
+      - name: Apply patch
+        run: |
+          set -uo pipefail
+          git config user.name "instinct-ci"
+          git config user.email "ci@users.noreply.github.com"
+          echo "HEAD before: $(git rev-parse HEAD)"
+          echo "commits before: $(git rev-list --count HEAD)"
+          git am -3 ALL-BATCHES-33-47-07d2fb71.patch > /tmp/am.log 2>&1
+          status=$?
+          echo "----- git am output -----"
+          cat /tmp/am.log
+          echo "----- git am exit: $status -----"
+          echo "commits after: $(git rev-list --count HEAD)"
+          if [ "$status" -ne 0 ]; then
+            echo "----- conflicted files -----"
+            git status --porcelain || true
+            echo "----- failing patch -----"
+            git am --show-current-patch=diff | head -80 || true
+            echo "::error::git am failed at the commit above"
+            exit 1
+          fi
+          git log --oneline -30
+
+      - name: Push to audit-15day
+        run: git push origin HEAD:audit-15day
