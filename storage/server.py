@@ -5623,11 +5623,23 @@ class Handler(BaseHTTPRequestHandler):
                 keys = []
             if keys:
                 names = " [params: %s]" % ",".join(keys)
-        self.log_message('"%s %s%s" %s %s', getattr(self, "command", ""), parts.path,
-                         names, str(code), str(size))
+        elapsed = int((time.time() - getattr(self, "_t0", time.time())) * 1000)
+        if self.uid:
+            who = self.uid[:8]
+        elif self.shared_token:
+            who = "shared"
+        else:
+            who = "-"
+        command = getattr(self, "command", "")
+        self.log_message('"%s %s%s" %s %s %dms uid=%s', command, parts.path,
+                         names, str(code), str(size), elapsed, who)
+        if elapsed > 1500:
+            LOG.warning("slow %s %s %dms uid=%s code=%s size=%s",
+                        command, parts.path, elapsed, who, code, size)
 
     def _split(self):
         self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
+        self._t0 = time.time()    # بداية الطلب — لقياس الزمن في log_request
         parsed = urllib.parse.urlsplit(self.path)
         return parsed.path, urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
 
