@@ -33,7 +33,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 private const val TAG = "FirebaseAiLogicClient"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
+private const val PRIMARY_TIMEOUT_MS = 10_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
