@@ -340,6 +340,127 @@ def walk_rooms(rows):
     snap("rooms_inside_hand")
 
 
+def _record(rows, name, path, ok_note=""):
+    """يسجّل صف لصورة واحدة بنفس قواعد المشوار: postprocess + حكم القرص."""
+    if not path:
+        rows.append((name, "FAIL", "مفيش صورة" + (" · " + ok_note if ok_note else "")))
+        return False
+    post_ok, post_why = postprocess(path)
+    if not post_ok:
+        rows.append((name, "FAIL", post_why))
+        Q.note("شاشة %s → FAIL %s" % (name, post_why))
+        return False
+    t = texts()
+    rows.append((name, "OK", (" | ".join(t[:4])[:120]
+                              + (" · " + ok_note if ok_note else ""))))
+    Q.note("شاشة %s → OK %s" % (name, ok_note))
+    return True
+
+
+def walk_widget(rows):
+    """ودجت «مهام النهارده» على الهوم سكرين (عيب ٦٧).
+
+    المشوار بيفتح شاشات التطبيق بالـdeep link وبس — عمره ما خرج للهوم سكرين
+    ولا ضاف ودجت، فالعيب ده كان من غير لقطة في ٦٥ رن. هنا: نفتح شاشة الودجت،
+    نضيف ودجت «مهام النهارده» (تالت واحد في القايمة — تحت الطية)، نروح للهوم
+    سكرين بـKEYCODE_HOME، نستنى اللانشر يحدّث الودجت، وبعدها نصوّر الهوم سكرين.
+    """
+
+    def _find_widget():
+        """(nodes, node العنوان, node زر الإضافة) لودجت «مهام النهارده»."""
+        nodes = Q.dump_ui()
+        title = None
+        for n in nodes:
+            t = (n.get("text") or "")
+            if "مهام النهارده" in t or "مهام اليوم" in t:
+                title = n
+                break
+        if title is None:
+            return nodes, None, None
+        l, top, r, b = _bounds_of(title)
+        if None in (l, top, r, b):
+            return nodes, title, None
+        ty = (top + b) // 2
+        best = None
+        for n in nodes:
+            t = (n.get("text") or "")
+            if "ضيف" not in t:
+                continue
+            nl, nt, nr, nb = _bounds_of(n)
+            if None in (nl, nt, nr, nb):
+                continue
+            cy = (nt + nb) // 2
+            # الزر بتاع نفس الودجت = أول «ضيف» تحت العنوان (الودجت تحت بعض).
+            if cy > ty and (best is None or cy < best[0]):
+                best = (cy, n)
+        return nodes, title, (best[1] if best else None)
+
+    open_route("app_widgets", wait=3.0)
+    time.sleep(1.5)
+    clear_blockers()
+    nodes, title, add = _find_widget()
+    for _ in range(3):
+        if add is not None:
+            break
+        # ودجت «مهام النهارده» تالت واحد — تحت الطية. بنسحب القايمة لفوق.
+        Q.sh("adb shell input swipe 540 1450 540 750 350")
+        time.sleep(1.3)
+        nodes, title, add = _find_widget()
+    if title is None:
+        rows.append(("widget_tasks", "NO-WIDGET-CARD",
+                     "شاشة الودجت مافيهاش كارت «مهام النهارده» — مفيش لقطة"))
+        Q.note("ودجت: مفيش كارت «مهام النهارده» على شاشة الودجت")
+        return False
+    if add is not None:
+        _tap_node(nodes, add, 2.5)
+    else:
+        Q.note("ودجت: مفيش زر «ضيف» تحت كارت «مهام النهارده» — بدوس على الكارت")
+        _tap_node(nodes, title, 2.5)
+    # دايالوج النظام: «إضافة الودجت للشاشة الرئيسية؟»
+    Q.tap_text("إضافة", "Add", "أضف", "موافق", "تمام", "OK", wait=2.0, optional=True)
+    time.sleep(2.0)
+    Q.sh("adb shell input keyevent 3")     # 3 = KEYCODE_HOME
+    time.sleep(3.5)                        # اللانشر بياخد وقت يحدّث الودجت
+    home = " ".join(texts())
+    added = ("مهام النهارده" in home) or ("مهام اليوم" in home)
+    path = Q.shot("screen_widget_tasks")
+    ok = _record(rows, "widget_tasks", path,
+                 "هوم سكرين بعد إضافة الودجت" if added
+                 else "هوم سكرين — الودجت ما بانش")
+    if not added and rows:
+        rows[-1] = ("widget_tasks", "NOT_ADDED",
+                    "الودجت ما بانش على الهوم سكرين · " + rows[-1][2][:140])
+        Q.note("ودجت: مفيش «مهام النهارده» على الهوم سكرين بعد الإضافة")
+    return ok
+
+
+def walk_pdf_tabs(rows):
+    """استوديو PDF: شريط التصنيفات مسحوب لآخره (عيب ٤٢).
+
+    اللقطة العادية بتاخد الشريط في أوله، فآخر شريحة بتطلع مقطوعة على الحافة.
+    السؤال: القطع من التصميم ولا من إن الشريط مش مسحوب؟ بنسحب الشريط لآخره
+    (من اليمين للشمال — الواجهة RTL) وبنصوّر تاني.
+    """
+    open_route("pdf_studio", wait=3.0)
+    time.sleep(1.0)
+    clear_blockers()
+    y = None
+    for n in Q.dump_ui():
+        t = (n.get("text") or "")
+        if "الضغط والحجم" in t or "القراءة والتحرير" in t:
+            nl, nt, nr, nb = _bounds_of(n)
+            if None not in (nl, nt, nr, nb):
+                y = (nt + nb) // 2
+                break
+    if y is None:
+        y = 866                            # ارتفاع الشريط في شاشة ١٠٨٠×١٩٢٠
+    for _ in range(3):
+        Q.sh("adb shell input swipe 950 %d 130 %d 350" % (y, y))
+        time.sleep(1.0)
+    path = Q.shot("screen_pdf_tabs_end")
+    return _record(rows, "pdf_tabs_end", path, "الشريط مسحوب لآخره (y=%s)" % y)
+
+
 # ---- الشيتات اللي بتغطي الشاشة قبل التصوير ----
 # رن ٥: شيت «نظام إنذار ذكي». رن ٦: قفلناه فطلع شيت «تحديد الموقع» — whack-a-mole.
 # الحل مش «دوس على أي Dialog»: قايمة نصوص معروفة، وأي واحدة فيها = الشاشة مش
@@ -1125,6 +1246,16 @@ def main():
         if DURATIONS:
             slow = sorted(DURATIONS, reverse=True)[:5]
             DIAG.append("أبطأ الشاشات: " + " · ".join("%s %.0fث" % (r, d) for d, r in slow))
+        # عيب ٦٧ و٤٢: خطوتين محتاجين مشي مش موجود في المسار العادي.
+        # مرة واحدة بس في آخر دفعة — الرن بيمشي ٤ دفعات على نفس الجهاز.
+        if (STALL[0] is None and not login_failed and not args.only
+                and args.batch == args.batches - 1):
+            for _step in (walk_widget, walk_pdf_tabs):
+                try:
+                    _step(rows)
+                except Exception as exc:  # noqa: BLE001
+                    rows.append((_step.__name__, "CRASH", str(exc)[:140]))
+                    Q.note("خطوة %s وقعت: %s" % (_step.__name__, exc))
         server_ok = (os.environ.get("SERVER_OK", "true").lower() == "true")
         if not server_ok:
             rows.append(("rooms", "SKIP_SERVER",
