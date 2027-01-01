@@ -644,16 +644,27 @@ def run_ask(question, wait_s=75, tag="ask", via_intent=False):
     التطبيق نفسه يبعت السؤال لفهيم — من غير لوحة مفاتيح ولا كتابة.
     (الخطاف موجود بس في نسخ debug.)
     """
+    # شيت الموقع وأي دايلوج بيغطّي الشاشة لازم يتقفلوا الأول — رن ask-debug ١
+    # وقف على «تحديد الموقع» بدل شاشة فهيم.
+    try:
+        grant_location()
+        dismiss_permission_dialogs()
+        clear_blockers()
+    except Exception as exc:  # noqa: BLE001
+        Q.note("فهم: تعذّر تقفيل الدايلوجات: %s" % exc)
     open_route("ai", wait=7)
     time.sleep(2)
     text_before = " ".join(texts())
+    Q.note("فهم: الشاشة قبل السؤال = %s" % text_before[:120])
 
     if via_intent:
         q = question.replace('"', "")
         Q.sh('adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT "%s"'
              % (Q.PKG, q), timeout=30)
         Q.note("فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = %r" % q[:60])
-        time.sleep(5)
+        time.sleep(6)
+        _rc, hook, _e = Q.sh("adb logcat -d -v brief -t 300 | grep -iE 'GamesQuestions|fahim prompt' | tail -5", timeout=25)
+        Q.note("فهم: أثر الخطاف في اللوج = %s" % ((hook or "").strip()[:200] or "مفيش"))
     else:
         got = _type_and_verify(question, tag)
         if not got:
