@@ -90,9 +90,11 @@ jobs:
         env:
           # رقم النسخة مصدره الـCI (طلب المالك، 2027-01-01): عدّاد الرن + 1000
           # عشان يزيد في كل بناء وما ينزلش أبدًا عن آخر نسخة اتسلّمت (1004).
-          MUTAALIM_VERSION_CODE: ${{ 1000 + github.run_number }}
+          # الجمع بيتعمل في bash — تعبيرات GitHub رفضت `1000 + github.run_number`.
+          MUTAALIM_RUN_NUMBER: ${{ github.run_number }}
         run: |
           set +e
+          export MUTAALIM_VERSION_CODE=$((1000 + MUTAALIM_RUN_NUMBER))
           gradle :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-build.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
@@ -365,8 +367,9 @@ jobs:
 
       - name: Build release APK signed with the repository keystore
         env:
-          MUTAALIM_VERSION_CODE: ${{ 1000 + github.run_number }}
+          MUTAALIM_RUN_NUMBER: ${{ github.run_number }}
         run: |
+          export MUTAALIM_VERSION_CODE=$((1000 + MUTAALIM_RUN_NUMBER))
           set +e
           gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-release.log
           status=${PIPESTATUS[0]}
