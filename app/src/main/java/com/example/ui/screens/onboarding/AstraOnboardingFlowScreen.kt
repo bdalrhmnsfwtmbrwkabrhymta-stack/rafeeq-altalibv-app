@@ -273,11 +273,13 @@ fun AstraOnboardingFlowScreen(
                 Spacer(modifier = Modifier.height(18.dp))
             }
 
-            // Step content area
+            // Step content area — centred vertically: a short step sat at the
+            // top and left half the screen blank under it (quality review).
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
             ) {
                 AnimatedContent(
                     targetState = currentStep,
@@ -457,25 +459,11 @@ private fun StepWelcomeGoogleAndName(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(10.dp))
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = OnboardingSelectedCardBg,
-            border = BorderStroke(1.2.dp, OnboardingPrimaryBlue.copy(alpha = 0.45f))
-        ) {
-            Text(
-                text = "أهلًا بك في متعلم ✨",
-                color = OnboardingPrimaryBlue,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "أهلًا بك في متعلم!\nلنبنِ خطتك الدراسية معًا",
             color = OnboardingDeepText,
