@@ -3,7 +3,7 @@
 | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
 | fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحر |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+| home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
 | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
 | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
@@ -13,9 +13,9 @@
 | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 
-**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
+**صور سليمة على القرص (>٥ ك.ب): 12** · كل ملفات PNG: 12 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
 ### mResumedActivity في آخر الرن
 ```
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 10:11:06.418   334 10598 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
-01-01 10:11:06.418   334 10599 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:11:06.419   334 10600 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:11:06.419   334 10600 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7de750e92b70
-01-01 10:11:06.419   334 10600 I resolv  : doQuery: rcode=0, ancount=1, return value=63
-01-01 10:11:06.419   334 10599 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7de750e921d0
-01-01 10:11:06.419   334 10599 I resolv  : doQuery: rcode=0, ancount=1, return value=75
-01-01 10:11:06.419   987 10589 D TrafficStats: tagSocket(68) with statsTag=0xffffff81, statsUid=-1
-01-01 10:11:06.442   987 10588 D NetworkMonitor/100: PROBE_HTTPS https://www.google.com/generate_204 time=44ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Alt-Svc=[h3=":443"; ma=2592000,h3-29=":443"; ma=2592000], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 01 Jan 2027 10:11:06 GMT], X-Android-Received-Millis=[1798798266441], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798798266428]}
-01-01 10:11:06.443   987 10587 D NetworkMonitor/100: isCaptivePortal: isSuccessful()=true isPortal()=false RedirectUrl=null isPartialConnectivity()=false Time=62ms
-01-01 10:11:06.444   521   764 D ConnectivityService: [100 WIFI] validation passed
-01-01 10:11:06.445   334 10601 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:11:06.446   334 10602 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:11:06.446   334 10602 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7de890e8ea50
-01-01 10:11:06.446   334 10602 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:11:06.446   334 10603 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:11:06.446   334 10603 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7de890e8c410
-01-01 10:11:06.446   334 10603 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:11:06.525   987 10589 D NetworkMonitor/100: PROBE_HTTP http://connectivitycheck.gstatic.com/generate_204 time=107ms ret=204 request={Connection=[close], User-Agent=[Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.32 Safari/537.36]} headers={null=[HTTP/1.1 204 No Content], Connection=[close], Content-Length=[0], Cross-Origin-Resource-Policy=[cross-origin], Date=[Fri, 01 Jan 2027 10:11:06 GMT], X-Android-Received-Millis=[1798798266524], X-Android-Response-Source=[NETWORK 204], X-Android-Selected-Protocol=[http/1.1], X-Android-Sent-Millis=[1798798266441]}
-01-01 10:11:07.095   835   835 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 10:42:17.417 10546 10564 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {3fc58f1} sending message to a Handler on a dead thread
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Handler.post(Handler.java:435)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.HandlerExecutor.execute(HandlerExecutor.java:41)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.init(AccessibilityService.java:2886)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.accessibilityservice.IAccessibilityServiceClient$Stub.onTransact(IAccessibilityServiceClient.java:235)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+01-01 10:42:17.417 10546 10564 W MessageQueue: 	at android.os.Binder.execTransact(Binder.java:1275)
+01-01 10:42:17.417 10546 10564 W Binder  : Caught a RuntimeException from the binder stub implementation.
+01-01 10:42:17.417 10546 10564 W Binder  : java.util.concurrent.RejectedExecutionException: Handler (android.os.Handler) {3fc58f1} is shutting down
+01-01 10:42:17.417 10546 10564 W Binder  : 	at android.os.HandlerExecutor.execute(HandlerExecutor.java:42)
+01-01 10:42:17.417 10546 10564 W Binder  : 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.init(AccessibilityService.java:2886)
+01-01 10:42:17.417 10546 10564 W Binder  : 	at android.accessibilityservice.IAccessibilityServiceClient$Stub.onTransact(IAccessibilityServiceClient.java:235)
+01-01 10:42:17.417 10546 10564 W Binder  : 	at android.os.Binder.execTransactInternal(Binder.java:1344)
+01-01 10:42:17.417 10546 10564 W Binder  : 	at android.os.Binder.execTransact(Binder.java:1275)
+01-01 10:42:17.418 10546 10546 D AndroidRuntime: Shutting down VM
+01-01 10:42:18.370   518  2158 D OomAdjuster: Not killing cached processes
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1012ms
-- أبطأ الشاشات: home 16ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1027ms
+- أبطأ الشاشات: home 17ث
