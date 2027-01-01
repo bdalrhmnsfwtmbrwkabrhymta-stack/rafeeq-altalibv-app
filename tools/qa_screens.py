@@ -586,43 +586,67 @@ def prepare_app():
 
 
 
+def _find_input(nodes):
+    """خانة الكتابة في شاشة فهيم: Compose بيعرضها EditText أحيانًا، وأحيانًا
+    View عادي بالـhint. بنجرّب الكلاس، وبعدين الـhint، وبعدين العلم editable."""
+    for n in nodes:
+        if "EditText" in (n.get("class") or ""):
+            return n
+    for n in nodes:
+        t = (n.get("text") or "") + " " + (n.get("desc") or "")
+        if "اكتب سؤالك" in t or "اكتب سؤال" in t or "سؤالك في أي مادة" in t:
+            return n
+    for n in nodes:
+        if n.get("editable"):
+            return n
+    return None
+
+
+def _find_send(nodes):
+    for n in nodes:
+        t = (n.get("text") or "").strip()
+        d = (n.get("desc") or "")
+        if t in ("اسأل سؤال", "إرسال", "ارسال") or "إرسال" in d or "send" in d.lower():
+            return n
+    return None
+
+
 def run_ask(question, wait_s=75, tag="ask"):
     """اختبار فهيم الحقيقي: يفتح شاشة فهيم، يكتب سؤال، يبعت، ويستنى الرد.
 
     `adb shell input text` مش بيكتب عربي، فالسؤال لازم يكون ASCII.
-    بيرجّع (قبل, بعد, نص_الشاشة_بعد, سطور_اللوج).
     """
-    open_route("ai", wait=7)
+    open_route("ai", wait=8)
     time.sleep(2)
     nodes = Q.dump_ui()
-    ed = None
-    for n in nodes:
-        cls = (n.get("class") or "")
-        if "EditText" in cls:
-            ed = n
-            break
-    if ed is None:
-        Q.note("فهم: مفيش خانة كتابة في الشاشة")
-        return None, None, " ".join(texts())[:200], ""
-    _tap_node(nodes, ed, wait=1.8)
+    ed = _find_input(nodes)
+    if ed is not None:
+        _tap_node(nodes, ed, wait=1.8)
+    else:
+        # خانة الكتابة ثابتة في آخر الشاشة (شوف لقطة شاشة فهيم): 540,1760 من 1080x1920
+        Q.sh("adb shell input tap 540 1760")
+        time.sleep(1.5)
+        nodes = Q.dump_ui()
+        ed = _find_input(nodes)
+        if ed is not None:
+            _tap_node(nodes, ed, wait=1.2)
+    Q.note("فهم: خانة الكتابة %s" % ("اتلقيت" if ed is not None else "مش في الشجرة — دوسنا بالإحداثيات"))
+
     typed = question.replace(" ", "%s")
     Q.sh("adb shell input text \"%s\"" % typed.replace('"', ''), timeout=30)
     time.sleep(1.5)
     before = Q.shot(tag + "_typed")
     text_before = " ".join(texts())
+    Q.note("فهم: بعد الكتابة — %s" % text_before[:200])
 
     nodes = Q.dump_ui()
-    btn = None
-    for n in nodes:
-        t = (n.get("text") or "").strip()
-        d = (n.get("desc") or "")
-        if t in ("اسأل سؤال", "إرسال", "ارسال") or "send" in d.lower() or "إرسال" in d:
-            btn = n
-            break
-    if btn is None:
-        Q.note("فهم: مفيش زرار إرسال")
-        return before, None, text_before[:400], ""
-    _tap_node(nodes, btn, wait=2.0)
+    btn = _find_send(nodes)
+    if btn is not None:
+        _tap_node(nodes, btn, wait=2.0)
+        Q.note("فهم: دوسنا زرار الإرسال من الشجرة")
+    else:
+        Q.sh("adb shell input tap 105 1760")
+        Q.note("فهم: مفيش زرار في الشجرة — دوسنا الإرسال بالإحداثيات")
 
     deadline = time.time() + wait_s
     while time.time() < deadline:
@@ -635,8 +659,10 @@ def run_ask(question, wait_s=75, tag="ask"):
                 break
     after = Q.shot(tag + "_answer")
     final_text = " ".join(texts())
-    _rc, log, _e = Q.sh("adb logcat -d -v brief | grep -iE 'fahim|gemini|generativemodel|appcheck|403|429|permission_denied' | tail -40", timeout=30)
-    return before, after, final_text[:800], log[-3000:]
+    _rc, log, _e = Q.sh("adb logcat -d -v brief -t 400", timeout=40)
+    keep = [l for l in (log or "").splitlines()
+            if any(k in l.lower() for k in ("fahim", "gemini", "generative", "appcheck", "403", "429", "permission_denied", "http"))]
+    return before, after, final_text[:800], "\n".join(keep)[-3000:]
 
 
 def main():
