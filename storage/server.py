@@ -4814,6 +4814,8 @@ MEDIA_SAFE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,180}$")
 # Public ids never start with "_" or ".": a stray _tmp/_probe file that gets uploaded
 # can never be served through the public routes below.
 MEDIA_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+APP_DIR = os.environ.get("RAFIQ_APP") or os.path.join(BASE_DIR, "app")
+APP_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 _MEDIA_ETAG = {}
 
 
@@ -6093,6 +6095,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/media/"):
             self.handle_media_get(path, query, head_only=False)
             return
+        if path.startswith("/app/"):
+            self.handle_app_get(path, head_only=False)
+            return
         # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
         if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
             self.uid = None
@@ -6493,9 +6498,55 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/media/"):
             self.handle_media_get(path, query, head_only=True)
             return
+        if path.startswith("/app/"):
+            self.handle_app_get(path, head_only=True)
+            return
         self.send_response(501)
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def handle_app_get(self, path, head_only=False):
+        """GET/HEAD /app/... — public read of the app update files.
+
+        Two things live here: latest.json (the version manifest the app polls) and
+        the apk itself. Public on purpose: the app checks for an update before it
+        has any account. Only flat file names are served, never a subpath.
+        """
+        name = path[len("/app/"):].strip("/")
+        if not name or "/" in name or not APP_FILE_RE.match(name):
+            self._reject(404, "not found")
+            return
+        absolute = os.path.join(APP_DIR, name)
+        if not os.path.isfile(absolute):
+            self._reject(404, "not found")
+            return
+        if name.endswith(".json"):
+            self._send_app_json(absolute, head_only=head_only)
+            return
+        kind = ("application/vnd.android.package-archive"
+                if name.endswith(".apk") else None)
+        self._media_send(absolute, head_only=head_only, content_type=kind)
+
+    def _send_app_json(self, absolute, head_only=False):
+        """الملف بيتقرا من القرص كل طلب — تعديله ما بيحتاجش restart."""
+        try:
+            with open(absolute, "rb") as handle:
+                body = handle.read()
+        except OSError as error:
+            LOG.warning("app json مش مقروء %s: %s", absolute, error)
+            self._reject(500, "الملف مش مقروء")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache, max-age=0")
+        self.end_headers()
+        if head_only:
+            return
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            LOG.info("app json cut: %s", os.path.basename(absolute))
 
     def handle_media_get(self, path, query, head_only=False):
         """GET/HEAD /media/... - public read, refuses anything outside media/."""
@@ -6599,7 +6650,7 @@ class Handler(BaseHTTPRequestHandler):
         if filled:
             LOG.info("catalog: اتضاف url لـ%d عنصر من %d", filled, len(items))
 
-    def _media_send(self, absolute, head_only=False):
+    def _media_send(self, absolute, head_only=False, content_type=None):
         try:
             size = os.path.getsize(absolute)
         except OSError:
@@ -6651,7 +6702,7 @@ class Handler(BaseHTTPRequestHandler):
             status = 206
         length = end - start + 1 if size > 0 else 0
         self.send_response(status)
-        self.send_header("Content-Type", media_content_type(absolute))
+        self.send_header("Content-Type", content_type or media_content_type(absolute))
         self.send_header("Content-Length", str(length))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Cache-Control", MEDIA_CACHE)
