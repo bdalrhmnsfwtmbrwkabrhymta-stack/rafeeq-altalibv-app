@@ -2,18 +2,18 @@ package com.example.ui.screens.ai
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -118,6 +118,7 @@ private val KeyTermAccent = Color(0xFF1D4ED8)
  * - في حالة النجاح: شارة المادة + العنوان + الافتراض (إن وُجد) + مصطلحات مهمة + القاعدة/القانون (بنفسجي-نيلي)
  *   + الخطوات المرقمة (تركوازي) + النتيجة النهائية (أخضر زمردي) + الغلطة الشائعة (أحمر مرجاني) + زر «عرض على السبورة».
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FahimBookPageReplyCard(
     message: FahimChatMessage,
@@ -333,11 +334,12 @@ fun FahimBookPageReplyCard(
                                 color = KeyTermAccent
                             )
                         }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        // الشرايح بتلف على سطرين بدل ما تخرج بره الشاشة (طلب المالك،
+                        // 2027-01-01): التمرير الأفقي كان بيقصّ أول شريحة من الشمال.
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             bookPage.keyTerms.forEach { term ->
                                 Surface(
