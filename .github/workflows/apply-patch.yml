@@ -50,11 +50,12 @@ jobs:
             [ -z "$paths" ] && break
             bin=""
             for f in $paths; do
-              if git diff --numstat -- "$f" | grep -qE '^-'; then
-                bin="$bin $f"
-              else
-                TEXT="$TEXT $f"
-              fi
+              case "$f" in
+                *.png|*.jpg|*.jpeg|*.webp|*.gif|*.ogg|*.mp3|*.wav|*.m4a|*.aac|*.ttf|*.otf|*.zip|*.pdf|*.mp4|*.bin|*.so|*.jar|*.keystore|*.webp)
+                  bin="$bin $f" ;;
+                *)
+                  if git diff --numstat -- "$f" | grep -qE '^-'; then bin="$bin $f"; else TEXT="$TEXT $f"; fi ;;
+              esac
             done
             if [ -n "$TEXT" ]; then
               echo "TEXT CONFLICT:$TEXT"
