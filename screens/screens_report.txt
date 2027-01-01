@@ -4,26 +4,26 @@
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
 | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
 | library | OK | مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: عام / في صيغة الامتحان 🎯 / المكتبة |
-| shantaty | OK | (بدون علامة محددة) · 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
-| lectures_section | OK | (بدون علامة محددة) · سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
-| book_trainer | OK | (بدون علامة محددة) · ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
+| shantaty | OK | 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
+| lectures_section | OK | سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
+| book_trainer | OK | ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
 | games | OK | ألعاب المذاكرة والذكاء 🎮 / العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك / مخصص لصفك: الصف الثالث الثانوي 🏆 / التركيز ال |
-| educational_games_hub | OK | (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| plans | OK | (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| tools | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| account | NO-MARKER | نفس الصورة بالبايت (هاش مطابق) · مفيش علامة «حسابي» · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| telegram_link | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| irab | OK | (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| calculator | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| tasks | FAIL | مفيش صورة: مفيش صورة على القرص · (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| home_challenges | DUPLICATE | نفس الصورة بالبايت (هاش مطابق) · (بدون علامة محددة) · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
+| educational_games_hub | OK | (بدون علامة محددة) · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
+| plans | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
+| tools | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
+| account | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / أحمد محمود |
+| telegram_link | OK | (بدون علامة محددة) · اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
+| irab | OK | (بدون علامة محددة) · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
+| calculator | OK | (بدون علامة محددة) · الآلة الحاسبة / DEG / DEG / NORM |
+| tasks | OK | (بدون علامة محددة) · مهامي / ▶️ / 🌱 / النهارده |
+| home_challenges | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «ركض المتفوقين») |
 | quests | OK | 🧑‍🎓 / أحمد محمود / طالب مجتهد / 🥉 |
-| schedule | OK | (بدون علامة محددة) · نظمتهالك / الجدول الدراسي / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / الحصص الأسبوعي |
-| study_schedule_ai | OK | (بدون علامة محددة) · المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
-| pomodoro | OK | (بدون علامة محددة) · ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
+| schedule | OK | نظمتهالك / الجدول الدراسي / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / الحصص الأسبوعي |
+| study_schedule_ai | OK | المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
+| pomodoro | OK | ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 14** · كل ملفات PNG: 14 · الصفوف: 22 · صفوف OK بلا ملف: 8 · فيها مشكلة: 8
+**صور سليمة على القرص (>٥ ك.ب): 18** · كل ملفات PNG: 18 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
 ### mResumedActivity في آخر الرن
 ```
@@ -31,26 +31,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 09:03:08.765   334 11981 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:03:08.765   334 11980 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:03:08.765   334 11980 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:03:08.765   334 11980 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:03:09.386   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:03:09.784   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:03:09.799   831   900 D EGL_emulation: app_time_stats: avg=15481.59ms min=15481.59ms max=15481.59ms count=1
-01-01 09:03:09.803   831   900 D EGL_emulation: app_time_stats: avg=9782.67ms min=9782.67ms max=9782.67ms count=1
-01-01 09:03:10.389   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:03:10.776   334 11982 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:03:10.777   334 11984 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:03:10.777   334 11984 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:03:10.777   334 11984 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:03:10.778   334 11983 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:03:10.778   334 11983 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:03:10.778   334 11983 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:25:41.861   334 11843 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-01 10:25:42.137   334 11844 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:25:42.137   334 11846 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:25:42.137   334 11845 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:25:42.137   334 11846 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:25:42.137   334 11846 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:25:42.138   334 11845 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:25:42.138   334 11845 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:25:44.143   334 11851 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:25:44.143   334 11853 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:25:44.143   334 11853 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:25:44.143   334 11853 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:25:44.144   334 11852 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:25:44.144   334 11852 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:25:44.144   334 11852 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:25:44.567   520   921 D WifiNl80211Manager: Scan result ready event
+01-01 10:25:44.567   520   921 D WifiNative: Scan result ready event
+01-01 10:25:44.596   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 --------- beginning of kernel
-01-01 09:03:11.357     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
-01-01 09:03:11.392   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:03:11.810     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11985 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 10:25:45.590     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11854 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -62,34 +62,34 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1029ms
-- أبطأ الشاشات: games 23ث · educational_games_hub 17ث · home_challenges 17ث · plans 16ث · home 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1009ms
+- أبطأ الشاشات: games 29ث · calculator 18ث · schedule 18ث · home 18ث · educational_games_hub 18ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| chemistry | OK | (بدون علامة محددة) · الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
-| english_learning | OK | (بدون علامة محددة) · اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
-| computer_learning | OK | (بدون علامة محددة) · أساسيات الكمبيوتر / ١٠ وحدات • ٤٧ درس • بالعامية / اتعلمت ٠ من ٤٧ درس / ⁦0 / 47⁩ |
-| courses | OK | (بدون علامة محددة) · دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
-| flashcards | OK | (بدون علامة محددة) · استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
-| notes | OK | (بدون علامة محددة) · الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
-| whiteboard | OK | (بدون علامة محددة) · السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
+| chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
+| english_learning | OK | اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
+| computer_learning | OK | أساسيات الكمبيوتر / ١٠ وحدات • ٤٧ درس • بالعامية / اتعلمت ٠ من ٤٧ درس / ⁦0 / 47⁩ |
+| courses | OK | دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
+| flashcards | OK | استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
+| notes | OK | الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
+| whiteboard | OK | السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
 | pdf_studio | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-| grade_selection | OK | (بدون علامة محددة) · المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
-| prayer | OK | (بدون علامة محددة) · صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
-| qibla | OK | (بدون علامة محددة) · موقعك الحالي / ميدان التحرير / مصر • تحديد تلقائي / مدينة / 136° |
-| afkar_mutallim | OK | (بدون علامة محددة) · أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
+| grade_selection | OK | المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
+| prayer | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (شاشة azkar) |
+| qibla | OK | موقعك الحالي / ميدان التحرير / مصر • تحديد تلقائي / مدينة / 136° |
+| afkar_mutallim | OK | أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
 | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
-| study_tools | OK | (بدون علامة محددة) · أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة |
-| study_timer | OK | (بدون علامة محددة) · مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
-| study_inheritance | OK | (بدون علامة محددة) · حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
-| study_irab | OK | (بدون علامة محددة) · الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
-| study_dictionary | OK | (بدون علامة محددة) · القاموس الشامل / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
-| study_scanner | OK | (بدون علامة محددة) · المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
+| study_tools | OK | أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة |
+| study_timer | OK | مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
+| study_inheritance | OK | حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
+| study_irab | OK | الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
+| study_dictionary | OK | القاموس الشامل / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
+| study_scanner | OK | المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 33** · كل ملفات PNG: 33 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+**صور سليمة على القرص (>٥ ك.ب): 36** · كل ملفات PNG: 36 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
 ### mResumedActivity في آخر الرن
 ```
@@ -97,26 +97,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 09:10:45.869   518   762 D ConnectivityService: [100 WIFI] validation failed
-01-01 09:10:46.506   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:10:46.529   334 16674 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:10:46.530   334 16676 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:10:46.530   334 16675 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:10:46.530   334 16675 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:10:46.530   334 16675 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:10:46.531   334 16676 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:10:46.531   334 16676 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:10:47.508   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:10:48.510   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:10:48.539   334 16677 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:10:48.539   334 16679 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:10:48.539   334 16679 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:10:48.539   334 16679 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:10:48.539   334 16678 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:10:48.539   334 16678 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:10:48.539   334 16678 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:34:02.544   334 16974 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-01 10:34:02.544   334 16974 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-01 10:34:02.582   334 16976 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:34:02.583   334 16978 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:34:02.583   334 16977 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:34:02.583   334 16977 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:34:02.583   334 16978 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:34:02.583   334 16978 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:34:02.584   334 16977 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:34:03.379   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 10:34:04.588   334 16983 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:34:04.589   334 16985 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:34:04.589   334 16985 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:34:04.589   334 16985 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:34:04.589   334 16984 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:34:04.589   334 16984 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:34:04.589   334 16984 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:34:05.977   837   837 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
 --------- beginning of kernel
-01-01 09:10:49.121     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16680 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 10:34:06.262     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16986 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -127,34 +127,34 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1001ms
-- أبطأ الشاشات: qibla 20ث · afkar_mutallim 15ث · whiteboard 15ث · prayer 15ث · pdf_studio 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1003ms
+- أبطأ الشاشات: qibla 23ث · afkar_mutallim 18ث · study_timer 17ث · pdf_studio 17ث · whiteboard 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| study_files | OK | (بدون علامة محددة) · أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
-| study_translator | OK | (بدون علامة محددة) · المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
-| study_gpa | OK | (بدون علامة محددة) · المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
-| zakat | OK | (بدون علامة محددة) · حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
-| god_names | OK | (بدون علامة محددة) · الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
-| azkar | OK | (بدون علامة محددة) · أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-| quran | OK | (بدون علامة محددة) · ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
-| quran_audio | OK | (بدون علامة محددة) · التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
-| ai | OK | (بدون علامة محددة) · فهيم • المساعد الدراسي الذكي / متصل عبر Gemini AI • سبورة مبسطة / أهلًا بك مع فهيم! / سمّيه اللي أنت عايزه |
-| fahim_whiteboard | OK | (بدون علامة محددة) · سبورة فهيم / رسم حر / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف PDF |
-| copy | OK | (بدون علامة محددة) · مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
-| dictionary | OK | (بدون علامة محددة) · ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: ٦٤٥٣ / 3D printing / الطباعة ثلاثية الأبعاد |
-| numbers | OK | (بدون علامة محددة) · الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321)... |
+| study_files | OK | أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
+| study_translator | OK | المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
+| study_gpa | OK | المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
+| zakat | OK | حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
+| god_names | OK | الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
+| azkar | OK | أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
+| quran | OK | ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
+| quran_audio | OK | التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
+| ai | OK | فهيم • المساعد الدراسي الذكي / متصل عبر Gemini AI • سبورة مبسطة / أهلًا بك مع فهيم! / سمّيه اللي أنت عايزه |
+| fahim_whiteboard | OK | سبورة فهيم / رسم حر / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف PDF |
+| copy | OK | مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
+| dictionary | OK | ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: ٦٤٥٣ / 3D printing / الطباعة ثلاثية الأبعاد |
+| numbers | OK | الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321)... |
 | documents | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-| brain_games | OK | (بدون علامة محددة) · 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة ⁦1 / 10⁩ / ❤️ |
-| chess | OK | (بدون علامة محددة) · ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
-| habits | OK | (بدون علامة محددة) · 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
-| memory_book | OK | (بدون علامة محددة) · مكتبتك الدراسية والمستندات المعالجة / إضافة كتاب / كتاب طرق الحفظ (الأصلي) / كيف تتذكر كل ما تذاكره |
-| idea_vault | OK | (بدون علامة محددة) · 0 / الإجمالي / 0 / قيد التنفيذ |
+| brain_games | OK | 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة ⁦1 / 10⁩ / ❤️ |
+| chess | OK | ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
+| habits | OK | 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
+| memory_book | OK | مكتبتك الدراسية والمستندات المعالجة / إضافة كتاب / كتاب طرق الحفظ (الأصلي) / كيف تتذكر كل ما تذاكره |
+| idea_vault | OK | 0 / الإجمالي / 0 / قيد التنفيذ |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 52** · كل ملفات PNG: 52 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+**صور سليمة على القرص (>٥ ك.ب): 55** · كل ملفات PNG: 55 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
 
 ### mResumedActivity في آخر الرن
 ```
@@ -162,26 +162,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 09:18:24.636   334 21285 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-01-01 09:18:24.859   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:18:25.471   334 21290 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:18:25.472   334 21292 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:18:25.472   334 21292 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:18:25.472   334 21292 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:18:25.473   334 21291 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:18:25.473   334 21291 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:18:25.473   334 21291 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:18:25.861   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:18:26.863   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:18:27.481   334 21293 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:18:27.482   334 21295 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:18:27.482   334 21295 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:18:27.482   334 21295 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:18:27.482   334 21294 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:18:27.482   334 21294 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:18:27.482   334 21294 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:42:24.219   334 22027 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-01 10:42:25.216   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 10:42:25.680   334 22033 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:42:25.681   334 22035 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:42:25.681   334 22035 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:42:25.681   334 22035 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:42:25.681   334 22034 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:42:25.681   334 22034 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:42:25.681   334 22034 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:42:25.983   837   837 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 10:42:25.999   837   911 D EGL_emulation: app_time_stats: avg=8357.19ms min=50.86ms max=16663.52ms count=2
+01-01 10:42:27.688   334 22036 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:42:27.689   334 22038 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:42:27.689   334 22038 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:42:27.689   334 22038 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:42:27.689   334 22037 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:42:27.689   334 22037 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:42:27.689   334 22037 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 --------- beginning of kernel
-01-01 09:18:27.936     0     0 I logd    : logdr: UID=2000 GID=2000 PID=21296 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 10:42:27.959     0     0 I logd    : logdr: UID=2000 GID=2000 PID=22039 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -192,32 +192,32 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1031ms
-- أبطأ الشاشات: ai 20ث · chess 15ث · fahim_whiteboard 15ث · quran_audio 15ث · habits 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1021ms
+- أبطأ الشاشات: ai 25ث · chess 17ث · study_gpa 17ث · quran 17ث · numbers 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| image_ocr_summary | OK | (بدون علامة محددة) · تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا / اختيار من الاست |
+| image_ocr_summary | OK | تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا / اختيار من الاست |
 | addons | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
-| notification_reliability_check | OK | (بدون علامة محددة) · جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
-| app_diagnostics | OK | (بدون علامة محددة) · زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
-| settings | OK | (بدون علامة محددة) · الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
-| app_theme | OK | (بدون علامة محددة) · المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
-| app_look | OK | (بدون علامة محددة) · الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
-| app_sound | OK | (بدون علامة محددة) · الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / الصوت الأساسي |
-| app_widgets | OK | (بدون علامة محددة) · ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
-| onboarding | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: (بدون علامة محددة) · 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
+| notification_reliability_check | OK | جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
+| app_diagnostics | OK | زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
+| settings | OK | الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
+| app_theme | OK | المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
+| app_look | OK | الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
+| app_sound | OK | الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / الصوت الأساسي |
+| app_widgets | OK | ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
+| onboarding | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
-| exam_simulator | OK | (بدون علامة محددة) · لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-| login | OK | (بدون علامة محددة) · أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.085352@example.com / تذكرني |
-| register | OK | (بدون علامة محددة) · إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
-| feedback | OK | (بدون علامة محددة) · مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
-| subscription | OK | (بدون علامة محددة) · الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
-| privacy | OK | (بدون علامة محددة) · سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
+| exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.101529@example.com / تذكرني |
+| register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
+| feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
+| subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
+| privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 66** · كل ملفات PNG: 66 · الصفوف: 19 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+**صور سليمة على القرص (>٥ ك.ب): 69** · كل ملفات PNG: 69 · الصفوف: 19 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
 ### mResumedActivity في آخر الرن
 ```
@@ -225,26 +225,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 09:25:15.074   334 25420 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-01-01 09:25:15.597   334 25426 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:25:15.598   334 25428 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:25:15.598   334 25427 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:25:15.598   334 25427 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:25:15.598   334 25427 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:25:15.598   334 25428 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:25:15.598   334 25428 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:25:15.876   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:25:16.878   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 09:25:17.607   334 25429 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 09:25:17.607   334 25430 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 09:25:17.607   334 25431 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 09:25:17.607   334 25431 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d86503f0
-01-01 09:25:17.607   334 25431 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:25:17.608   334 25430 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7dc7d864c2b0
-01-01 09:25:17.608   334 25430 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 09:25:17.878   831   831 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 10:49:52.096   334 26505 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-01 10:49:52.608   334 26508 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:49:52.609   334 26509 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:49:52.609   334 26509 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:49:52.609   334 26509 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:49:52.609   334 26510 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:49:52.609   334 26510 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:49:52.609   334 26510 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:49:53.011   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 10:49:54.614   334 26513 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 10:49:54.615   334 26515 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 10:49:54.615   334 26515 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
+01-01 10:49:54.615   334 26515 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 10:49:54.615   334 26514 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 10:49:54.615   334 26514 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
+01-01 10:49:54.616   334 26514 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 --------- beginning of kernel
-01-01 09:25:18.368     0     0 I logd    : logdr: UID=2000 GID=2000 PID=25432 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 10:49:55.830     0     0 I logd    : logdr: UID=2000 GID=2000 PID=26516 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 10:49:55.988   837   837 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 10:49:56.015   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 ```
 
 ### crash buffer: فاضي
@@ -255,5 +255,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1016ms
-- أبطأ الشاشات: onboarding 19ث · addons 15ث · login 15ث · exam_simulator 15ث · subscription 15ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1015ms
+- أبطأ الشاشات: onboarding 24ث · login 17ث · exam_simulator 17ث · addons 17ث · register 17ث
