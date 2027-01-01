@@ -1,12 +1,11 @@
 name: Apply team patch (temporary)
 
-# مؤقت (طلب المالك، 2027-01-01): بيطبّق باتش دفعات فريق متعلم (٢٥ كوميت)
-# بـgit am -3 على نفس الفرع، ويطبع مخرجات git am بالكامل عشان نعرف أي دفعة
-# فشلت وليه. بيتشال بعد ما يخلص.
+# مؤقت (طلب المالك، 2027-01-01): بيطبّق باتش دفعات فريق متعلم (٢٥ كوميت) بـgit am -3.
+# لو التعارض في ملفات **ثنائية** بس، بياخد نسخة الباتش (theirs) ويسجّل أسماءها
+# في الـsummary عشان المالك يراجعها. أي تعارض في ملف **نصي** بيوقّف العملية
+# ويبلّغ — النص محتاج قرار بني آدم.
 
 on:
-  # زرار Run workflow مش بيظهر لوركفلوز على فرع مش افتراضي، فالتشغيل
-  # بيحصل بتعديل الملف نفسه (نفس حل deliver-release.yml).
   push:
     branches: [audit-15day]
     paths:
@@ -34,31 +33,63 @@ jobs:
         run: |
           set +e
           set -uo pipefail
+          PATCH=ALL-BATCHES-33-47-07d2fb71.patch
           git config user.name "instinct-ci"
           git config user.email "ci@users.noreply.github.com"
           echo "HEAD before: $(git rev-parse HEAD)"
-          echo "commits before: $(git rev-list --count HEAD)"
-          ls -l ALL-BATCHES-33-47-07d2fb71.patch || true
-          git am -3 ALL-BATCHES-33-47-07d2fb71.patch > /tmp/am.log 2>&1
+          BEFORE=$(git rev-list --count HEAD)
+          echo "commits before: $BEFORE"
+          git am -3 "$PATCH" > /tmp/am.log 2>&1
           status=$?
-          set -e
-          echo "----- git am errors -----"
-          grep -nE "^(Applying|error:|fatal:|Patch failed|Failed to merge|CONFLICT|hint:|The copy of the patch)" /tmp/am.log | head -60
-          echo "----- git am exit: $status -----"
+          rounds=0
+          RESOLVED=""
+          TEXT=""
+          while [ "$status" -ne 0 ] && [ "$rounds" -lt 40 ]; do
+            rounds=$((rounds+1))
+            paths=$(git diff --name-only --diff-filter=U)
+            [ -z "$paths" ] && break
+            bin=""
+            for f in $paths; do
+              if git diff --numstat -- "$f" | grep -qE '^-'; then
+                bin="$bin $f"
+              else
+                TEXT="$TEXT $f"
+              fi
+            done
+            if [ -n "$TEXT" ]; then
+              echo "TEXT CONFLICT:$TEXT"
+              break
+            fi
+            echo "RESOLVED (binary, theirs):$bin"
+            RESOLVED="$RESOLVED$bin"
+            git checkout --theirs -- $bin
+            git add -- $bin
+            GIT_EDITOR=true git am --continue >> /tmp/am.log 2>&1
+            status=$?
+          done
+          AFTER=$(git rev-list --count HEAD)
+          echo "commits after: $AFTER"
+          echo "----- last errors -----"
+          grep -nE "^(error:|fatal:|CONFLICT|Patch failed)" /tmp/am.log | tail -20
           {
-            echo "### git am exit: $status"
+            echo "### git am exit: $status (rounds: $rounds)"
+            echo "- commits before: $BEFORE · after: $AFTER"
+            echo "- binary conflicts resolved with the patch's side:"
             echo '```'
-            grep -nE "^(Applying|error:|fatal:|Patch failed|Failed to merge|CONFLICT|hint:|The copy of the patch)" /tmp/am.log | head -60
+            for f in $RESOLVED; do echo "$f"; done
             echo '```'
-            echo "commits after: $(git rev-list --count HEAD)"
+            if [ -n "$TEXT" ]; then
+              echo "- TEXT conflicts (stopped, needs a human):"
+              echo '```'
+              for f in $TEXT; do echo "$f"; done
+              echo '```'
+            fi
+            echo '```'
+            grep -nE "^(error:|fatal:|CONFLICT|Patch failed)" /tmp/am.log | tail -20
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "commits after: $(git rev-list --count HEAD)"
           if [ "$status" -ne 0 ]; then
-            echo "----- conflicted files -----"
-            git status --porcelain || true
-            echo "----- failing patch -----"
-            git am --show-current-patch=diff | head -80 || true
-            echo "::error::git am failed at the commit above"
+            echo "::error::git am stopped with exit $status"
             exit 1
           fi
           git log --oneline -30
