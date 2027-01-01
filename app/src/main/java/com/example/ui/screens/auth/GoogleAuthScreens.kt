@@ -294,7 +294,8 @@ fun GoogleAuthGateScreen(
     initialMode: AuthGateMode = AuthGateMode.LOGIN,
     showBackButton: Boolean = false,
     onBack: () -> Unit = {},
-    onAuthenticated: () -> Unit = {}
+    onAuthenticated: () -> Unit = {},
+    onOpenLoginMethods: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isAuthLoading by viewModel.isAuthLoading.collectAsState()
@@ -948,6 +949,22 @@ fun GoogleAuthGateScreen(
                                 fontSize = 13.sp
                             ),
                             color = AuthBlueStart
+                        )
+                    }
+                }
+
+                if (onOpenLoginMethods != null) {
+                    TextButton(
+                        onClick = onOpenLoginMethods,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .testTag("btn_open_login_methods")
+                    ) {
+                        Text(
+                            text = "طرق دخول تانية",
+                            style = typography.bodySmall.copy(fontWeight = FontWeight.Medium, fontSize = 12.5.sp),
+                            color = AuthSubtitleColor
                         )
                     }
                 }

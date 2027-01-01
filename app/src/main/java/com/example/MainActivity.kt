@@ -787,7 +787,8 @@ fun MainAppContent(
         (firebaseUser == null || authFlowState is AuthAccountFlowState.Unauthenticated)
     ) {
         GoogleAuthGateScreen(
-            viewModel = mainViewModel
+            viewModel = mainViewModel,
+            onOpenLoginMethods = { currentRoute = "login_methods" }
         )
     } else if (!(((com.example.BuildConfig.DEBUG || com.example.BuildConfig.SCREENSHOT_MODE) && !com.example.BuildConfig.STORE_BUILD) && authFlowState is AuthAccountFlowState.DebugGuestMode) &&
         authFlowState is AuthAccountFlowState.Checking
@@ -1292,6 +1293,11 @@ fun MainAppContent(
                                 com.example.ui.navigation.AppDestination.EXAM_SIMULATOR -> com.example.ui.screens.exam.ExamSimulatorScreen(
                                     viewModel = mainViewModel,
                                     onNavigateBack = { currentRoute = "home" }
+                                )
+                                com.example.ui.navigation.AppDestination.LOGIN_METHODS -> com.example.ui.screens.auth.LoginMethodsScreen(
+                                    viewModel = mainViewModel,
+                                    onNavigateBack = { currentRoute = "home" },
+                                    onAuthenticated = { currentRoute = "home" }
                                 )
                                 com.example.ui.navigation.AppDestination.LOGIN -> GoogleAuthGateScreen(
                                     viewModel = mainViewModel,
