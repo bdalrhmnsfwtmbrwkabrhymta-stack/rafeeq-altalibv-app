@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.School
@@ -75,6 +77,13 @@ private val TourCards = listOf(
         tint = Color(0xFF1A6FE3)
     ),
     TourCard(
+        asset = "exams.png",
+        title = "الامتحانات",
+        line = "امتحان كامل من ملف PDF أو من موضوع تحدده — بنفس شكل ورقة المدرسة.",
+        icon = Icons.Default.Quiz,
+        tint = Color(0xFFE11D48)
+    ),
+    TourCard(
         asset = "home.png",
         title = "يومك كله في شاشة واحدة",
         line = "خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر.",
@@ -87,6 +96,13 @@ private val TourCards = listOf(
         line = "ملخصات وملفات وكتب مرتبة على موادك.",
         icon = Icons.Default.MenuBook,
         tint = Color(0xFF7C3AED)
+    ),
+    TourCard(
+        asset = "planner.png",
+        title = "خطتك الأسبوعية",
+        line = "الميدتيرم والفاينال وخطة ليلة الامتحان ومهام اليوم — كله في مكان واحد.",
+        icon = Icons.Default.CalendarMonth,
+        tint = Color(0xFF334155)
     ),
     TourCard(
         asset = "rooms.png",
