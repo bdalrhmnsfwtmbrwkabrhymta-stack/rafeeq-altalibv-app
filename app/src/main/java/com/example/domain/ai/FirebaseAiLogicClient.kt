@@ -51,10 +51,10 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
 )
 
 enum class AiConnectionStatus(val labelAr: String, val isConnected: Boolean) {
-    READY("متصل عبر Gemini AI", true),
+    READY("متصل", true),
     GENERATING("فهيم يفكر ويكتب الآن...", true),
     RECONNECTING("جارٍ التبديل للنموذج الاحتياطي...", true),
-    ERROR("تعذر الاتصال بـ Gemini AI", false)
+    ERROR("تعذر الاتصال", false)
 }
 
 data class FirebaseAiTextOutput(
@@ -336,30 +336,30 @@ object FirebaseAiLogicClient {
 
     fun formatArabicError(error: Throwable?): String {
         if (error == null) {
-            return "تعذر الحصول على رد من نموذج Gemini حاليًا. تأكد من اتصالك بالإنترنت وحاول مرة أخرى."
+            return "تعذر الحصول على رد من فهيم دلوقتي. اتأكد من اتصالك بالإنترنت وجرّب تاني."
         }
         val raw = error.message.orEmpty()
         val lower = raw.lowercase()
         return when {
             error is TimeoutCancellationException || error is RequestTimeoutException || error is SocketTimeoutException ||
                 "timeout" in lower || "deadline exceeded" in lower ->
-                "انتهت مهلة انتظار الرد من نموذج Gemini. تأكد من استقرار الإنترنت وحاول مرة أخرى."
+                "الرد اتأخر. اتأكد من استقرار الإنترنت وجرّب تاني."
             error is UnknownHostException || error is IOException && ("unable to resolve host" in lower || "failed to connect" in lower || "network" in lower) ->
                 "لا يوجد اتصال بالإنترنت حاليًا. وصّل الجهاز بالإنترنت ثم أعد المحاولة."
             "app check" in lower || "403" in lower ->
-                "تعذر التحقق من صلاحية الاتصال بـ محرك الذكاء الاصطناعي (خطأ 403 / App Check). تأكد من تفعيل محرك الذكاء الاصطناعي وإعدادات App Check للمشروع."
+                "تعذر الاتصال بخدمة فهيم. جرّب تاني بعد شوية."
             "api key" in lower || "401" in lower || "permission_denied" in lower ->
-                "مفتاح Gemini API غير صالح أو غير مفعّل. تحقق من إعداد GEMINI_API_KEY في Secrets أو تفعيل محرك الذكاء الاصطناعي."
+                "تعذر الاتصال بخدمة فهيم. جرّب تاني بعد شوية."
             error is QuotaExceededException || "429" in lower || "quota" in lower || "resource_exhausted" in lower ->
-                "تم الوصول للحد المؤقت لطلبات نموذج Gemini (خطأ 429). انتظر قليلًا ثم أعد المحاولة."
+                "الخدمة مشغولة دلوقتي. استنى شوية وجرّب تاني."
             "503" in lower || "overloaded" in lower || "unavailable" in lower ->
-                "خدمة Gemini مزدحمة مؤقتًا (خطأ 503). أعد المحاولة بعد لحظات."
+                "الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات."
             "400" in lower ->
-                "رفض الخادم صيغة الطلب (خطأ 400): ${raw.take(140)}"
+                "حصل خطأ في الطلب. جرّب تاني."
             raw.isNotBlank() ->
-                "حدث خطأ أثناء الاتصال بنموذج Gemini: ${raw.take(180)}"
+                "تعذر الاتصال بفهيم. جرّب تاني."
             else ->
-                "تعذر الاتصال بنموذج Gemini. تأكد من الإنترنت وحاول مرة أخرى."
+                "تعذر الاتصال بفهيم. اتأكد من الإنترنت وجرّب تاني."
         }
     }
 }

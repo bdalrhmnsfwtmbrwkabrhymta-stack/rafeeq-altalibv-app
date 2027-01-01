@@ -380,7 +380,7 @@ class GeminiAiRepository {
             val fbError = firebaseAttempt?.exceptionOrNull()?.let { CloudErrorMessages.forThrowable(it) }
             return@withContext Result.failure(
                 IllegalStateException(
-                    fbError ?: "تعذّر الاتصال بالمساعد الذكي (Firebase AI / Gemini). تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
+                    fbError ?: "تعذّر الاتصال بالمساعد الذكي. تحقق من الاتصال بالإنترنت وحاول مرة أخرى."
                 )
             )
         }
@@ -607,12 +607,13 @@ class GeminiAiRepository {
                 val errorReader = BufferedReader(InputStreamReader(connection.errorStream ?: connection.inputStream, "UTF-8"))
                 val errorText = errorReader.readText()
                 errorReader.close()
+                android.util.Log.w("GeminiAiRepository", "AI HTTP $responseCode: ${errorText.take(600)}")
                 val friendlyError = when (responseCode) {
-                    400 -> "طلب غير صالح أو بنية المدخلات غير مقبولة: $errorText"
-                    401, 403 -> "مفتاح Gemini API غير صالح أو غير مصرح له. يرجى تعديله في الإعدادات."
-                    429 -> "تم استنفاد الحصة المسموحة للطلبات (Quota Exceeded). يرجى الانتظار قليلًا أو تجربة مفتاح آخر."
-                    500, 503 -> "خوادم الذكاء الاصطناعي مشغولة حاليًا ($responseCode). يرجى إعادة المحاولة."
-                    else -> "خطأ في الاتصال بالذكاء الاصطناعي ($responseCode): $errorText"
+                    400 -> "حصل خطأ في الطلب. جرّب تاني."
+                    401, 403 -> "تعذر الاتصال بخدمة فهيم. جرّب تاني بعد شوية."
+                    429 -> "الخدمة مشغولة دلوقتي. استنى شوية وجرّب تاني."
+                    500, 503 -> "الخدمة مشغولة دلوقتي. جرّب تاني."
+                    else -> "تعذر الاتصال بفهيم. جرّب تاني."
                 }
                 Result.failure(Exception(friendlyError))
             }

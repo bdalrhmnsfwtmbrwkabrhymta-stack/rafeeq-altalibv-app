@@ -187,7 +187,7 @@ class FahimAiService(
                         return@withContext parsed
                     }
                     Log.e(FAHIM_TAG, "Structured JSON parse returned null from Firebase AI Logic response.")
-                    lastError = IllegalStateException("تعذر قراءة تنسيق الشرح العائد من نموذج Gemini. أعد المحاولة.")
+                    lastError = IllegalStateException("تعذر قراءة الشرح. جرّب تاني.")
                 },
                 onFailure = { err ->
                     if (err is CancellationException) throw err
@@ -226,7 +226,7 @@ class FahimAiService(
                     if (parsed != null) {
                         return@withContext parsed
                     }
-                    lastError = IllegalStateException("تعذر تحليل استجابة JSON من Gemini API.")
+                    lastError = IllegalStateException("تعذر تحليل الرد. جرّب تاني.")
                 },
                 onFailure = { err ->
                     if (err is CancellationException) throw err
@@ -240,7 +240,7 @@ class FahimAiService(
         val userFacingError = buildString {
             append(FirebaseAiLogicClient.formatArabicError(lastError))
             if (resolvedGeminiKey.isBlank() && !FirebaseAiLogicClient.isAvailable()) {
-                append("\nلم يتم العثور على مفتاح GEMINI_API_KEY في Secrets ولم يتم تهيئة محرك الذكاء الاصطناعي.")
+                append("\nخدمة فهيم مش متاحة دلوقتي. جرّب تاني بعد شوية.")
             }
         }
         FahimChatMessage(
