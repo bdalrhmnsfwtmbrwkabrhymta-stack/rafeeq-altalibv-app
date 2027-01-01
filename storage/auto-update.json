@@ -1,5 +1,21 @@
 {
- "version": "2027-01-01.4",
- "sha256": "8e9b06341db59dd4a1ac5b17b12583083b1065927095fc61ee91be01d2b9de40",
- "signature": "qplWlwKf6/gAgZwkTyWL2A4CynVFXoS8B+gJ56WHPcf4HnhQIWEM/1sYjcq3j+CLYfi2eq/xqK07ynvAD3Xxmz1VM9AaZ90+RcUDuO1U9N/pH7Ieoou0FCmyjXAySftLh/V3ey4ithLVnh0SPL4Ib73LzymFeJrIMx1z6ZwBndV2p+xmhE7Gg/LNmkhDVLsfRHgTltEKkDsQCtgsUMCz6LnAx98OnexmohzXUWPhXqBT3R/Bw0gPLPiD9qlSt4PEQaBBMLseWv5qQ+Kwhj3/baY65JJmf/WB4G9YapCigu2b/VNoOr8fVkd1ZOaIC275nmuH7MLNv3ezeRUKcO1YczVI8/Ypr9zgBgoSkHn4aj0qsOXTF2xF7fMsQIBXjS5CTxSw24h0OJdxzX0UY5COHaAyKxdUYaKWjfebVfCLRiLyybGquRV6yI8DvKK6yrnqyctIw7Se/5MuRbxpTxhjN0IwbB7pT9QpNF5Pqaw7CBZe+GY02Q0Kc3P2+3q1Oo7N"
+ "version": "2027-01-01.5",
+ "sha256": "5bbd69dc475fa4382f16b6c4e174e0ead8ebfa436326332afecc2cee453bda43",
+ "signature": "xUKjzxixIo/Es0g3b6yDfuPvDiV0v7jj6BuV7fe0R2rH/r8lU+ulTgknzGm7ugvoVSEi8pJCvlR/N/zShMVbCpFbOIaj0PdLo3HK3GITAvSiKbNFQlNft3nw2yyYFgxhw5M0RELN0a/dokwlXc7i5fcg1VcBZzZUUuK4RxZBk+dESEqCyJjPJ0YuExZUcjZtFz2K6TZ4uDPKvCKGSsy4FrbINl/CIzHKJIkZip7OOloIh9jjqJDvToEet9RGypiHlTWSYmH+OdMHBHdqAkXna8KUMlKsVQtTUGIppISY8Uq4hpLrA+aWiXGxig1mTK/zYHsm7+4s0bkHXZCiiRfFIsaGUg56AQl/Np6rb4ubQH7ACdlPpsuHK+0uVLNVc1fhn33qzDFqvNtBR7eWoL4aUiyPvZlndsULfTg+V7mmLtibrsILcvZT2Kf0x57R/B62lao9fSvOJs0qHMuoL7dBPBE+afNDs+i5kx0FS/IrSXlk1GIN8O3IeA3JyOVPz0Jh",
+ "app": {
+  "latest": {
+   "versionCode": 4006,
+   "versionName": "0.4.6",
+   "apk": "/app/rassala-4006.apk",
+   "sha256": "56ee8048fb122bfb6e512961a95021fc36b002d31bdf5e8e8ae8bdbb75b75aa2"
+  },
+  "files": [
+   {
+    "name": "rassala-4006.apk",
+    "sha256": "56ee8048fb122bfb6e512961a95021fc36b002d31bdf5e8e8ae8bdbb75b75aa2",
+    "url": "https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/zajil-download-manager/releases/download/rassala-test-34/rassala-release.apk"
+   }
+  ]
+ },
+ "app_signature": "cQzSQ2BKdCPzFT3Ighl+QSsrvLZS43yaYy9MeU9aRzgWY4eYDMOIq/SXj4JcVQ4RfJjPtaTdYj9eosKBBaBMTdJ/ArGQwnvZKCasUpnFpzeoXC/uvikrkc/8ktmSOuPwM0MN+Kgv38ochd6O1fH/iK5Hgxwc8mM+7vvytWP28ICyYh08/Fi+nAYDU/JLkQJY1BTu4L40J7mvXx/9hQ6aBy6b1deMihzT8DfdppMYSs4XQ1F2l/IU0YsA8I1mbUpVkMeS1rQnhvI4Y4cARTrnB95yit+2KI/TeE5f9rEi+tv5rWWiLC5BCkzF32GUXjbVrNKoF/FWyAG1fn7jltg6HSgGCjkoMxyOwnBPjbEbtNpixxHAIsBPVO33iZ+9iaGxdB0W/i3LEoyOmuOGBwjPp6CIIH6U7Fw8kV+uR4onFoS50UZuvduoAfGEHSHCOAn+IHcdolPKfO2E3uNlBX5NVKhzqdTwOiNz3BSxj8fOSftWvaw97OecVa1Q8rWRDbGN"
 }
