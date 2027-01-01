@@ -170,11 +170,11 @@ class FahimAiService(
                 temperature = 0.2f,
                 responseMimeType = "application/json",
                 responseSchema = targetSchema,
-                maxOutputTokens = 2048,
-                // رن ask-debug ٣: الرد وصل بعد ٤١ ثانية. مستوى التفكير LOW هو أكبر
-                // سبب للتأخير، وسقف التوكنز الكبير بيطوّل التوليد. MINIMAL + ٢٠٤٨
-                // بيقلل الزمن من غير ما نغيّر شكل الرد.
-                thinkingLevel = com.google.firebase.ai.type.ThinkingLevel.MINIMAL
+                maxOutputTokens = 2048
+                // ⚠️ متحطّش ThinkingLevel.MINIMAL هنا: النموذج gemini-4-hydrogen
+                // بيرفضها برسالة «Thinking level MINIMAL is not supported for this
+                // model» ويفشل النداء بالكامل (رن ask-debug ٤). نسيبها على
+                // الافتراضي (LOW) لحد ما نتأكد من المستويات المدعومة.
             )
             firebaseRes.fold(
                 onSuccess = { output ->
