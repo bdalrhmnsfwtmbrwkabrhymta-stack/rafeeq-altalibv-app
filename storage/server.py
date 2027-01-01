@@ -1113,6 +1113,488 @@ def deploy_server_file(sha, digest):
     return {"from": BUILD_TAG, "to": new_build or "?", "backup": os.path.basename(backup)}
 
 
+# ---------------- التحديث الذاتي من فرع مخصّص ----------------
+# السيرفر بيقرا manifest موقّع من فرع مخصّص (server-auto) كل فترة. لو الـsha256
+# اللي في الـmanifest مختلف عن الملف الشغال: بيتحقق من التوقيع بمفتاح RSA عام
+# مدمج هنا، بينزّل الملف من نفس الفرع، بيتأكد إن sha256 مطابق للرقم الموقّع،
+# بيتأكد إن الملف بيتصرّف (compile)، بياخد نسخة احتياطية، بيستبدل ذرّي، بيعيد
+# التشغيل، وبيرجّع الملف القديم لو إعادة التشغيل فشلت.
+#
+# نفس الـmanifest ممكن يشيل بلوك "app" موقّع بتوقيع تاني: ملفات التطبيق (الـAPK)
+# وlatest.json. السيرفر بينزّلها بنفسه من رابط https ويتحقق من sha256 قبل أي كتابة.
+#
+# الأمان: التوقيع هو البوابة. اللي عنده push على المستودع ما عندهوش المفتاح
+# الخاص، فأي ملف بيحاول يدفعه بيترفض قبل أي كتابة على القرص.
+AUTO_UPDATE_BRANCH = os.environ.get("RAFIQ_AUTO_BRANCH") or "server-auto"
+AUTO_UPDATE_MANIFEST = os.environ.get("RAFIQ_AUTO_MANIFEST") or "storage/auto-update.json"
+AUTO_UPDATE_SOURCE = os.environ.get("RAFIQ_AUTO_SOURCE") or "storage/server.py"
+AUTO_UPDATE_BASE = (os.environ.get("RAFIQ_AUTO_BASE")
+                    or "https://raw.githubusercontent.com/%s" % REPO_SLUG).rstrip("/")
+AUTO_UPDATE_INTERVAL = int(os.environ.get("RAFIQ_AUTO_INTERVAL") or "1200")   # ٢٠ دقيقة
+AUTO_UPDATE_MIN_IDLE = int(os.environ.get("RAFIQ_AUTO_MIN_IDLE") or "90")
+AUTO_UPDATE_MAX_FAILS = 3
+AUTO_UPDATE_APP_MAX_BYTES = 400 * 1024 * 1024
+# للتجربة المحلية بس — الخدمة الحقيقية بتستخدم sudo -n systemctl
+AUTO_UPDATE_RESTART_CMD = os.environ.get("RAFIQ_AUTO_RESTART_CMD") or ""
+AUTO_UPDATE_PUBKEY_N = int(
+    "CF1F2740F2F11619639D2E5A236AD80D8F7D0FE82F11EAF97A4435AC79D4B14D0967F7EE1A7C4710"
+    "BD06A48190879DE6AE6A93364A5198AC80687D09B7112D6634DF6632FA50F7523D2691C0F57B1954"
+    "31A17D4C97BA1820F5DFA95287BCF0A98748AB2FB1DAAF2839A106CA34D1E57AA58FC84DB415A41D"
+    "3741A6F75A50C235BBDABCEA36BE13032A7B939FB389D8BD52757B3440A5E56380A9E539AB3E023D"
+    "314019FA24DDD3D826A7F4D7299A24A0488BAF43C1D03D8423B099398184EBD491A46377921A8963"
+    "D3ED008D7885B7EA94E59905CC01B17F8F00D1C33D81B0D3B111E9CAA830EF9B7C8BD88FEAFA61FF"
+    "16211B4836CC95438046D248643861EB96747323DFBC55539F07C7403906E6168BE3C0D110F0B5C6"
+    "E8C0F7EC2CA93BFA615EE5D40F54B31F8092B1DF3E7C63A16C7F77EF582EE6AEFAE532B390FB7FB6"
+    "87CE2CE707B57BEA09C0DC3102937E1430ED60B0A0C3C90B836A39310B55E67C8DFF9E5D90AE83A2"
+    "A4E1A4D1575A028D17BBC0403AF5B6B80DB58688682E69D7",
+    16)
+AUTO_UPDATE_PUBKEY_E = 65537
+AUTO_UPDATE_STATE_FILE = (os.environ.get("RAFIQ_AUTO_STATE")
+                          or os.path.join(BASE_DIR, "auto-update-state.json"))
+_SHA256_PKCS1_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
+_AUTO_UPDATE = {"last_check": 0.0, "last_result": "", "busy": False}
+_AUTO_UPDATE_LOCK = threading.Lock()
+LAST_REQUEST_AT = [0.0]     # آخر طلب وصله السيرفر — عشان ما نعملش restart وسط رفع
+
+
+def _auto_update_stamp():
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+def auto_update_state_read():
+    try:
+        with open(AUTO_UPDATE_STATE_FILE, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def auto_update_state_write(**updates):
+    data = auto_update_state_read()
+    data.update(updates)
+    data["updated_at"] = _auto_update_stamp()
+    temp = AUTO_UPDATE_STATE_FILE + ".tmp"
+    try:
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False, indent=1)
+        os.replace(temp, AUTO_UPDATE_STATE_FILE)
+    except OSError as error:
+        LOG.warning("auto-update: كتابة ملف الحالة فشلت: %s", error)
+    return data
+
+
+def auto_update_file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def rsa_sha256_verify(modulus, exponent, message, signature):
+    """تحقق توقيع RSA PKCS#1 v1.5/SHA-256 من غير أي مكتبة خارجية."""
+    if not signature:
+        return False
+    size = (modulus.bit_length() + 7) // 8
+    if len(signature) != size:
+        return False
+    value = int.from_bytes(signature, "big")
+    if value >= modulus:
+        return False
+    decoded = pow(value, exponent, modulus).to_bytes(size, "big")
+    tail = _SHA256_PKCS1_PREFIX + hashlib.sha256(message).digest()
+    padding = size - 3 - len(tail)
+    if padding < 8:
+        return False
+    expected = b"\x00\x01" + (b"\xff" * padding) + b"\x00" + tail
+    return hmac.compare_digest(decoded, expected)
+
+
+def auto_update_url(branch, path):
+    stamp = int(time.time())
+    return "%s/%s/%s?cb=%d" % (AUTO_UPDATE_BASE, branch, path, stamp)
+
+
+def auto_update_http_get(url, timeout=60):
+    request = urllib.request.Request(url, headers={
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+        "User-Agent": "rafiq-auto-update",
+    })
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+def auto_update_fetch(target_path=None):
+    """قراءة الـmanifest + التحقق من التوقيع + تنزيل الملف. مفيش أي كتابة هنا."""
+    target = os.path.abspath(target_path or __file__)
+    try:
+        running = auto_update_file_sha256(target)
+    except OSError as error:
+        return {"ok": False, "stage": "running_sha", "error": str(error)[:200]}
+    try:
+        raw = auto_update_http_get(
+            auto_update_url(AUTO_UPDATE_BRANCH, AUTO_UPDATE_MANIFEST), timeout=45)
+    except Exception as error:  # noqa: BLE001
+        return {"ok": False, "stage": "manifest", "error": str(error)[:300], "running_sha": running}
+    try:
+        manifest = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as error:
+        return {"ok": False, "stage": "manifest_json", "error": str(error)[:200], "running_sha": running}
+    if not isinstance(manifest, dict):
+        return {"ok": False, "stage": "manifest_shape", "error": "manifest not an object",
+                "running_sha": running}
+    sha = str(manifest.get("sha256") or "").strip().lower()
+    version = str(manifest.get("version") or "").strip()[:40]
+    signature_text = str(manifest.get("signature") or "").strip()
+    if not SHA256_RE.match(sha):
+        return {"ok": False, "stage": "manifest_sha", "error": "sha256 is not 64 hex",
+                "running_sha": running}
+    if sha == running:
+        return {"ok": True, "action": "up_to_date", "running_sha": running,
+                "manifest_sha": sha, "version": version, "manifest": manifest}
+    try:
+        signature = base64.b64decode(signature_text.encode("ascii"), validate=True)
+    except Exception:  # noqa: BLE001
+        signature = b""
+    if not rsa_sha256_verify(AUTO_UPDATE_PUBKEY_N, AUTO_UPDATE_PUBKEY_E,
+                             sha.encode("ascii"), signature):
+        return {"ok": False, "stage": "signature", "error": "manifest signature rejected",
+                "running_sha": running, "manifest_sha": sha, "version": version,
+                "manifest": manifest}
+    try:
+        payload = auto_update_http_get(
+            auto_update_url(AUTO_UPDATE_BRANCH, AUTO_UPDATE_SOURCE), timeout=120)
+    except Exception as error:  # noqa: BLE001
+        return {"ok": False, "stage": "download", "error": str(error)[:300],
+                "running_sha": running, "manifest_sha": sha, "version": version,
+                "manifest": manifest}
+    actual = hashlib.sha256(payload).hexdigest()
+    if actual != sha:
+        return {"ok": False, "stage": "download_sha", "error": "downloaded sha256 mismatch",
+                "expected": sha, "actual": actual, "version": version, "manifest": manifest}
+    try:
+        compile(payload, target, "exec")
+    except SyntaxError as error:
+        return {"ok": False, "stage": "compile",
+                "error": "%s (line %s)" % (error.msg, error.lineno),
+                "manifest_sha": sha, "version": version, "manifest": manifest}
+    return {"ok": True, "action": "update", "payload": payload, "running_sha": running,
+            "manifest_sha": sha, "version": version, "manifest": manifest}
+
+
+def install_server_payload(payload, target_path=None):
+    """نسخة احتياطية → استبدال ذرّي → إعادة تشغيل → رجوع لو فشلت."""
+    target = os.path.abspath(target_path or __file__)
+    try:
+        mode = os.stat(target).st_mode & 0o777
+    except OSError:
+        mode = 0o700
+    backup = "%s.backup-%s" % (target, time.strftime("%Y%m%d-%H%M%S"))
+    try:
+        shutil.copy2(target, backup)
+    except OSError as error:
+        return {"ok": False, "error": "backup: %s" % error}
+    temp = target + ".new"
+    try:
+        with open(temp, "wb") as handle:
+            handle.write(payload)
+        os.chmod(temp, mode)
+        os.replace(temp, target)
+    except OSError as error:
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        return {"ok": False, "error": "replace: %s" % error}
+    argv = AUTO_UPDATE_RESTART_CMD.split() or ["sudo", "-n", "systemctl", "restart", SERVICE_NAME]
+    try:
+        result = subprocess.run(argv, capture_output=True, text=True, timeout=90)
+        failed = result.returncode != 0
+        detail = (result.stderr or result.stdout or "").strip()[:300] if failed else ""
+    except Exception as error:  # noqa: BLE001
+        failed, detail = True, str(error)[:300]
+    if failed:
+        try:
+            shutil.copy2(backup, target)
+        except OSError as error:
+            LOG.error("auto-update: رجوع الملف القديم فشل كمان: %s", error)
+            return {"ok": False, "error": "restart failed and rollback failed: %s" % detail,
+                    "backup": os.path.basename(backup)}
+        return {"ok": False, "error": "restart: %s" % detail, "rolled_back": True,
+                "backup": os.path.basename(backup)}
+    return {"ok": True, "backup": os.path.basename(backup)}
+
+
+def auto_update_url_allowed(url):
+    """https دايمًا. http مسموح على loopback بس (اختبار محلي) — والتوقيع هو البوابة."""
+    lowered = str(url or "").strip().lower()
+    if lowered.startswith("https://"):
+        return True
+    return (lowered.startswith("http://127.0.0.1") or lowered.startswith("http://localhost")
+            or lowered.startswith("http://[::1]"))
+
+
+def auto_update_app_canonical(app):
+    return json.dumps(app, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def auto_update_app_state():
+    """اللي موجود فعلًا في مجلد التطبيق: sha256 لكل ملف + latest.json الحالي."""
+    state = {"files": {}, "latest": None}
+    try:
+        names = sorted(os.listdir(APP_DIR))
+    except OSError:
+        return state
+    for name in names:
+        if not APP_FILE_RE.match(name) or name.endswith(".part"):
+            continue
+        path = os.path.join(APP_DIR, name)
+        if not os.path.isfile(path):
+            continue
+        try:
+            state["files"][name] = auto_update_file_sha256(path)
+        except OSError:
+            continue
+    try:
+        with open(os.path.join(APP_DIR, "latest.json"), "r", encoding="utf-8") as handle:
+            state["latest"] = json.load(handle)
+    except (OSError, ValueError):
+        state["latest"] = None
+    return state
+
+
+def auto_update_app_download(url, target, expect_sha):
+    temp = target + ".part"
+    digest = hashlib.sha256()
+    size = 0
+    request = urllib.request.Request(url, headers={"User-Agent": "rafiq-auto-update"})
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            with open(temp, "wb") as handle:
+                while True:
+                    chunk = response.read(1 << 20)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > AUTO_UPDATE_APP_MAX_BYTES:
+                        raise RuntimeError("file larger than the limit")
+                    digest.update(chunk)
+                    handle.write(chunk)
+        if digest.hexdigest() != expect_sha:
+            raise RuntimeError("sha256 mismatch (%s)" % digest.hexdigest()[:12])
+        os.replace(temp, target)
+        return {"ok": True, "bytes": size}
+    except Exception as error:  # noqa: BLE001
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        return {"ok": False, "error": str(error)[:200]}
+
+
+def auto_update_app_sync(manifest):
+    """مزامنة ملفات التطبيق من بلوك "app" الموقّع. مفيش كتابة قبل التحقق من التوقيع."""
+    app = manifest.get("app")
+    if not isinstance(app, dict):
+        return None
+    signature_text = str(manifest.get("app_signature") or "").strip()
+    try:
+        signature = base64.b64decode(signature_text.encode("ascii"), validate=True)
+    except Exception:  # noqa: BLE001
+        signature = b""
+    digest = hashlib.sha256(auto_update_app_canonical(app)).hexdigest()
+    if not rsa_sha256_verify(AUTO_UPDATE_PUBKEY_N, AUTO_UPDATE_PUBKEY_E,
+                             digest.encode("ascii"), signature):
+        return {"ok": False, "stage": "app_signature", "error": "app signature rejected"}
+    latest = app.get("latest")
+    files = app.get("files")
+    if not isinstance(latest, dict) or not isinstance(files, list):
+        return {"ok": False, "stage": "app_shape", "error": "app block malformed"}
+    version_code = latest.get("versionCode")
+    version_name = str(latest.get("versionName") or "").strip()
+    apk_name = str(latest.get("apk") or "").strip()
+    apk_sha = str(latest.get("sha256") or "").strip().lower()
+    if not isinstance(version_code, int) or isinstance(version_code, bool) or version_code <= 0:
+        return {"ok": False, "stage": "app_version", "error": "versionCode must be a positive int"}
+    if not version_name:
+        return {"ok": False, "stage": "app_version", "error": "versionName is empty"}
+    if not APP_FILE_RE.match(apk_name) or not SHA256_RE.match(apk_sha):
+        return {"ok": False, "stage": "app_names", "error": "apk name or sha256 is invalid"}
+    plan = []
+    for item in files:
+        if not isinstance(item, dict):
+            return {"ok": False, "stage": "app_file", "error": "file entry is not an object"}
+        name = str(item.get("name") or "").strip()
+        sha = str(item.get("sha256") or "").strip().lower()
+        url = str(item.get("url") or "").strip()
+        if not APP_FILE_RE.match(name) or not SHA256_RE.match(sha):
+            return {"ok": False, "stage": "app_file", "error": "bad name/sha256: %s" % name[:40]}
+        if not auto_update_url_allowed(url):
+            return {"ok": False, "stage": "app_url", "error": "url must be https"}
+        plan.append({"name": name, "sha256": sha, "url": url})
+    if apk_name not in {item["name"] for item in plan}:
+        return {"ok": False, "stage": "app_plan", "error": "apk is not in the file list"}
+    if str(latest.get("sha256") or "").strip().lower() not in {item["sha256"] for item in plan}:
+        return {"ok": False, "stage": "app_plan", "error": "apk sha256 is not in the file list"}
+    try:
+        os.makedirs(APP_DIR, exist_ok=True)
+    except OSError as error:
+        return {"ok": False, "stage": "app_dir", "error": str(error)[:200]}
+    existing = auto_update_app_state()["files"]
+    downloaded = []
+    for item in plan:
+        target = os.path.join(APP_DIR, item["name"])
+        if existing.get(item["name"]) == item["sha256"]:
+            continue
+        LOG.warning("auto-update: بننزّل ملف التطبيق %s", item["name"])
+        outcome = auto_update_app_download(item["url"], target, item["sha256"])
+        if not outcome.get("ok"):
+            return {"ok": False, "stage": "app_download",
+                    "error": "%s: %s" % (item["name"], outcome.get("error"))}
+        downloaded.append({"name": item["name"], "bytes": outcome.get("bytes")})
+    wanted = {"versionCode": version_code, "versionName": version_name,
+              "apk": apk_name, "sha256": apk_sha}
+    current = auto_update_app_state()["latest"]
+    same = isinstance(current, dict) and all(
+        str(current.get(key)) == str(wanted[key]) for key in wanted)
+    if not same:
+        temp = os.path.join(APP_DIR, "latest.json.part")
+        with open(temp, "w", encoding="utf-8") as handle:
+            json.dump(wanted, handle, ensure_ascii=False, indent=1)
+        os.replace(temp, os.path.join(APP_DIR, "latest.json"))
+    return {"ok": True, "action": "synced" if (downloaded or not same) else "current",
+            "downloaded": downloaded, "latest": wanted}
+
+
+def auto_update_check(force=False, target_path=None):
+    """دورة واحدة. force بيتخطى شرط السكون (مش شرط الأمان)."""
+    if not _AUTO_UPDATE_LOCK.acquire(blocking=False):
+        return {"ok": False, "stage": "busy"}
+    try:
+        now = time.time()
+        _AUTO_UPDATE["last_check"] = now
+        state = auto_update_state_read()
+        result = auto_update_fetch(target_path=target_path)
+        manifest = result.pop("manifest", None)
+        app_result = None
+        if isinstance(manifest, dict):
+            try:
+                app_result = auto_update_app_sync(manifest)
+            except Exception as error:  # noqa: BLE001
+                app_result = {"ok": False, "stage": "app_error", "error": str(error)[:200]}
+            if app_result is not None:
+                auto_update_state_write(
+                    app_last_result=str(app_result.get("stage") or app_result.get("action") or ""),
+                    app_error=str(app_result.get("error") or "")[:300],
+                    app_latest=(app_result.get("latest") or {}).get("versionCode") or "")
+                if app_result.get("action") == "synced":
+                    LOG.warning("auto-update: ملفات التطبيق اتزامنت (%s)",
+                                (app_result.get("latest") or {}).get("apk"))
+                elif not app_result.get("ok"):
+                    LOG.warning("auto-update: مزامنة التطبيق فشلت — %s", app_result.get("error"))
+        manifest_sha = str(result.get("manifest_sha") or "")
+        if manifest_sha and state.get("failed_sha") == manifest_sha:
+            fails = int(state.get("fails") or 0)
+            if fails >= AUTO_UPDATE_MAX_FAILS and result.get("action") == "update":
+                _AUTO_UPDATE["last_result"] = "gave_up"
+                auto_update_state_write(last_result="gave_up", fails=fails,
+                                        last_check=_auto_update_stamp())
+                LOG.error("auto-update: %s فشل %d مرات — وقفت المحاولة لحد ما تيجي نسخة جديدة",
+                          manifest_sha[:12], fails)
+                return {"ok": False, "stage": "gave_up", "fails": fails,
+                        "manifest_sha": manifest_sha, "app": app_result}
+        if not result.get("ok") or result.get("action") != "update":
+            label = str(result.get("stage") or result.get("action") or "unknown")
+            _AUTO_UPDATE["last_result"] = label
+            auto_update_state_write(last_result=label,
+                                    running_sha=result.get("running_sha", ""),
+                                    manifest_sha=manifest_sha,
+                                    version=result.get("version", ""),
+                                    error=str(result.get("error") or "")[:300],
+                                    last_check=_auto_update_stamp())
+            if result.get("stage") == "signature":
+                LOG.error("auto-update: توقيع الـmanifest مرفوض (manifest=%s)", manifest_sha[:12])
+            elif result.get("stage"):
+                LOG.warning("auto-update: %s — %s", result.get("stage"), result.get("error"))
+            result["app"] = app_result
+            return result
+        idle = now - float(LAST_REQUEST_AT[0] or 0.0)
+        if not force and idle < AUTO_UPDATE_MIN_IDLE:
+            _AUTO_UPDATE["last_result"] = "deferred"
+            auto_update_state_write(last_result="deferred", manifest_sha=manifest_sha,
+                                    idle_seconds=round(idle, 1),
+                                    last_check=_auto_update_stamp())
+            return {"ok": True, "stage": "deferred", "idle": round(idle, 1),
+                    "manifest_sha": manifest_sha, "app": app_result}
+        LOG.warning("auto-update: بنزّل %s (%s) — الشغال %s",
+                    result.get("version") or "?", manifest_sha[:12],
+                    str(result.get("running_sha") or "")[:12])
+        install = install_server_payload(result["payload"], target_path=target_path)
+        if install.get("ok"):
+            _AUTO_UPDATE["last_result"] = "applied"
+            auto_update_state_write(last_result="applied", manifest_sha=manifest_sha,
+                                    version=result.get("version", ""), fails=0, failed_sha="",
+                                    applied_at=_auto_update_stamp(),
+                                    backup=install.get("backup", ""),
+                                    last_check=_auto_update_stamp())
+            LOG.warning("auto-update: اتطبّق %s — الخدمة هتقوم على النسخة الجديدة",
+                        manifest_sha[:12])
+            return {"ok": True, "stage": "applied", "manifest_sha": manifest_sha,
+                    "backup": install.get("backup"), "app": app_result}
+        fails = int(state.get("fails") or 0) + 1 if state.get("failed_sha") == manifest_sha else 1
+        _AUTO_UPDATE["last_result"] = "failed"
+        auto_update_state_write(last_result="failed", failed_sha=manifest_sha, fails=fails,
+                                error=str(install.get("error"))[:300],
+                                last_check=_auto_update_stamp())
+        LOG.error("auto-update: فشل (%s) — محاولة %d من %d", install.get("error"),
+                  fails, AUTO_UPDATE_MAX_FAILS)
+        return {"ok": False, "stage": "install", "error": install.get("error"),
+                "fails": fails, "app": app_result}
+    finally:
+        _AUTO_UPDATE_LOCK.release()
+
+
+def auto_update_status():
+    state = auto_update_state_read()
+    try:
+        running = str((build_fingerprint() or {}).get("build_hash") or "")
+    except Exception:  # noqa: BLE001
+        running = ""
+    app_state = auto_update_app_state()
+    return {"enabled": True,
+            "branch": AUTO_UPDATE_BRANCH,
+            "interval_seconds": AUTO_UPDATE_INTERVAL,
+            "running_sha": running,
+            "manifest_sha": state.get("manifest_sha") or "",
+            "version": state.get("version") or "",
+            "last_result": _AUTO_UPDATE.get("last_result") or state.get("last_result") or "",
+            "last_check": state.get("last_check") or "",
+            "applied_at": state.get("applied_at") or "",
+            "fails": state.get("fails") or 0,
+            "error": state.get("error") or "",
+            "app_last_result": state.get("app_last_result") or "",
+            "app_latest": app_state.get("latest"),
+            "app_files": sorted(app_state.get("files") or {})}
+
+
+def auto_update_loop():
+    time.sleep(90)     # أول فحص بعد دقيقة ونص من بدء الخدمة
+    while True:
+        try:
+            auto_update_check()
+        except Exception as error:  # noqa: BLE001
+            LOG.warning("auto-update: دورة فشلت: %s", error)
+        time.sleep(max(300, AUTO_UPDATE_INTERVAL))
+
+
+def start_auto_update():
+    thread = threading.Thread(target=auto_update_loop, name="auto-update", daemon=True)
+    thread.start()
+    return thread
+
+
 DMI_MEMORY_TYPES = {
     0x01: "Other", 0x02: "Unknown", 0x03: "DRAM", 0x0F: "SDRAM", 0x11: "RDRAM",
     0x12: "DDR", 0x13: "DDR2", 0x14: "DDR2 FB-DIMM", 0x18: "DDR3", 0x19: "FBD2",
@@ -3447,7 +3929,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2026-12-28.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2027-01-01.1"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 _BUILD_FP_CACHE = {}
@@ -5638,6 +6120,7 @@ class Handler(BaseHTTPRequestHandler):
         if elapsed > 1500:
             LOG.warning("slow %s %s %dms uid=%s code=%s size=%s",
                         command, parts.path, elapsed, who, code, size)
+        LAST_REQUEST_AT[0] = time.time()
 
     def _split(self):
         self._body_read = False   # لسه ما اتقراش body — _reject بيقراه عشان العميل يستلم الرد
@@ -6098,6 +6581,11 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/app/"):
             self.handle_app_get(path, head_only=False)
             return
+        if path == "/admin/auto-update":
+            if not self._admin_gate(path):
+                return
+            human_json(self, {"ok": True, "auto_update": auto_update_status()})
+            return
         # مسارات البوت الداخلية بتتقري بالسر الداخلي بس (مش بتوكن التطبيق)
         if path in ("/link/lookup", "/schedule", "/study") and self._internal_ok():
             self.uid = None
@@ -6465,7 +6953,8 @@ class Handler(BaseHTTPRequestHandler):
                                 "batch", "batch-chat", "tts"],
                    "tts": tts_health_payload(),
                    "notify": {"ready": fcm_ready(),
-                              "watch": bool(current_config().get("notify_watch", True))}}
+                              "watch": bool(current_config().get("notify_watch", True))},
+                   "auto_update": auto_update_status()}
         payload.update(build_fingerprint())
         speed = last_speedtest()
         if speed:
@@ -7131,6 +7620,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._reject(400, error)
                 return
             self.handle_admin_call_turn(data)
+            return
+        if path == "/admin/auto-update":
+            if not self._admin_gate(path):
+                return
+            force = str((query.get("force", ["1"])[0] or "1")).strip() != "0"
+            outcome = auto_update_check(force=force)
+            safe = {key: value for key, value in outcome.items() if key != "payload"}
+            human_json(self, {"ok": bool(outcome.get("ok")), "result": safe,
+                              "auto_update": auto_update_status()})
             return
         if path == "/admin/deploy":
             if not self._admin_gate(path):
@@ -13302,6 +13800,7 @@ def main():
              "متسطّب" if tts_edge_ready() else "مش متسطّب — البديل المحلي بس")
     harden_files()     # chmod 600 على الملفات الحساسة
     start_notify_watcher()  # مراقبة طلبات الانضمام + إشعارات FCM (بتشتغل لما المفتاح يكون موجود)
+    start_auto_update()     # تحديث ذاتي من فرع server-auto (توقيع RSA إلزامي)
     media_report = probe_media()
     if not media_report.get("ok"):
         LOG.warning("MEDIA DIR missing or empty: %s exists=%s files=%s"
