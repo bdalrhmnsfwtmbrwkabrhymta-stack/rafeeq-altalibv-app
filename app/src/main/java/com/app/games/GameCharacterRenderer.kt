@@ -52,7 +52,8 @@ fun GameCharacterId.backRunnerDrawableRes(): Int = when (this) {
     GameCharacterId.WALKING_BOOK -> R.drawable.img_char_back_walking_book
     GameCharacterId.FLYING_BOOK_TOWER -> R.drawable.img_char_back_flying_book_tower
     GameCharacterId.GENIUS_LAMP -> R.drawable.img_char_back_genius_lamp
-    GameCharacterId.SCIENCE_ASTRONAUT -> R.drawable.img_char_back_science_astronaut
+    // صورة الضهر الأصلية كان فيها علم أمريكا — اتشالت، والضهر بيستخدم صورة الوش.
+    GameCharacterId.SCIENCE_ASTRONAUT -> R.drawable.img_char_front_science_astronaut
     GameCharacterId.FAHIM_SMART -> R.drawable.img_char_back_fahim_smart
     GameCharacterId.ROYAL_GOLDEN_HERO -> R.drawable.img_char_back_royal_golden_hero
 }

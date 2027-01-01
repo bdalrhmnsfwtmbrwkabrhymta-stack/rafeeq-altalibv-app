@@ -1058,18 +1058,33 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
             )
             .testTag("splash_screen_root")
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.splash_mutaalim),
-            contentDescription = "شاشة البداية",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = zoom.value
-                    scaleY = zoom.value
-                    alpha = fadeIn.value
-                }
-        )
+        // سبلاش لون واحد + الأيقونة + اسم التطبيق كنص حي. مفيش صورة فيها نص محروق.
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher_art),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(132.dp)
+                    .graphicsLayer {
+                        scaleX = zoom.value
+                        scaleY = zoom.value
+                        alpha = fadeIn.value
+                    }
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "متعلم",
+                color = Color.White,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = AlexandriaFontFamily,
+                modifier = Modifier.graphicsLayer { alpha = fadeIn.value }
+            )
+        }
     }
 }
 
