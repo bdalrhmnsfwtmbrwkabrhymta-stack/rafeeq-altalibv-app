@@ -1,7 +1,7 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
-| fahim_ask | FAIL | نظام إنذار ذكي وتثبيت الإشعارات لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. إذن جدولة التنبيهات بدقة لتشغيل مواعيد الأذان والمذاكرة في وقتها المحدد |
+| fahim_ask | FAIL | فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطلب شرحه خطوة بخطوة على السبورة بالألوان لسه مفيش أسئلة — ابدأ أول سؤال اكتب سؤالك |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
 | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
 | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
---------- beginning of main
-01-01 10:12:50.140 10488 10488 D AndroidRuntime: Shutting down VM
-01-01 10:12:50.140  1645  3780 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-01-01 10:12:50.141  1645  2113 I AiAiEcho: Predicting[0]: 
-01-01 10:12:50.141  1645  2113 I AiAiEcho: EchoTargets: 
-01-01 10:12:50.141  1645  2113 I AiAiEcho: Filtered by AiAi flag check: 
-01-01 10:12:50.141  1645  2113 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-01-01 10:12:50.141  1645  2113 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-01-01 10:12:50.142   830   830 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-01-01 10:12:50.142   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
-01-01 10:12:50.359   830   830 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 10:12:50.674   522  2222 D OomAdjuster: Not killing cached processes
-01-01 10:12:50.836   522   612 D ActivityManager: freezing 5819 com.google.android.gms.ui
-01-01 10:12:51.630   336 10508 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:12:51.630   336 10510 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:12:51.630   336 10509 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:12:51.630   336 10509 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d562d293f10
-01-01 10:12:51.630   336 10510 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d562d296550
-01-01 10:12:51.631   336 10510 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:12:51.631   336 10509 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:13:35.855  1635  2292 I A       : Recognizer choice: (recognizer_type: 1, recognizer_mode: 1, choice_reason: 4)
+01-01 12:13:35.855  1635  2292 I A       : onActiveStateChangeEvent: IDLE => IDLE
+01-01 12:13:35.855  1635  2292 I A       : #onActiveStateChangeEvent, newState: IDLE, previousState: IDLE.
+01-01 12:13:35.859  1635  2292 I A       : Successfully initialized all components
+01-01 12:13:35.867  1635  2382 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+01-01 12:13:35.867  1635  2382 I A       : on opa visibility changed false
+01-01 12:13:35.867  1635  2382 I A       : on opa visibility changed false
+01-01 12:13:35.867  1635  2382 I NgaEntryPointEventSendr: setupConnection
+01-01 12:13:35.872  1719  1719 I A       : Creating pss binder().
+01-01 12:13:35.873  1635  2382 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+01-01 12:13:35.874  1635  2382 I NgaEntryPointEventSendr: onServiceConnected
+01-01 12:13:35.875  1719  3210 I A       : Calling beginBinderSession().
+01-01 12:13:35.875  1719  3210 I A       : beginBinderSession(): calling binder
+01-01 12:13:35.875  1635  2382 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+--------- beginning of system
+01-01 12:13:35.877   523   597 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-01 12:13:35.884  1719  2312 I PBSessionCacheImpl: Deleted sessionId[7562040757679460] from persistence.
+01-01 12:13:35.885  1719  2712 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-01 12:13:35.887  1635  2382 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-01 12:13:35.893  1719  2712 W SearchServiceCore: Abort, client detached.
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1005ms
-- أبطأ الشاشات: home 17ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1014ms
+- أبطأ الشاشات: home 18ث
