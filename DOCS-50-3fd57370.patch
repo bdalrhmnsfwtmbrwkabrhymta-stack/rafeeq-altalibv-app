@@ -1,0 +1,38 @@
+From 6194e8e6e7fe9e65ff3341934ee15eaac4ef2d27 Mon Sep 17 00:00:00 2001
+From: audit <audit@local>
+Date: Fri, 1 Jan 2027 18:28:16 +0200
+Subject: [PATCH] =?UTF-8?q?docs(audit):=20=D9=82=D8=B1=D8=A7=D8=B1=D8=A7?=
+ =?UTF-8?q?=D8=AA=20=D9=A1=20=D9=8A=D9=86=D8=A7=D9=8A=D8=B1=20=E2=80=94=20?=
+ =?UTF-8?q?F-007=20=D8=A7=D8=AA=D8=B4=D8=A7=D9=84=20=C2=B7=20=D8=A8=D9=86?=
+ =?UTF-8?q?=D9=83=20=D8=A7=D9=84=D8=A3=D8=B3=D8=A6=D9=84=D8=A9=20=D9=85?=
+ =?UTF-8?q?=D8=AD=D8=AA=D8=A7=D8=AC=20=D9=85=D8=B5=D8=AF=D8=B1=20=C2=B7=20?=
+ =?UTF-8?q?F-016=20=D8=AC=D8=B2=D8=A6=D9=8A=20=C2=B7=20BATCH-50?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ docs/audit/AUDIT.md | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/docs/audit/AUDIT.md b/docs/audit/AUDIT.md
+index 7b941faf..d5374b09 100644
+--- a/docs/audit/AUDIT.md
++++ b/docs/audit/AUDIT.md
+@@ -293,3 +293,13 @@
+ - `skip_gate()` في `features_shots.py:117` بيدوس «تخطي للتجربة» — الزرار ده في `GoogleAuthScreens.kt:984` (وضع الضيف في بناء الـdebug) **مش في الملف القديم اللي اتحذف**.
+ - وضع الضيف مش بيمر على الجولة (شرط `isOnboardingCompleted` false) ⇒ `features_shots` مش هيتأثر.
+ - `tap_tag` targets (٥) كلهم موجودين في الكود.
++
++## قرارات ١ يناير (٦:٢٦ م) — مقفولة بقرار الأب
++
++| البند | القرار | الحالة في الكود بعد التنفيذ |
++|---|---|---|
++| **F-007** مفتاح اللغة | **اتشال — كان خيار وهمي** (بيغيّر الاتجاه وبانر واحد بس، مش لغة) | اتأكد بالبحث إن مفيش أي واجهة بتنادي `setAppLanguage`؛ واتحذفت قايمة الـ٩ لغات و`getLanguage` الميتة من `AppLanguageManager.kt` (٢٥ سطر). `appLanguage` فضل في التفضيلات لأن أذكار الأذان بتقراه — وقيمته الافتراضية `ar` ومفيش طريق لتغييرها |
++| **بنك أسئلة الألعاب** | **محتاج مصدر من الوزارة — مش إصلاح.** ممنوع تأليف أي سؤال | البنك زي ما هو (٢٢٩ في `HighSchoolCurriculumBank.kt` + الموثّق). الواجهة بتتعامل مع الخانة الفاضية صح: شرائح معطّلة + حالة فاضية (`GamesCenterScreen.kt:1934`) |
++| **F-016** ticker الهوم | **جزئي — يتساب** | فلترة القوايم كل ثانية اتشالت؛ إعادة رسم الهوم كل ثانية عشان العدّاد لسه (مش إصلاح سطر، محتاج إعادة هيكلة) |
++
++**شغل ١ يناير الجديد (BATCH-50):** شاشة «التراخيص مفتوحة المصدر» كانت مبنية ومش موصولة بأي طريق (صفر مراجع) — اتوصلت: مسار `open_source` + `AppDestination.OPEN_SOURCE` + صف في «عن التطبيق» + سهم رجوع في الشاشة. واتحذف `ui/screens/OnboardingScreens.kt` (١٠٩١ سطر · ٤ شاشات أونبوردنج قديمة بصفر مراجع).
+-- 
+2.34.1
+
