@@ -16,7 +16,7 @@
 | irab | OK | (بدون علامة محددة) · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
 | calculator | OK | (بدون علامة محددة) · الآلة الحاسبة / DEG / DEG / NORM |
 | tasks | OK | (بدون علامة محددة) · مهامي / ▶️ / 🌱 / النهارده |
-| home_challenges | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «ركض المتفوقين») |
+| home_challenges | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «العب وذاكر») |
 | quests | OK | 🧑‍🎓 / أحمد محمود / طالب مجتهد / 🥉 |
 | schedule | OK | نظمتهالك / الجدول الدراسي / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / الحصص الأسبوعي |
 | study_schedule_ai | OK | المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
@@ -31,26 +31,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 10:25:41.861   334 11843 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-01-01 10:25:42.137   334 11844 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:25:42.137   334 11846 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:25:42.137   334 11845 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:25:42.137   334 11846 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:25:42.137   334 11846 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:25:42.138   334 11845 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:25:42.138   334 11845 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:25:44.143   334 11851 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:25:44.143   334 11853 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:25:44.143   334 11853 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:25:44.143   334 11853 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:25:44.144   334 11852 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:25:44.144   334 11852 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:25:44.144   334 11852 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:25:44.567   520   921 D WifiNl80211Manager: Scan result ready event
-01-01 10:25:44.567   520   921 D WifiNative: Scan result ready event
-01-01 10:25:44.596   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 12:23:38.837  1790  6984 I PBSessionCacheImpl: Deleted sessionId[7874302060490043] from persistence.
 --------- beginning of kernel
-01-01 10:25:45.590     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11854 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 12:23:39.909     0     0 I init    : Untracked pid 11775 exited with status 127
+01-01 12:23:39.911     0     0 I init    : Untracked pid 11775 did not have an associated service entry and will not be reaped
+01-01 12:23:39.690   336 11786 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 2000 0}
+01-01 12:23:39.690   336 11787 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:23:39.690   336 11788 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:23:39.764   336 11788 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-01 12:23:39.764   336 11788 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-01 12:23:39.767   336 11787 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-01 12:23:39.767   336 11787 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-01 12:23:40.071   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 12:23:40.602   336 11793 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 12:23:40.602   336 11795 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:23:40.603   336 11794 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:23:40.603   336 11795 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb790
+01-01 12:23:40.603   336 11795 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:23:40.603   336 11794 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb550
+01-01 12:23:40.603   336 11794 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:23:41.234     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11796 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -62,8 +62,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1009ms
-- أبطأ الشاشات: games 29ث · calculator 18ث · schedule 18ث · home 18ث · educational_games_hub 18ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=7.76 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=8.7
+- أبطأ الشاشات: games 23ث · home 18ث · schedule 18ث · educational_games_hub 18ث · calculator 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -77,7 +77,7 @@
 | whiteboard | OK | السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
 | pdf_studio | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
 | grade_selection | OK | المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
-| prayer | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (شاشة azkar) |
+| prayer | OK | صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
 | qibla | OK | موقعك الحالي / ميدان التحرير / مصر • تحديد تلقائي / مدينة / 136° |
 | afkar_mutallim | OK | أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
 | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
@@ -89,7 +89,7 @@
 | study_scanner | OK | المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 36** · كل ملفات PNG: 36 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+**صور سليمة على القرص (>٥ ك.ب): 37** · كل ملفات PNG: 37 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
 
 ### mResumedActivity في آخر الرن
 ```
@@ -97,26 +97,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 10:34:02.544   334 16974 I resolv  : res_nsend: used send_dg 104 terrno: 0
-01-01 10:34:02.544   334 16974 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-01-01 10:34:02.582   334 16976 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:34:02.583   334 16978 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:34:02.583   334 16977 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:34:02.583   334 16977 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:34:02.583   334 16978 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:34:02.583   334 16978 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:34:02.584   334 16977 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:34:03.379   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-01-01 10:34:04.588   334 16983 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:34:04.589   334 16985 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:34:04.589   334 16985 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:34:04.589   334 16985 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:34:04.589   334 16984 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:34:04.589   334 16984 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:34:04.589   334 16984 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:34:05.977   837   837 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 12:31:53.078   336 16830 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 12:31:53.079   336 16831 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:31:53.079   336 16832 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:31:53.079   336 16832 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb790
+01-01 12:31:53.079   336 16832 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:31:53.080   336 16831 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb550
+01-01 12:31:53.080   336 16831 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 --------- beginning of kernel
-01-01 10:34:06.262     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16986 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 12:31:53.540     0     0 I init    : Untracked pid 16837 exited with status 127
+01-01 12:31:53.541     0     0 I init    : Untracked pid 16837 did not have an associated service entry and will not be reaped
+01-01 12:31:53.320   336 16848 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 2000 0}
+01-01 12:31:53.320   336 16849 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:31:53.320   336 16850 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:31:53.392   336 16850 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-01 12:31:53.392   336 16850 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-01 12:31:53.401   336 16849 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-01 12:31:53.401   336 16849 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-01 12:31:54.259   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 12:31:54.545   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 12:31:54.870     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16855 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -127,8 +127,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1003ms
-- أبطأ الشاشات: qibla 23ث · afkar_mutallim 18ث · study_timer 17ث · pdf_studio 17ث · whiteboard 17ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=7.79 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=8.5
+- أبطأ الشاشات: qibla 22ث · afkar_mutallim 18ث · study_inheritance 17ث · study_dictionary 17ث · prayer 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -154,7 +154,7 @@
 | idea_vault | OK | 0 / الإجمالي / 0 / قيد التنفيذ |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 55** · كل ملفات PNG: 55 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+**صور سليمة على القرص (>٥ ك.ب): 56** · كل ملفات PNG: 56 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
 
 ### mResumedActivity في آخر الرن
 ```
@@ -162,26 +162,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 10:42:24.219   334 22027 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-01-01 10:42:25.216   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-01-01 10:42:25.680   334 22033 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:42:25.681   334 22035 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:42:25.681   334 22035 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:42:25.681   334 22035 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:42:25.681   334 22034 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:42:25.681   334 22034 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:42:25.681   334 22034 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:42:25.983   837   837 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 10:42:25.999   837   911 D EGL_emulation: app_time_stats: avg=8357.19ms min=50.86ms max=16663.52ms count=2
-01-01 10:42:27.688   334 22036 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:42:27.689   334 22038 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:42:27.689   334 22038 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:42:27.689   334 22038 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:42:27.689   334 22037 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:42:27.689   334 22037 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:42:27.689   334 22037 I resolv  : doQuery: rcode=3, ancount=0, return value=98
---------- beginning of kernel
-01-01 10:42:27.959     0     0 I logd    : logdr: UID=2000 GID=2000 PID=22039 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 12:40:07.155     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+01-01 12:40:07.559     0     0 I init    : Untracked pid 21831 exited with status 127
+01-01 12:40:07.561     0     0 I init    : Untracked pid 21831 did not have an associated service entry and will not be reaped
+--------- beginning of main
+01-01 12:40:07.339   336 21842 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 2000 0}
+01-01 12:40:07.339   336 21843 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:40:07.339   336 21844 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:40:07.373   336 21843 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-01 12:40:07.373   336 21843 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-01 12:40:07.409   336 21844 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-01 12:40:07.409   336 21844 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-01 12:40:07.419   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 12:40:08.225   336 21849 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 12:40:08.226   336 21851 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:40:08.226   336 21850 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:40:08.226   336 21850 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb550
+01-01 12:40:08.226   336 21850 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:40:08.226   336 21851 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb790
+01-01 12:40:08.226   336 21851 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:40:08.876     0     0 I logd    : logdr: UID=2000 GID=2000 PID=21852 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -192,8 +192,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1021ms
-- أبطأ الشاشات: ai 25ث · chess 17ث · study_gpa 17ث · quran 17ث · numbers 17ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=7.82 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=8.5
+- أبطأ الشاشات: ai 23ث · chess 17ث · quran_audio 17ث · quran 17ث · brain_games 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -210,14 +210,14 @@
 | onboarding | FAIL(no-image) | الصورة مش متاحة (مفيش صورة على القرص) — النص المقروء: 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
 لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
 | exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.101529@example.com / تذكرني |
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.121345@example.com / تذكرني |
 | register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
 | feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
 | subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
 | privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 69** · كل ملفات PNG: 69 · الصفوف: 19 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+**صور سليمة على القرص (>٥ ك.ب): 70** · كل ملفات PNG: 70 · الصفوف: 19 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
 
 ### mResumedActivity في آخر الرن
 ```
@@ -225,26 +225,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 10:49:52.096   334 26505 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-01-01 10:49:52.608   334 26508 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:49:52.609   334 26509 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:49:52.609   334 26509 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:49:52.609   334 26509 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:49:52.609   334 26510 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:49:52.609   334 26510 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:49:52.609   334 26510 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:49:53.011   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-01-01 10:49:54.614   334 26513 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 10:49:54.615   334 26515 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 10:49:54.615   334 26515 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dfe110
-01-01 10:49:54.615   334 26515 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 10:49:54.615   334 26514 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 10:49:54.615   334 26514 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x778590dff670
-01-01 10:49:54.616   334 26514 I resolv  : doQuery: rcode=3, ancount=0, return value=98
---------- beginning of kernel
-01-01 10:49:55.830     0     0 I logd    : logdr: UID=2000 GID=2000 PID=26516 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-01-01 10:49:55.988   837   837 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-01-01 10:49:56.015   837   837 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 12:47:42.007     0     0 I init    : Untracked pid 26446 did not have an associated service entry and will not be reaped
+--------- beginning of main
+01-01 12:47:41.787   336 26457 I resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 2000 0}
+01-01 12:47:41.787   336 26458 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:47:41.787   336 26459 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:47:41.858   336 26458 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-01 12:47:41.858   336 26458 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-01 12:47:41.875   336 26459 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-01 12:47:41.875   336 26459 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-01 12:47:41.876   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-01 12:47:42.640   472 26079 D BufferPoolAccessor2.0: bufferpool2 0x7e04e3834378 : 8(65536 size) total buffers - 5(40960 size) used buffers - 1583/1591 (recycle/alloc) - 8/3178 (fetch/transfer)
+01-01 12:47:42.640   480 26092 D BufferPoolAccessor2.0: bufferpool2 0x79f9b64125c8 : 4(18432 size) total buffers - 1(4608 size) used buffers - 1586/1590 (recycle/alloc) - 5/1589 (fetch/transfer)
+01-01 12:47:43.342     0     0 I logd    : logdr: UID=2000 GID=2000 PID=26464 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-01 12:47:43.507   336 26467 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
+01-01 12:47:43.508   336 26468 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 12:47:43.508   336 26469 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 12:47:43.508   336 26469 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dc9930
+01-01 12:47:43.508   336 26469 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 12:47:43.509   336 26468 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x78f304dcb550
+01-01 12:47:43.509   336 26468 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
@@ -255,5 +255,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1015ms
-- أبطأ الشاشات: onboarding 24ث · login 17ث · exam_simulator 17ث · addons 17ث · register 17ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=7.72 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=8.4
+- أبطأ الشاشات: subscription 26ث · onboarding 22ث · exam_simulator 17ث · addons 17ث · register 17ث
