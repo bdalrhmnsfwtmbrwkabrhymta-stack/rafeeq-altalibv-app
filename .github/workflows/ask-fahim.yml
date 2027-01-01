@@ -7,6 +7,7 @@ on:
     branches: [audit-15day]
     paths:
       - '.github/workflows/ask-fahim.yml'
+      - 'tools/qa_screens.py'
 
 permissions:
   contents: write
