@@ -3,7 +3,7 @@
 | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
 | fahim_ask | FAIL | فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطلب شرحه خطوة بخطوة على السبورة بالألوان لسه مفيش أسئلة — ابدأ أول سؤال اكتب سؤالك |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+| home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
 | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
 | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
@@ -11,9 +11,9 @@
 | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_4_code | OK | اعمل قعدة / 4 / الكود / شخصيتك / الصحاب |
-| rooms_inside | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 707974 / ابدأ تركيز / الشات — ابدأ الكلام مع اللي في القعدة |
-| rooms_inside_chat | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 707974 / ابدأ تركيز / شات القعدة |
-| rooms_inside_hand | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 707974 / ابدأ تركيز / شات القعدة |
+| rooms_inside | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 412560 / ابدأ تركيز / الشات — ابدأ الكلام مع اللي في القعدة |
+| rooms_inside_chat | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 412560 / ابدأ تركيز / شات القعدة |
+| rooms_inside_hand | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 412560 / ابدأ تركيز / شات القعدة |
 
 **صور سليمة على القرص (>٥ ك.ب): 13** · كل ملفات PNG: 13 · الصفوف: 14 · صفوف OK بلا ملف: 2 · فيها مشكلة: 2
 
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 16:33:08.163  1649  3181 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-01-01 16:33:08.164  1649  2017 I AiAiEcho: Predicting[0]: 
-01-01 16:33:08.164  1649  2017 I AiAiEcho: EchoTargets: 
-01-01 16:33:08.164  1649  2017 I AiAiEcho: Filtered by AiAi flag check: 
-01-01 16:33:08.164  1649  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-01-01 16:33:08.165   837   837 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-01-01 16:33:08.165  1649  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-01-01 16:33:08.165   837   837 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-01-01 16:33:09.170 10398 10398 W AccessibilityNodeInfoDumper: Fetch time: 4ms
-01-01 16:33:09.171   521  2094 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
-01-01 16:33:09.171   521  2094 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
-01-01 16:33:09.172  1649  3181 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-01-01 16:33:09.172  1649  2017 I AiAiEcho: Predicting[0]: 
-01-01 16:33:09.173  1649  2017 I AiAiEcho: EchoTargets: 
-01-01 16:33:09.173  1649  2017 I AiAiEcho: Filtered by AiAi flag check: 
-01-01 16:33:09.173  1649  2017 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-01-01 16:33:09.174  1649  2017 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-01-01 16:33:09.179 10398 10398 D AndroidRuntime: Shutting down VM
-01-01 16:33:09.179   521   521 D BatterySaverPolicy: accessibility changed to false, updating policy.
-01-01 16:33:09.195   837   837 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+01-01 18:28:29.218  1637  2115 I A       : on opa visibility changed false
+01-01 18:28:29.218  1637  2115 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+--------- beginning of system
+01-01 18:28:29.219   520   520 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-01 18:28:29.221  1637  2099 I A       : onActiveStateChangeEvent: IDLE => IDLE
+01-01 18:28:29.221  1637  2099 I A       : #onActiveStateChangeEvent, newState: IDLE, previousState: IDLE.
+01-01 18:28:29.221  1637  2099 I NgaEntryPointEventSendr: setupConnection
+01-01 18:28:29.223  1722  1722 I A       : Creating pss binder().
+01-01 18:28:29.223  1637  2099 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+01-01 18:28:29.223  1637  2099 I NgaEntryPointEventSendr: onServiceConnected
+01-01 18:28:29.223  1722  4665 I A       : Calling beginBinderSession().
+01-01 18:28:29.223  1637  2115 I A       : Successfully initialized all components
+01-01 18:28:29.223  1722  4665 I A       : beginBinderSession(): calling binder
+01-01 18:28:29.223  1637  2099 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+01-01 18:28:29.225   520   818 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-01 18:28:29.232  1722  2441 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-01 18:28:29.233  1722  2931 I PBSessionCacheImpl: Deleted sessionId[7575234919703395] from persistence.
+01-01 18:28:29.236  1722  2441 W SearchServiceCore: Abort, client detached.
+01-01 18:28:29.237  1637  2099 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-01 18:28:30.261   829   829 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1011ms
-- أبطأ الشاشات: home 18ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1031ms
+- أبطأ الشاشات: home 17ث
