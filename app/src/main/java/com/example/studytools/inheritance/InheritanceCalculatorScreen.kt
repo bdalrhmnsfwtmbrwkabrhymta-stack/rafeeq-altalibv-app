@@ -155,7 +155,7 @@ fun InheritanceCalculatorScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(RoyalBlueAccent)
+                        .background(MaterialTheme.colorScheme.background)
                         .padding(top = 8.dp, start = 4.dp, end = 4.dp)
                 ) {
                     Surface(
