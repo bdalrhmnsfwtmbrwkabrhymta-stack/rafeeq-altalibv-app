@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +47,7 @@ import com.example.ui.theme.HeaderBrandAmiriFontFamily
 import java.util.Locale
 import com.example.data.prayer.arabicDigits
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StudyTimerToolScreen(
     viewModel: MainViewModel,
@@ -500,11 +503,11 @@ fun StudyTimerToolScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        // شرايح المواد بتلف على سطرين بدل التمرير الأفقي (2027-01-01).
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             subjectSuggestions.forEach { subj ->
                                 val isSelected = timerState.subjectLabel == subj
