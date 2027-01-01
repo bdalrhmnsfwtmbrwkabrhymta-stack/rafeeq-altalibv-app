@@ -1,4 +1,25 @@
-فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة يطلق طاقة للوسط المحيط وترتفع حرارته، بينما التفاعل الماص للحرارة يمتص طاقة من الوسط وتنخفض حرارته. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + مسح صورة مسألة اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
+فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة ينشر طاقة حرارية للوسط المحيط وترتفع درجة حرارته، بينما التفاعل الماص يمتص طاقة من الوسط المحيط وتنخفض درجة حرارته. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + مسح صورة مسألة اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
 
 === logcat ===
-W/WindowOnBackDispatcher( 1746): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@c854291
+, mSchedule=ScheduleInfo{days=[1, 2, 3, 4, 5, 6, 7], startHour=22, startMinute=0, endHour=7, endMinute=0, exitAtAlarm=true, nextAlarm=Fri Jan 01 12:47:00 UTC 2027 (1798807620000)}], now=Fri Jan 01 11:51:30 UTC 2027 (1798804290284), nextUserAlarmTime=Fri Jan 01 12:47:00 UTC 2027 (1798807620000)
+D/ConditionProviders.SCP(  518): Scheduling evaluate for Fri Jan 01 22:00:00 UTC 2027 (1798840800000), in +10h8m29s716ms, now=Fri Jan 01 11:51:30 UTC 2027 (1798804290284)
+W/FirebaseAiLogicClient( 8255): Primary model gemini-4-hydrogen timed out after 10000ms; switching to gemini-3.5-flash-lite
+W/FirebaseAiLogicClient( 8255): kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 10000 ms
+W/FirebaseAiLogicClient( 8255): 	at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
+W/GenerativeModel( 8255): Error obtaining AppCheck token
+W/GenerativeModel( 8255): com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck.lambda$getToken$1$com-google-firebase-appcheck-internal-DefaultFirebaseAppCheck(DefaultFirebaseAppCheck.java:217)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
+W/GenerativeModel( 8255): 	at com.google.android.gms.tasks.zze.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8255): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+W/GenerativeModel( 8255): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+W/GenerativeModel( 8255): 	at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
+W/GenerativeModel( 8255): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+W/GenerativeModel( 8255): 	at java.lang.Thread.run(Thread.java:1012)
+W/GenerativeModel( 8255): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
+W/GenerativeModel( 8255): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8255): 	... 5 more

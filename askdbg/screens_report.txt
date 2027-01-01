@@ -11,11 +11,11 @@
 | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 13_screen_rooms_inside_chat.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 
-**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
+**صور سليمة على القرص (>٥ ك.ب): 13** · كل ملفات PNG: 13 · الصفوف: 14 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
 
 ### mResumedActivity في آخر الرن
 ```
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 11:19:51.400 10654 10654 W AccessibilityNodeInfoDumper: Fetch time: 18ms
-01-01 11:19:51.402   518  1696 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
-01-01 11:19:51.402   518  1696 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
-01-01 11:19:51.403  1627  3180 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-01-01 11:19:51.404 10654 10654 D AndroidRuntime: Shutting down VM
-01-01 11:19:51.406  1627  1749 I AiAiEcho: Predicting[0]: 
-01-01 11:19:51.406  1627  1749 I AiAiEcho: EchoTargets: 
-01-01 11:19:51.406  1627  1749 I AiAiEcho: Filtered by AiAi flag check: 
-01-01 11:19:51.406  1627  1749 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-01-01 11:19:51.406  1627  1749 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-01-01 11:19:51.407   518   518 D BatterySaverPolicy: accessibility changed to false, updating policy.
-01-01 11:19:51.409   831   831 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-01-01 11:19:51.730   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-01-01 11:19:51.931   335 10670 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-01-01 11:19:51.931   335 10672 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 11:19:51.931   335 10672 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x766698875150
-01-01 11:19:51.931   335 10672 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 11:19:51.932   335 10671 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 11:19:51.932   335 10671 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x766698873f50
-01-01 11:19:51.932   335 10671 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 11:55:21.887  1719  1719 I A       : Creating pss binder().
+01-01 11:55:21.889  1676  2324 I A       : Successfully initialized all components
+01-01 11:55:21.891  1676  2324 I NgaEntryPointEventSendr: onServiceConnected
+01-01 11:55:21.892  1719  1916 I A       : Calling beginBinderSession().
+01-01 11:55:21.892  1719  1916 I A       : beginBinderSession(): calling binder
+01-01 11:55:21.892  1676  2324 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+--------- beginning of system
+01-01 11:55:21.894   518  2329 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-01 11:55:21.901  1719  2458 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-01 11:55:21.901  1719  2437 I PBSessionCacheImpl: Deleted sessionId[7562040756605810] from persistence.
+01-01 11:55:21.902  1676  2324 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-01 11:55:21.903  1719  2458 W SearchServiceCore: Abort, client detached.
+01-01 11:55:21.909   827   827 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-01 11:55:21.982   336 10637 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-01 11:55:21.983   336 10638 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-01 11:55:21.983   336 10638 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x781ea2ed8c50
+01-01 11:55:21.983   336 10638 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 11:55:21.983   336 10639 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-01 11:55:21.983   336 10639 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x781ea2ed3eb0
+01-01 11:55:21.983   336 10639 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1001ms
 - أبطأ الشاشات: home 18ث

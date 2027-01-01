@@ -1,128 +1,135 @@
 /home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1088: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-11:11:11  حساب الشاشات: 200 QyqUXDrzOmTREj47ThvrsQGtPkg1
-11:11:12  لقطات سريعة: 1 مسار (home)
-11:11:12  geo fix rc=0 OK
-11:12:19  SHOT screens/01_screen_login.png
-11:12:23  لقطة الدخول: login → OK
-11:12:49  تركيز الإيميل: الخانة اتاخدت
-11:12:57  كتابة الإيميل: وصلت (محاولة 1)
-11:13:00  تركيز الباسورد: الخانة اتاخدت
-11:13:07  كتابة الباسورد: وصلت (محاولة 1)
-11:13:09  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-11:13:32  دخول: بعد الدوس — تحديد الموقع  |  لتشغيل مواقيت الصلاة والأذان التلقائي بدقة في مدينتك مرة واحدة فقط  |  تثبيت الموقع تلقائيًا دائمًا  |  تحديد الموقع الآن  |  أو اختر مدينتك / محافظتك من القائمة  |  ابحث أو اختر مدين
-11:13:50  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
-11:13:54  دخول: شيت إعداد واقف — بشيله
-11:14:06  دخول: شيت إعداد واقف — بشيله
-11:14:16  دخول: شيت إعداد واقف — بشيله
-11:14:25  دخول: شيت إعداد واقف — بشيله
-11:14:33  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
-01-01 11:13:13.734  6253  6384 I FirebaseAuth: Logging in as qa.debug.111110@example.com with empty reCAPTCHA token
-01-01 11:13:15.789  6253  6323 D FirebaseAuth: Notifying id token listeners about user ( QyqUXDrzOmTREj47ThvrsQGtPkg1 ).
-01-01 11:13:15.789  6253  6323 D FirebaseAuth: Notifying auth state listeners about user ( QyqUXDrzOmTREj47ThvrsQGtPkg1 ). · كراش: 
-11:14:50  دخول: الحساب داخل بالفعل (محاولة 2)
-11:14:50  دخول الشاشات: True
-11:14:50  geo fix rc=0 OK
-11:14:53  أذونات الموقع والتنبيهات والبطارية اتمنحت
-11:14:59  geo fix rc=0 OK
-11:15:34  فهم: الشاشة قبل السؤال = فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطل
-11:15:36  فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = 'اشرح الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة'
-11:15:48  فهم: أثر الخطاف في اللوج = مفيش
-11:15:49  SHOT screens/02_ask_sent.png
-11:16:05  SHOT screens/03_ask_answer.png
-11:16:08  فهم: الشاشة اتغيرت=True · نصها=فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة يطلق طاقة للو
-11:16:08  فهم: قبل=True بعد=True
-11:16:08  فهم/نص الشاشة: فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة يطلق طاقة للوسط المحيط وترتفع حرارته، بينما التفاعل الماص للحرارة يمتص طاقة من الوسط وتنخفض حرارته. سبورة فهيم 🎨 
-11:16:08  فهم/لوج: W/WindowOnBackDispatcher( 1746): sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@c854291
-11:16:26  الجولة: اتخطّت عند البطاقة 1
-11:16:30  الجولة: اتخطّت والرئيسية ظهرت
-11:16:30  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-11:17:08  الشيتات: اتقفلت
-11:17:19  SHOT screens/04_screen_home.png
-11:17:26  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
-11:17:36  SHOT screens/05_screen_rooms_hub.png
-11:17:42  شاشة rooms_hub → OK
-11:17:50  SHOT screens/06_screen_rooms_wizard_1_name.png
-11:17:56  شاشة rooms_wizard_1_name → OK
-11:18:04  SHOT screens/07_screen_rooms_wizard_1_typed.png
-11:18:10  شاشة rooms_wizard_1_typed → OK
-11:18:17  SHOT screens/08_screen_rooms_wizard_2_seats.png
-11:18:23  شاشة rooms_wizard_2_seats → OK
-11:18:31  SHOT screens/09_screen_rooms_wizard_2_selected.png
-11:18:37  شاشة rooms_wizard_2_selected → OK
-11:18:44  SHOT screens/10_screen_rooms_wizard_3_character.png
-11:18:50  شاشة rooms_wizard_3_character → OK
-11:19:05  SHOT screens/11_screen_rooms_wizard_4_code.png
-11:19:11  شاشة rooms_wizard_4_code → OK
-11:19:13  مالقيتش زر: ادخل القعدة
-11:19:22  SHOT DUPLICATE screen_rooms_inside — نفس الشاشة اللي قبلها
-11:19:22  SHOT screens/12_screen_rooms_inside_DUPLICATE.png
-11:19:28  شاشة rooms_inside → DUPLICATE
-11:19:33  SHOT DUPLICATE screen_rooms_inside_chat — نفس الشاشة اللي قبلها
-11:19:33  SHOT screens/13_screen_rooms_inside_chat_DUPLICATE.png
-11:19:39  شاشة rooms_inside_chat → DUPLICATE
-11:19:46  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
-11:19:46  SHOT screens/14_screen_rooms_inside_hand_DUPLICATE.png
-11:19:52  شاشة rooms_inside_hand → DUPLICATE
-11:19:53  تشخيص آخر الرن: اتسجّل
-11:19:53  crash buffer: فاضي — مفيش كراش
-11:19:53  التقرير: screens/screens_report.txt
-11:19:53  | الشاشة | الحالة | ملاحظة |
-11:19:53  |---|---|---|
-11:19:53  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
-11:19:53  | fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحر |
-11:19:53  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-11:19:53  | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
-11:19:53  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
-11:19:53  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-11:19:53  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-11:19:53  
-11:19:53  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
-11:19:53  
-11:19:53  ### mResumedActivity في آخر الرن
-11:19:53  ```
-11:19:53  فاضي
-11:19:53  ```
-11:19:53  ### آخر ٢٠ سطر من logcat
-11:19:53  ```
-11:19:53  01-01 11:19:51.400 10654 10654 W AccessibilityNodeInfoDumper: Fetch time: 18ms
-11:19:53  01-01 11:19:51.402   518  1696 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
-11:19:53  01-01 11:19:51.402   518  1696 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
-11:19:53  01-01 11:19:51.403  1627  3180 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-11:19:53  01-01 11:19:51.404 10654 10654 D AndroidRuntime: Shutting down VM
-11:19:53  01-01 11:19:51.406  1627  1749 I AiAiEcho: Predicting[0]: 
-11:19:53  01-01 11:19:51.406  1627  1749 I AiAiEcho: EchoTargets: 
-11:19:53  01-01 11:19:51.406  1627  1749 I AiAiEcho: Filtered by AiAi flag check: 
-11:19:53  01-01 11:19:51.406  1627  1749 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-11:19:53  01-01 11:19:51.406  1627  1749 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-11:19:53  01-01 11:19:51.407   518   518 D BatterySaverPolicy: accessibility changed to false, updating policy.
-11:19:53  01-01 11:19:51.409   831   831 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-11:19:53  01-01 11:19:51.730   831   831 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-11:19:53  01-01 11:19:51.931   335 10670 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10192 0}
-11:19:53  01-01 11:19:51.931   335 10672 I resolv  : res_nmkquery: (QUERY, IN, A)
-11:19:53  01-01 11:19:51.931   335 10672 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x766698875150
-11:19:53  01-01 11:19:51.931   335 10672 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-11:19:53  01-01 11:19:51.932   335 10671 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-11:19:53  01-01 11:19:51.932   335 10671 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x766698873f50
-11:19:53  01-01 11:19:51.932   335 10671 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-11:19:53  ```
-11:19:53  
-11:19:53  ### crash buffer: فاضي
-11:19:53  
-11:19:53  ### تشخيص
-11:19:53  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
-11:19:53  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-11:19:53  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-11:19:53  - نت/proxy: rc=0 null
-11:19:53  - نت/nc: rc=0 NC_OK
-11:19:53  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-11:19:53  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
-11:19:53  - أبطأ الشاشات: home 18ث
-11:19:53  فشل: 3 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside, rooms_inside_chat, rooms_inside_hand)
+11:47:06  حساب الشاشات: 200 spmAMgOVFBQRWGSEEcrhVWNKHaS2
+11:47:07  لقطات سريعة: 1 مسار (home)
+11:47:07  geo fix rc=0 OK
+11:48:15  SHOT screens/01_screen_login.png
+11:48:19  لقطة الدخول: login → OK
+11:48:41  تركيز الإيميل: الخانة اتاخدت
+11:48:47  كتابة الإيميل: وصلت (محاولة 1)
+11:48:50  تركيز الباسورد: الخانة اتاخدت
+11:48:55  كتابة الباسورد: وصلت (محاولة 1)
+11:48:57  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+11:49:11  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.debug.114705@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  تسجيل الدخول  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حساب جديد
+11:49:29  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+11:49:33  دخول: شيت إعداد واقف — بشيله
+11:49:50  دخول: شيت إعداد واقف — بشيله
+11:49:59  دخول: شيت إعداد واقف — بشيله
+11:50:09  دخول: شيت إعداد واقف — بشيله
+11:50:17  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
+01-01 11:49:02.043  6299  6363 I FirebaseAuth: Logging in as qa.debug.114705@example.com with empty reCAPTCHA token
+01-01 11:49:03.979  6299  6360 D FirebaseAuth: Notifying id token listeners about user ( spmAMgOVFBQRWGSEEcrhVWNKHaS2 ).
+01-01 11:49:03.979  6299  6360 D FirebaseAuth: Notifying auth state listeners about user ( spmAMgOVFBQRWGSEEcrhVWNKHaS2 ). · كراش: 
+11:50:34  دخول: الحساب داخل بالفعل (محاولة 2)
+11:50:34  دخول الشاشات: True
+11:50:34  geo fix rc=0 OK
+11:50:36  أذونات الموقع والتنبيهات والبطارية اتمنحت
+11:50:43  geo fix rc=0 OK
+11:51:16  فهم: الشاشة قبل السؤال = فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطل
+11:51:19  فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = 'اشرح الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة'
+11:51:31  فهم: أثر الخطاف في اللوج = مفيش
+11:51:32  SHOT screens/02_ask_sent.png
+11:51:41  SHOT screens/03_ask_answer.png
+11:51:43  فهم: الشاشة اتغيرت=True · نصها=فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة ينشر طاقة حرا
+11:51:43  فهم: قبل=True بعد=True
+11:51:43  فهم/نص الشاشة: فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحرارة مصطلحات مهمة التفاعل الطارد للحرارة التفاعل الماص للحرارة التغير في المحتوى الحراري طاقة التنشيط الفكرة الأساسية التفاعل الطارد للحرارة ينشر طاقة حرارية للوسط المحيط وترتفع درجة حرارته، بينما التفاعل الماص يمتص طاقة من الوسط المحيط وتنخفض درجة حرارت
+11:51:43  فهم/لوج: e-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
+W/GenerativeModel( 8255): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+W/GenerativeModel( 8255): 	at java.lang.Thread.run(Thread.java:1012)
+W/GenerativeModel( 8255): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
+W/GenerativeModel( 8255): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
+W/GenerativeModel( 8255): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8255): 	... 5 more
+11:52:00  الجولة: اتخطّت عند البطاقة 1
+11:52:04  الجولة: اتخطّت والرئيسية ظهرت
+11:52:04  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+11:52:41  الشيتات: اتقفلت
+11:52:53  SHOT screens/04_screen_home.png
+11:52:59  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
+11:53:09  SHOT screens/05_screen_rooms_hub.png
+11:53:15  شاشة rooms_hub → OK
+11:53:23  SHOT screens/06_screen_rooms_wizard_1_name.png
+11:53:29  شاشة rooms_wizard_1_name → OK
+11:53:37  SHOT screens/07_screen_rooms_wizard_1_typed.png
+11:53:43  شاشة rooms_wizard_1_typed → OK
+11:53:49  SHOT screens/08_screen_rooms_wizard_2_seats.png
+11:53:55  شاشة rooms_wizard_2_seats → OK
+11:54:03  SHOT screens/09_screen_rooms_wizard_2_selected.png
+11:54:09  شاشة rooms_wizard_2_selected → OK
+11:54:16  SHOT screens/10_screen_rooms_wizard_3_character.png
+11:54:22  شاشة rooms_wizard_3_character → OK
+11:54:37  SHOT screens/11_screen_rooms_wizard_4_code.png
+11:54:43  شاشة rooms_wizard_4_code → OK
+11:54:45  مالقيتش زر: ادخل القعدة
+11:54:53  SHOT screens/12_screen_rooms_inside.png
+11:54:59  شاشة rooms_inside → OK
+11:55:04  SHOT screens/13_screen_rooms_inside_chat.png
+11:55:10  شاشة rooms_inside_chat → OK
+11:55:16  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
+11:55:16  SHOT screens/14_screen_rooms_inside_hand_DUPLICATE.png
+11:55:22  شاشة rooms_inside_hand → DUPLICATE
+11:55:23  تشخيص آخر الرن: اتسجّل
+11:55:23  crash buffer: فاضي — مفيش كراش
+11:55:23  التقرير: screens/screens_report.txt
+11:55:23  | الشاشة | الحالة | ملاحظة |
+11:55:23  |---|---|---|
+11:55:23  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+11:55:23  | fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: الكيمياء السبورة نص الفرق بين التفاعل الطارد للحرارة والتفاعل الماص للحر |
+11:55:23  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+11:55:23  | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+11:55:23  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+11:55:23  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_inside_chat | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+11:55:23  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 13_screen_rooms_inside_chat.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+11:55:23  
+11:55:23  **صور سليمة على القرص (>٥ ك.ب): 13** · كل ملفات PNG: 13 · الصفوف: 14 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+11:55:23  
+11:55:23  ### mResumedActivity في آخر الرن
+11:55:23  ```
+11:55:23  فاضي
+11:55:23  ```
+11:55:23  ### آخر ٢٠ سطر من logcat
+11:55:23  ```
+11:55:23  01-01 11:55:21.887  1719  1719 I A       : Creating pss binder().
+11:55:23  01-01 11:55:21.889  1676  2324 I A       : Successfully initialized all components
+11:55:23  01-01 11:55:21.891  1676  2324 I NgaEntryPointEventSendr: onServiceConnected
+11:55:23  01-01 11:55:21.892  1719  1916 I A       : Calling beginBinderSession().
+11:55:23  01-01 11:55:21.892  1719  1916 I A       : beginBinderSession(): calling binder
+11:55:23  01-01 11:55:21.892  1676  2324 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+11:55:23  --------- beginning of system
+11:55:23  01-01 11:55:21.894   518  2329 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11:55:23  01-01 11:55:21.901  1719  2458 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+11:55:23  01-01 11:55:21.901  1719  2437 I PBSessionCacheImpl: Deleted sessionId[7562040756605810] from persistence.
+11:55:23  01-01 11:55:21.902  1676  2324 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+11:55:23  01-01 11:55:21.903  1719  2458 W SearchServiceCore: Abort, client detached.
+11:55:23  01-01 11:55:21.909   827   827 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+11:55:23  01-01 11:55:21.982   336 10637 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+11:55:23  01-01 11:55:21.983   336 10638 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+11:55:23  01-01 11:55:21.983   336 10638 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x781ea2ed8c50
+11:55:23  01-01 11:55:21.983   336 10638 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+11:55:23  01-01 11:55:21.983   336 10639 I resolv  : res_nmkquery: (QUERY, IN, A)
+11:55:23  01-01 11:55:21.983   336 10639 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x781ea2ed3eb0
+11:55:23  01-01 11:55:21.983   336 10639 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+11:55:23  ```
+11:55:23  
+11:55:23  ### crash buffer: فاضي
+11:55:23  
+11:55:23  ### تشخيص
+11:55:23  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+11:55:23  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+11:55:23  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+11:55:23  - نت/proxy: rc=0 null
+11:55:23  - نت/nc: rc=0 NC_OK
+11:55:23  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+11:55:23  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1001ms
+11:55:23  - أبطأ الشاشات: home 18ث
+11:55:23  فشل: 1 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside_hand)
