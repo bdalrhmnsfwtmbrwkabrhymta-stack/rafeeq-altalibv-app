@@ -1268,9 +1268,6 @@ fun MainAppContent(
                                         }
                                     }
                                 )
-                                com.example.ui.navigation.AppDestination.APP_DIAGNOSTICS -> AppDiagnosticsScreen(
-                                    onNavigateBack = { currentRoute = "settings" }
-                                )
                                 com.example.ui.navigation.AppDestination.SETTINGS -> SettingsScreen(
                                     viewModel = mainViewModel,
                                     onNavigate = { currentRoute = it },

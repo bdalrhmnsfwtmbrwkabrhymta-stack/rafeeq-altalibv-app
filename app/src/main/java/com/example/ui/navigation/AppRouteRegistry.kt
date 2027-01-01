@@ -68,7 +68,6 @@ enum class AppDestination {
     IDEA_VAULT,
     IMAGE_OCR_SUMMARY,
     NOTIFICATION_RELIABILITY_CHECK,
-    APP_DIAGNOSTICS,
     SETTINGS,
     APP_THEME,
     APP_LOOK_FONT,
@@ -150,7 +149,6 @@ object AppRouteRegistry {
             "idea_vault" -> AppDestination.IDEA_VAULT
             "image_ocr_summary" -> AppDestination.IMAGE_OCR_SUMMARY
             "notification_reliability_check" -> AppDestination.NOTIFICATION_RELIABILITY_CHECK
-            "app_diagnostics" -> AppDestination.APP_DIAGNOSTICS
             "settings" -> AppDestination.SETTINGS
             "app_theme", "theme" -> AppDestination.APP_THEME
             "app_look", "look_font", "app_look_font" -> AppDestination.APP_LOOK_FONT
