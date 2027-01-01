@@ -1,0 +1,67 @@
+From 42018909caeea2fa74f645b89472a04479436667 Mon Sep 17 00:00:00 2001
+From: audit <audit@local>
+Date: Fri, 1 Jan 2027 19:59:59 +0200
+Subject: [PATCH] =?UTF-8?q?feat(tour):=20=D8=A8=D8=B7=D8=A7=D9=82=D8=AA?=
+ =?UTF-8?q?=D9=8A=D9=86=20=D8=AC=D8=AF=D8=A7=D8=AF=20=E2=80=94=20=D8=A7?=
+ =?UTF-8?q?=D9=84=D8=A7=D9=85=D8=AA=D8=AD=D8=A7=D9=86=D8=A7=D8=AA=20=D8=A8?=
+ =?UTF-8?q?=D8=B9=D8=AF=20=D9=81=D9=87=D9=8A=D9=85=D8=8C=20=D9=88=D8=AE?=
+ =?UTF-8?q?=D8=B7=D8=AA=D9=83=20=D8=A7=D9=84=D8=A3=D8=B3=D8=A8=D9=88=D8=B9?=
+ =?UTF-8?q?=D9=8A=D8=A9=20(=D8=AE=D8=B7=D8=B7=20+=20=D8=AC=D8=AF=D9=88?=
+ =?UTF-8?q?=D9=84=20+=20=D9=85=D9=87=D8=A7=D9=85)=20=E2=80=94=20=D8=A7?=
+ =?UTF-8?q?=D9=84=D8=AC=D9=88=D9=84=D8=A9=20=D9=A1=D9=A0=20=D8=A8=D8=B7?=
+ =?UTF-8?q?=D8=A7=D9=82=D8=A7=D8=AA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../example/ui/screens/onboarding/TourScreen.kt  | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt b/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt
+index 95dafa0f..e94f8b54 100644
+--- a/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt
+@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.AutoAwesome
++import androidx.compose.material.icons.filled.CalendarMonth
+ import androidx.compose.material.icons.filled.AutoStories
+ import androidx.compose.material.icons.filled.Construction
+ import androidx.compose.material.icons.filled.Groups
++import androidx.compose.material.icons.filled.Quiz
+ import androidx.compose.material.icons.filled.Home
+ import androidx.compose.material.icons.filled.MenuBook
+ import androidx.compose.material.icons.filled.School
+@@ -74,6 +76,13 @@ private val TourCards = listOf(
+         icon = Icons.Default.AutoAwesome,
+         tint = Color(0xFF1A6FE3)
+     ),
++    TourCard(
++        asset = "exams.png",
++        title = "الامتحانات",
++        line = "امتحان كامل من ملف PDF أو من موضوع تحدده — بنفس شكل ورقة المدرسة.",
++        icon = Icons.Default.Quiz,
++        tint = Color(0xFFE11D48)
++    ),
+     TourCard(
+         asset = "home.png",
+         title = "يومك كله في شاشة واحدة",
+@@ -88,6 +97,13 @@ private val TourCards = listOf(
+         icon = Icons.Default.MenuBook,
+         tint = Color(0xFF7C3AED)
+     ),
++    TourCard(
++        asset = "planner.png",
++        title = "خطتك الأسبوعية",
++        line = "الميدتيرم والفاينال وخطة ليلة الامتحان ومهام اليوم — كله في مكان واحد.",
++        icon = Icons.Default.CalendarMonth,
++        tint = Color(0xFF334155)
++    ),
+     TourCard(
+         asset = "rooms.png",
+         title = "قاعة التحديات",
+-- 
+2.34.1
+
