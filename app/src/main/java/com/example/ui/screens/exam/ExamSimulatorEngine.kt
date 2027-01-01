@@ -40,7 +40,7 @@ class ExamSimulatorEngine {
 
     companion object {
         private const val TAG = "ExamSimulatorEngine"
-        private const val PRIMARY_TIMEOUT_MS = 25_000L
+        private const val PRIMARY_TIMEOUT_MS = 10_000L
         private const val FALLBACK_TIMEOUT_MS = 35_000L
         private const val MAX_OUTPUT_TOKENS = 8192
 
