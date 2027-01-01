@@ -107,6 +107,10 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
 
 // استرجاع جراحي (2027-01-01): AdminLockdownScreen كانت في AdminConsoleScreen.kt
 // واتحذفت معاه في e7a86535 وهي مستخدَمة في MainActivity.
+/**
+ * Full-screen lockdown view shown to all users when Admin locks the app.
+ */
+@Composable
 fun AdminLockdownScreen(
     lockMessage: String,
     onAdminUnlock: (enteredPin: String) -> Boolean
