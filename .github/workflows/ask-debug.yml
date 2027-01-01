@@ -1,0 +1,106 @@
+name: ask-debug
+
+# اختبار فهيم عبر خطاف الـdebug: يبني نسخة debug، يدخل، ويبعت سؤال فهيم
+# بخطاف الـintent (`FAHIM_PROMPT`) اللي في MainActivity — من غير كتابة ولا لوحة مفاتيح.
+on:
+  push:
+    branches: [audit-15day]
+    paths:
+      - '.github/workflows/ask-debug.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ask-debug
+  cancel-in-progress: true
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: ابنِ نسخة debug
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon --no-configuration-cache 2>&1 | tail -25
+          SRC="$(ls app/build/outputs/apk/debug/*.apk | head -1)"
+          cp "$SRC" app-under-test.apk
+          ls -la app-under-test.apk
+          sha256sum app-under-test.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: اسأل فهيم بالخطاف
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X
+          disable-animations: false
+          emulator-boot-timeout: 900
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app-under-test.apk
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            bash -c 'mkdir -p screens; STAMP=$(date +%H%M%S); timeout 1200 python3 -u tools/qa_screens.py --out screens --repo . --batches 1 --only home --ask "What is Newton second law of motion" --ask-intent --ask-wait 120 --email "qa.debug.$STAMP@example.com" --password "QaTest!$STAMP" 2>&1 | tee -a screens.log; echo "===== ASK rc=$? ====="; tail -60 screens.log; echo "===== LOGCAT ====="; adb logcat -d -v brief -t 2000 | grep -iE "fahim|gemini|generative|appcheck|403|429|exception" | tail -60'
+
+      - name: ارفع
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ask-debug
+          path: |
+            screens
+            screens.log
+          if-no-files-found: warn
+
+      - name: انشر على qa-evidence
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          N=$(ls screens/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "لقطات محلية: $N"
+          BRANCH=qa-evidence
+          URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config --global user.name "ask-debug"
+          git config --global user.email "ask-debug@users.noreply.github.com"
+          rm -rf /tmp/ev && mkdir -p /tmp/ev
+          if git clone -q --depth 1 -b "$BRANCH" "$URL" /tmp/ev; then
+            echo "clone ok"
+          else
+            rm -rf /tmp/ev && git clone -q --depth 1 "$URL" /tmp/ev
+            ( cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . ) || true
+          fi
+          rm -rf /tmp/ev/askdbg && mkdir -p /tmp/ev/askdbg
+          cp screens/*.png /tmp/ev/askdbg/ 2>/dev/null || true
+          cp screens/fahim_ask_log.txt /tmp/ev/askdbg/ 2>/dev/null || true
+          cp screens/screens_report.txt /tmp/ev/askdbg/ 2>/dev/null || true
+          cp screens.log /tmp/ev/askdbg.log 2>/dev/null || true
+          cd /tmp/ev
+          git add -f askdbg askdbg.log
+          git commit -q -m "ask-debug ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new"
+          git push -q origin "HEAD:$BRANCH"
+          echo pushed
