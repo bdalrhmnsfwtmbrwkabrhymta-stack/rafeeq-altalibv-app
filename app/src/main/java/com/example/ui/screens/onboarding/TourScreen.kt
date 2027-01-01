@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Groups
@@ -66,6 +67,13 @@ private data class TourCard(
 )
 
 private val TourCards = listOf(
+    TourCard(
+        asset = "fahim.png",
+        title = "فهيم — مساعدك الدراسي",
+        line = "اسأله أي سؤال أو صوّر مسألة، وهيشرحها لك خطوة بخطوة على السبورة.",
+        icon = Icons.Default.AutoAwesome,
+        tint = Color(0xFF1A6FE3)
+    ),
     TourCard(
         asset = "home.png",
         title = "يومك كله في شاشة واحدة",
