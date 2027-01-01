@@ -1,0 +1,203 @@
+From d5f9294c258987b03e6f6ce9eec83d431a2f9750 Mon Sep 17 00:00:00 2001
+From: audit <audit@local>
+Date: Fri, 1 Jan 2027 18:56:09 +0200
+Subject: [PATCH] =?UTF-8?q?fix(copy):=20=D8=B4=D9=8A=D9=84=20=C2=AB=D8=A7?=
+ =?UTF-8?q?=D9=84=D8=B0=D9=83=D8=A7=D8=A1=20=D8=A7=D9=84=D8=A7=D8=B5=D8=B7?=
+ =?UTF-8?q?=D9=86=D8=A7=D8=B9=D9=8A=C2=BB=20=D9=88=C2=ABGemini=C2=BB=20?=
+ =?UTF-8?q?=D9=85=D9=86=20=D9=83=D9=84=20=D9=86=D8=B5=20=D8=A8=D9=8A=D8=B4?=
+ =?UTF-8?q?=D9=88=D9=81=D9=87=20=D8=A7=D9=84=D8=B7=D8=A7=D9=84=D8=A8=20?=
+ =?UTF-8?q?=E2=80=94=20=D8=A7=D8=B3=D9=85=20=D8=A7=D9=84=D9=85=D9=8A=D8=B2?=
+ =?UTF-8?q?=D8=A9=20=D8=A8=D8=AF=D8=A7=D9=84=D9=87=D9=85?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ app/src/main/java/com/example/ui/MainViewModel.kt             | 2 +-
+ app/src/main/java/com/example/ui/screens/AnkiScreens.kt       | 4 ++--
+ app/src/main/java/com/example/ui/screens/ChemistryScreen.kt   | 2 +-
+ app/src/main/java/com/example/ui/screens/FlashcardsScreen.kt  | 4 ++--
+ app/src/main/java/com/example/ui/screens/MemoryBookScreen.kt  | 2 +-
+ .../com/example/ui/screens/QuickReviewFlashcardsScreen.kt     | 2 +-
+ app/src/main/java/com/example/ui/screens/SettingsScreen.kt    | 2 +-
+ .../com/example/ui/screens/StudyScheduleGeneratorScreen.kt    | 2 +-
+ .../com/example/ui/screens/ai/AiScheduleSuggestionDialog.kt   | 4 ++--
+ .../com/example/ui/screens/ai/ComplexTopicClarifierDialog.kt  | 2 +-
+ .../java/com/example/ui/screens/exam/ExamSimulatorEngine.kt   | 2 +-
+ .../com/example/ui/screens/home/RafeeqHomeDashboardCards.kt   | 2 +-
+ 12 files changed, 15 insertions(+), 15 deletions(-)
+
+diff --git a/app/src/main/java/com/example/ui/MainViewModel.kt b/app/src/main/java/com/example/ui/MainViewModel.kt
+index a97f7ba6..90b1a175 100644
+--- a/app/src/main/java/com/example/ui/MainViewModel.kt
++++ b/app/src/main/java/com/example/ui/MainViewModel.kt
+@@ -3446,7 +3446,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
+             val timestamp = System.currentTimeMillis()
+             firebaseLastUpdateTime.value = timestamp
+             prefsRepo.updateFirebaseLastSync(timestamp)
+-            onComplete("تم التحقق من جاهزية محرك الذكاء الاصطناعي والمزامنة السحابية بنجاح ✅")
++            onComplete("تم التحقق من جاهزية الصوت والمزامنة السحابية بنجاح ✅")
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/example/ui/screens/AnkiScreens.kt b/app/src/main/java/com/example/ui/screens/AnkiScreens.kt
+index 0c750e59..91890d23 100644
+--- a/app/src/main/java/com/example/ui/screens/AnkiScreens.kt
++++ b/app/src/main/java/com/example/ui/screens/AnkiScreens.kt
+@@ -983,7 +983,7 @@ fun ScannerWorkflowScreen(
+         coroutineScope.launch {
+             val finalDeckId = if (isCreatingNewDeck || selectedDeckId == 0L) {
+                 val title = if (newDeckTitle.isNotBlank()) newDeckTitle.trim() else if (isEnglish) "AI Smart Deck ✨" else "حزمة ذكية ✨"
+-                viewModel.createFlashcardDeck(title, if (isEnglish) "Created with Gemini AI" else "تم إنشاؤها بواسطة فهيم")
++                viewModel.createFlashcardDeck(title, if (isEnglish) "Created with Fahim" else "تم إنشاؤها بواسطة فهيم")
+                 // Fetch newly created deck
+                 viewModel.flashcardDecks.value.firstOrNull { it.title == title }?.id ?: 1L
+             } else {
+@@ -1301,7 +1301,7 @@ fun ScannerWorkflowScreen(
+                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
+                         Spacer(modifier = Modifier.height(20.dp))
+                         Text(
+-                            text = if (isEnglish) "Gemini AI is crafting your flashcards..." else "الذكاء الاصطناعي بيحلل ويصمم البطاقات...",
++                            text = if (isEnglish) "فهيم بيجهّز البطاقات..." else "فهيم بيحلل وبيصمم البطاقات...",
+                             fontSize = 16.sp,
+                             fontWeight = FontWeight.Bold
+                         )
+diff --git a/app/src/main/java/com/example/ui/screens/ChemistryScreen.kt b/app/src/main/java/com/example/ui/screens/ChemistryScreen.kt
+index 69c325b7..e0f7c42c 100644
+--- a/app/src/main/java/com/example/ui/screens/ChemistryScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/ChemistryScreen.kt
+@@ -655,7 +655,7 @@ fun AiChemistryExplainerView(viewModel: MainViewModel, isEnglish: Boolean) {
+                         if (isLoading) {
+                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+                         } else {
+-                            Text(if (isEnglish) "Explain with Gemini AI" else "شرح بالتفصيل 🧠")
++                            Text(if (isEnglish) "Explain in detail 🧠" else "شرح بالتفصيل 🧠")
+                         }
+                     }
+                 }
+diff --git a/app/src/main/java/com/example/ui/screens/FlashcardsScreen.kt b/app/src/main/java/com/example/ui/screens/FlashcardsScreen.kt
+index 374a5698..162f2e5a 100644
+--- a/app/src/main/java/com/example/ui/screens/FlashcardsScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/FlashcardsScreen.kt
+@@ -542,9 +542,9 @@ fun FlashcardsScreen(
+                                                 icon = Icons.Default.Layers,
+                                                 title = if (isEnglish) "No Flashcard Decks Yet" else "لا توجد حزم بطاقات بعد",
+                                                 message = if (isEnglish) {
+-                                                    "Create your first deck, or scan a book page and let the AI build one for you."
++                                                    "Create your first deck, or scan a book page and it will build one for you."
+                                                 } else {
+-                                                    "أنشئ أول حزمة، أو صوّر صفحة من الكتاب وخلي الذكاء الاصطناعي يبنيها لك."
++                                                    "أنشئ أول حزمة، أو صوّر صفحة من الكتاب وهو يبنيها لك."
+                                                 },
+                                                 actionLabel = if (isEnglish) "Create a deck" else "أنشئ حزمة جديدة",
+                                                 onAction = { showAddDeckDialog = true },
+diff --git a/app/src/main/java/com/example/ui/screens/MemoryBookScreen.kt b/app/src/main/java/com/example/ui/screens/MemoryBookScreen.kt
+index 00a1b2ff..9345d5a4 100644
+--- a/app/src/main/java/com/example/ui/screens/MemoryBookScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/MemoryBookScreen.kt
+@@ -76,7 +76,7 @@ fun MemoryBookScreen(
+                 introBody = "هذا المستند لم يُعالج بالكامل بعد. اضغط زر المعالجة بالأسفل.",
+                 chapters = emptyList(),
+                 conclusionTitle = "الخاتمة",
+-                conclusionBody = "يرجى معالجة الكتاب عبر الذكاء الاصطناعي لبناء الفصول والبطاقات."
++                conclusionBody = "يرجى معالجة الكتاب أولًا لبناء الفصول والبطاقات."
+             )
+         }
+     }
+diff --git a/app/src/main/java/com/example/ui/screens/QuickReviewFlashcardsScreen.kt b/app/src/main/java/com/example/ui/screens/QuickReviewFlashcardsScreen.kt
+index 4ca033c1..9825827f 100644
+--- a/app/src/main/java/com/example/ui/screens/QuickReviewFlashcardsScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/QuickReviewFlashcardsScreen.kt
+@@ -2162,7 +2162,7 @@ fun QuickStatsHistoryDialog(
+                     ) {
+                         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                             Text("100%", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+-                            Text("دقة الذكاء الاصطناعي", fontSize = 10.sp)
++                            Text("دقة التوليد", fontSize = 10.sp)
+                         }
+                     }
+ 
+diff --git a/app/src/main/java/com/example/ui/screens/SettingsScreen.kt b/app/src/main/java/com/example/ui/screens/SettingsScreen.kt
+index ef082f90..da9d6275 100644
+--- a/app/src/main/java/com/example/ui/screens/SettingsScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/SettingsScreen.kt
+@@ -879,7 +879,7 @@ fun VoiceLanguageSettingsCard(
+                 )
+                 Column {
+                     Text(
+-                        text = "لغة الصوت (محرك الذكاء الاصطناعي)",
++                        text = "لغة الصوت",
+                         fontWeight = FontWeight.Bold,
+                         fontSize = 15.sp,
+                         color = MaterialTheme.colorScheme.onSurface
+diff --git a/app/src/main/java/com/example/ui/screens/StudyScheduleGeneratorScreen.kt b/app/src/main/java/com/example/ui/screens/StudyScheduleGeneratorScreen.kt
+index df9cf842..a5fe237b 100644
+--- a/app/src/main/java/com/example/ui/screens/StudyScheduleGeneratorScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/StudyScheduleGeneratorScreen.kt
+@@ -113,7 +113,7 @@ fun StudyScheduleGeneratorScreen(
+                             onClick = {
+                                 val plan = generatedPlan ?: return@IconButton
+                                 val msg = StringBuilder().apply {
+-                                    append("📅 *خطة المذاكرة الذكية المقترحة بواسطة الذكاء الاصطناعي* 🎓\n")
++                                    append("📅 *خطة المذاكرة الذكية المقترحة* 🎓\n")
+                                     val name = if (userSettings.userName.isNotBlank()) userSettings.userName else "طالب العلم"
+                                     append("👤 *الطالب:* $name\n")
+                                     append("━━━━━━━━━━━━━━━━━━━━━━━━\n\n")
+diff --git a/app/src/main/java/com/example/ui/screens/ai/AiScheduleSuggestionDialog.kt b/app/src/main/java/com/example/ui/screens/ai/AiScheduleSuggestionDialog.kt
+index 3526eeba..095be03b 100644
+--- a/app/src/main/java/com/example/ui/screens/ai/AiScheduleSuggestionDialog.kt
++++ b/app/src/main/java/com/example/ui/screens/ai/AiScheduleSuggestionDialog.kt
+@@ -91,9 +91,9 @@ fun AiScheduleSuggestionDialog(
+                 ) {
+                     Text(
+                         text = if (isEnglish)
+-                            "Enter your target exam or study goals to get an optimized daily schedule from Gemini:"
++                            "Enter your target exam or study goals to get an optimized daily schedule:"
+                         else
+-                            "أدخل أهدافك الدراسية أو مواد الاختبارات ليقوم الذكاء الاصطناعي بتنظيم وتوزيع جلسات المذاكرة والراحة:",
++                            "أدخل أهدافك الدراسية أو مواد الاختبارات ليقوم فهيم بتنظيم وتوزيع جلسات المذاكرة والراحة:",
+                         fontFamily = AlexandriaFontFamily,
+                         fontSize = 13.sp,
+                         lineHeight = 20.sp,
+diff --git a/app/src/main/java/com/example/ui/screens/ai/ComplexTopicClarifierDialog.kt b/app/src/main/java/com/example/ui/screens/ai/ComplexTopicClarifierDialog.kt
+index 2141ee01..865e0c81 100644
+--- a/app/src/main/java/com/example/ui/screens/ai/ComplexTopicClarifierDialog.kt
++++ b/app/src/main/java/com/example/ui/screens/ai/ComplexTopicClarifierDialog.kt
+@@ -63,7 +63,7 @@ fun ComplexTopicClarifierDialog(
+                     text = if (isEnglish)
+                         "Enter any difficult academic concept or rule. Gemini will break it down using analogies and clear examples:"
+                     else
+-                        "اكتب أي مصطلح أو قاعدة أو مسألة صعبة الفهم، وسيقوم الذكاء الاصطناعي بشرحها بطريقة مبسطة وتشبيهات واقعية:",
++                        "اكتب أي مصطلح أو قاعدة أو مسألة صعبة الفهم، وفهيم هيشرحها بطريقة مبسطة وتشبيهات واقعية:",
+                     fontSize = 13.sp,
+                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                 )
+diff --git a/app/src/main/java/com/example/ui/screens/exam/ExamSimulatorEngine.kt b/app/src/main/java/com/example/ui/screens/exam/ExamSimulatorEngine.kt
+index 1253239a..a70b874f 100644
+--- a/app/src/main/java/com/example/ui/screens/exam/ExamSimulatorEngine.kt
++++ b/app/src/main/java/com/example/ui/screens/exam/ExamSimulatorEngine.kt
+@@ -229,7 +229,7 @@ class ExamSimulatorEngine {
+                 Log.w(TAG, "Firebase AI Logic exam generation failed: ${err.message}")
+             }
+         } else {
+-            primaryFailure = IllegalStateException("لم يتم تهيئة محرك الذكاء الاصطناعي على هذا الجهاز.")
++            primaryFailure = IllegalStateException("لم يتم تهيئة محرك الامتحانات على هذا الجهاز.")
+         }
+ 
+         // 2) Secondary fallback ONLY if Firebase AI Logic failed AND a real GEMINI_API_KEY is configured in Secrets
+diff --git a/app/src/main/java/com/example/ui/screens/home/RafeeqHomeDashboardCards.kt b/app/src/main/java/com/example/ui/screens/home/RafeeqHomeDashboardCards.kt
+index 28701a0c..e7415864 100644
+--- a/app/src/main/java/com/example/ui/screens/home/RafeeqHomeDashboardCards.kt
++++ b/app/src/main/java/com/example/ui/screens/home/RafeeqHomeDashboardCards.kt
+@@ -570,7 +570,7 @@ fun InteractiveAnnouncementsCard(
+                                 color = Color.White
+                             )
+                             Text(
+-                                text = "احصل على جميع ميزات الذكاء الاصطناعي والمزامنة السحابية مجانًا!",
++                                text = "احصل على كل ميزات فهيم والمزامنة السحابية مجانًا!",
+                                 fontSize = 11.sp,
+                                 color = Color.White.copy(alpha = 0.85f)
+                             )
+-- 
+2.34.1
+
