@@ -143,7 +143,7 @@ private val FahimAmber = Color(0xFFD97706)
 private val FahimEmerald = Color(0xFF10B981)
 private val FahimTeal = Color(0xFF0D9488)
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun AiScreen(
     viewModel: MainViewModel,
@@ -1344,12 +1344,13 @@ fun AiScreen(
 
         // Quick Action Strip during active chat
         if (fahimMessages.isNotEmpty()) {
-            Row(
+            // شرايح الإجراءات السريعة بتلف بدل ما تتقص من الشمال (طلب المالك، 2027-01-01).
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SmallQuickChip("سبورة فهيم 🎨", FahimBlue) {
                     onNavigate("fahim_whiteboard")
