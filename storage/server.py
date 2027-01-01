@@ -1555,9 +1555,15 @@ def auto_update_check(force=False, target_path=None):
             result["app"] = app_result
             return result
         idle = now - float(LAST_REQUEST_AT[0] or 0.0)
-        if not force and idle < AUTO_UPDATE_MIN_IDLE:
+        # لو السيرفر مش بيسكن أبدًا (تطبيق بيسأل كل شوية) ما نفضلش بنأجّل للأبد:
+        # بعد ٣ تأجيلات لنفس النسخة بننزّل ونعمل restart مهما كان فيه طلبات.
+        deferred = int(state.get("deferred_count") or 0)
+        if state.get("deferred_sha") != manifest_sha:
+            deferred = 0
+        if not force and idle < AUTO_UPDATE_MIN_IDLE and deferred < 3:
             _AUTO_UPDATE["last_result"] = "deferred"
             auto_update_state_write(last_result="deferred", manifest_sha=manifest_sha,
+                                    deferred_sha=manifest_sha, deferred_count=deferred + 1,
                                     idle_seconds=round(idle, 1),
                                     last_check=_auto_update_stamp())
             return {"ok": True, "stage": "deferred", "idle": round(idle, 1),
@@ -1570,6 +1576,7 @@ def auto_update_check(force=False, target_path=None):
             _AUTO_UPDATE["last_result"] = "applied"
             auto_update_state_write(last_result="applied", manifest_sha=manifest_sha,
                                     version=result.get("version", ""), fails=0, failed_sha="",
+                                    deferred_count=0, deferred_sha="",
                                     applied_at=_auto_update_stamp(),
                                     backup=install.get("backup", ""),
                                     last_check=_auto_update_stamp())
@@ -3963,7 +3970,7 @@ def study_totals(conn, uid, since_ms):
 # ---------------- المكالمات ----------------
 CALL_TYPES = ("accept", "reject", "busy", "offer", "answer", "ice", "hangup")
 CALL_RING_TIMEOUT = 45          # ثانية قبل ما المكالمة تبقى فايتة
-BUILD_TAG = "2027-01-01.3"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
+BUILD_TAG = "2027-01-01.4"     # علامة النسخة — بتتغيّر مع كل تحديث بيتعمله على اللابتوب
 
 
 _BUILD_FP_CACHE = {}
