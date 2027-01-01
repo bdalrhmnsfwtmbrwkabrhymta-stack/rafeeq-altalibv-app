@@ -1,0 +1,48 @@
+From 253f6780835c41a24e5f7e7ff87098e125e296e5 Mon Sep 17 00:00:00 2001
+From: audit <audit@local>
+Date: Fri, 1 Jan 2027 19:58:52 +0200
+Subject: [PATCH] =?UTF-8?q?feat(tour):=20=D8=A8=D8=B7=D8=A7=D9=82=D8=A9=20?=
+ =?UTF-8?q?=D9=81=D9=87=D9=8A=D9=85=20=D8=A3=D9=88=D9=84=20=D8=A8=D8=B7?=
+ =?UTF-8?q?=D8=A7=D9=82=D8=A9=20=D9=81=D9=8A=20=D8=AC=D9=88=D9=84=D8=A9=20?=
+ =?UTF-8?q?=D8=A3=D9=88=D9=84=20=D8=AA=D8=B4=D8=BA=D9=8A=D9=84=20(=D8=A8?=
+ =?UTF-8?q?=D8=A7=D9=84=D8=B5=D9=88=D8=B1=D8=A9=20=D9=84=D9=88=20=D9=85?=
+ =?UTF-8?q?=D9=88=D8=AC=D9=88=D8=AF=D8=A9=20=D8=A3=D9=88=20=D8=A7=D9=84?=
+ =?UTF-8?q?=D8=A3=D9=8A=D9=82=D9=88=D9=86=D8=A9=20=D8=A7=D9=84=D8=A8=D8=AF?=
+ =?UTF-8?q?=D9=8A=D9=84=D8=A9)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../java/com/example/ui/screens/onboarding/TourScreen.kt  | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt b/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt
+index bbb04736..95dafa0f 100644
+--- a/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/onboarding/TourScreen.kt
+@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.AutoAwesome
+ import androidx.compose.material.icons.filled.AutoStories
+ import androidx.compose.material.icons.filled.Construction
+ import androidx.compose.material.icons.filled.Groups
+@@ -66,6 +67,13 @@ private data class TourCard(
+ )
+ 
+ private val TourCards = listOf(
++    TourCard(
++        asset = "fahim.png",
++        title = "فهيم — مساعدك الدراسي",
++        line = "اسأله أي سؤال أو صوّر مسألة، وهيشرحها لك خطوة بخطوة على السبورة.",
++        icon = Icons.Default.AutoAwesome,
++        tint = Color(0xFF1A6FE3)
++    ),
+     TourCard(
+         asset = "home.png",
+         title = "يومك كله في شاشة واحدة",
+-- 
+2.34.1
+
