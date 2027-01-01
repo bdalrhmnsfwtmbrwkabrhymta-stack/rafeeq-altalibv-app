@@ -51,6 +51,7 @@ import com.example.ui.screens.findRawAudioForJuz
 import com.example.ui.screens.formatArabicDigits
 import com.example.ui.screens.ayahCountLabel
 import com.example.ui.theme.ReadexProFontFamily
+import com.example.data.prayer.arabicDigits
 
 @Composable
 fun QuranAudioTabContent(
@@ -334,7 +335,7 @@ fun QuranAudioTabContent(
                     listOf(
                         Triple("JUZ", "الأجزاء (٣٠)", Icons.Default.Headphones),
                         Triple("SURAHS", "السور (١١٤)", Icons.Default.CloudDownload),
-                        Triple("OFFLINE", "بدون إنترنت (${downloadedSurahs.size + importedAudios.size})", Icons.Default.OfflineBolt)
+                        Triple("OFFLINE", arabicDigits("بدون إنترنت (${downloadedSurahs.size + importedAudios.size})"), Icons.Default.OfflineBolt)
                     ).forEach { (key, label, icon) ->
                         val active = audioSubFilter == key
                         Surface(

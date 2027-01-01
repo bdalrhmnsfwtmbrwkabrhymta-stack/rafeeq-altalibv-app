@@ -24,6 +24,7 @@ import com.example.domain.gamification.GamificationEngine
 import com.example.ui.MainViewModel
 import com.example.ui.screens.QuestsScreen
 import com.example.ui.theme.*
+import com.example.data.prayer.arabicDigits
 
 internal data class FeaturePreview(val title: String, val state: String, val actions: List<String> = emptyList())
 
@@ -139,7 +140,7 @@ fun ChallengesTab(viewModel: MainViewModel, onNavigate: (String) -> Unit) {
         ReferencePanel {
             StudyCardGrid(listOf(
                 StudyCard("points", "${settings.studentPoints}", "نقطة", Icons.Default.Star, PastelYellow, ToolsOrangePrimary),
-                StudyCard("streak", "${settings.currentGlobalStreak}", "أيام ورا بعض", Icons.Default.LocalFireDepartment, PastelPink, GamesCrimsonPrimary),
+                StudyCard("streak", arabicDigits(settings.currentGlobalStreak), "أيام ورا بعض", Icons.Default.LocalFireDepartment, PastelPink, GamesCrimsonPrimary),
                 StudyCard("coins", wallet?.coins?.toString() ?: "المحفظة", "عملة من الألعاب", Icons.Default.Savings, PastelMint, EmeraldPrimary),
             ), 3) { detail = if (it.id == "coins") "wallet" else "quests" }
             ReferenceCopy(level.rank.titleAr)

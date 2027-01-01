@@ -360,7 +360,7 @@ fun ScheduleScreen(
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
-                                                    text = "(${subj.targetWeeklyHours}س)",
+                                                    text = arabicDigits("(${subj.targetWeeklyHours}س)"),
                                                     fontSize = 10.sp,
                                                     color = Color(0xFF64748B)
                                                 )

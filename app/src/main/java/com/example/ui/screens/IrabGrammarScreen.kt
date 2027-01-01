@@ -435,7 +435,8 @@ fun IrabGrammarScreen(
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PurplePrimary,
-                            disabledContainerColor = PurplePrimary.copy(alpha = 0.5f)
+                            disabledContainerColor = if (isAnalyzing) PurplePrimary else MaterialTheme.colorScheme.surfaceVariant,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -464,7 +465,8 @@ fun IrabGrammarScreen(
                                 text = "أعرب الجملة ✨",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = if (inputText.isNotBlank()) Color.White
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

@@ -178,7 +178,7 @@ fun StudyScheduleGeneratorScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LibraryBooks, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isEnglish) "Subjects & Deadlines (${subjects.size})" else "المواد والمواعيد (${subjects.size})", fontSize = 12.sp)
+                            Text(if (isEnglish) "Subjects & Deadlines (${subjects.size})" else arabicDigits("المواد والمواعيد (${subjects.size})"), fontSize = 12.sp)
                         }
                     },
                     modifier = Modifier.testTag("tab_subjects")
