@@ -87,6 +87,10 @@ jobs:
           "${JAVA_HOME}/bin/keytool" -list -v -keystore "$KEYSTORE_PATH" -storepass android 2>/dev/null | grep -E "SHA1|SHA-1" || true
 
       - name: Build debug APK
+        env:
+          # رقم النسخة مصدره الـCI (طلب المالك، 2027-01-01): عدّاد الرن + 1000
+          # عشان يزيد في كل بناء وما ينزلش أبدًا عن آخر نسخة اتسلّمت (1004).
+          MUTAALIM_VERSION_CODE: ${{ 1000 + github.run_number }}
         run: |
           set +e
           gradle :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-build.log
@@ -360,6 +364,8 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Build release APK signed with the repository keystore
+        env:
+          MUTAALIM_VERSION_CODE: ${{ 1000 + github.run_number }}
         run: |
           set +e
           gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee /tmp/gradle-release.log
