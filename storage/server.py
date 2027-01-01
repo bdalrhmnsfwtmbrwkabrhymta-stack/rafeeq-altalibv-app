@@ -1414,7 +1414,13 @@ def auto_update_app_sync(manifest):
         return {"ok": False, "stage": "app_shape", "error": "app block malformed"}
     version_code = latest.get("versionCode")
     version_name = str(latest.get("versionName") or "").strip()
-    apk_name = str(latest.get("apk") or "").strip()
+    # التطبيق بيقرا "apk" كمسار ("/app/rassala-4001.apk")، والملف نفسه اسم مسطّح
+    apk_value = str(latest.get("apk") or "").strip()
+    apk_name = apk_value
+    for prefix in ("/app/", "app/"):
+        if apk_name.startswith(prefix):
+            apk_name = apk_name[len(prefix):]
+            break
     apk_sha = str(latest.get("sha256") or "").strip().lower()
     if not isinstance(version_code, int) or isinstance(version_code, bool) or version_code <= 0:
         return {"ok": False, "stage": "app_version", "error": "versionCode must be a positive int"}
@@ -1455,7 +1461,7 @@ def auto_update_app_sync(manifest):
                     "error": "%s: %s" % (item["name"], outcome.get("error"))}
         downloaded.append({"name": item["name"], "bytes": outcome.get("bytes")})
     wanted = {"versionCode": version_code, "versionName": version_name,
-              "apk": apk_name, "sha256": apk_sha}
+              "apk": "/app/" + apk_name, "sha256": apk_sha}
     current = auto_update_app_state()["latest"]
     same = isinstance(current, dict) and all(
         str(current.get(key)) == str(wanted[key]) for key in wanted)
