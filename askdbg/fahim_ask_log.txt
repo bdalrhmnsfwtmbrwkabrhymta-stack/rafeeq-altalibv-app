@@ -1,3 +1,27 @@
-فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطلب شرحه خطوة بخطوة على السبورة بالألوان لسه مفيش أسئلة — ابدأ أول سؤال اكتب سؤالك في الحقل بالأسفل أو سجّله بالصوت أو صوّر مسألة، وسيشرح لك فهيم بالمادة والقانون والخطوات والنتيجة النهائية والغلطة الشائعة. افتح سبورة الشرح خطوة بخطوة اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
+فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: اللغة الإنجليزية السبورة نص استخدام What للسؤال عن الأشياء الافتراض الموضّح تم افتراض أن السؤال العام المقصود به هو التعرف على أداة الاستفهام What في اللغة الإنجليزية. مصطلحات مهمة What Question Words Pronoun الفكرة الأساسية تُستخدم كلمة What للأسباب والاستفسارات المتعلقة بالأشياء غير الشخصية أو المعلومات العامة. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
 
 === logcat ===
+heck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
+W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8211): 	... 5 more
+W/FirebaseAiLogicClient( 8211): Primary model gemini-4-hydrogen timed out after 25000ms; switching to gemini-3.5-flash-lite
+W/FirebaseAiLogicClient( 8211): kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 25000 ms
+W/FirebaseAiLogicClient( 8211): 	at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
+W/GenerativeModel( 8211): Error obtaining AppCheck token
+W/GenerativeModel( 8211): com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck.lambda$getToken$1$com-google-firebase-appcheck-internal-DefaultFirebaseAppCheck(DefaultFirebaseAppCheck.java:217)
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
+W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zze.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8211): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+W/GenerativeModel( 8211): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+W/GenerativeModel( 8211): 	at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
+W/GenerativeModel( 8211): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+W/GenerativeModel( 8211): 	at java.lang.Thread.run(Thread.java:1012)
+W/GenerativeModel( 8211): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
+W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
+W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8211): 	... 5 more
