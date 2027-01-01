@@ -42,9 +42,16 @@ jobs:
           git am -3 ALL-BATCHES-33-47-07d2fb71.patch > /tmp/am.log 2>&1
           status=$?
           set -e
-          echo "----- git am output -----"
-          cat /tmp/am.log
+          echo "----- git am errors -----"
+          grep -nE "^(Applying|error:|fatal:|Patch failed|Failed to merge|CONFLICT|hint:|The copy of the patch)" /tmp/am.log | head -60
           echo "----- git am exit: $status -----"
+          {
+            echo "### git am exit: $status"
+            echo '```'
+            grep -nE "^(Applying|error:|fatal:|Patch failed|Failed to merge|CONFLICT|hint:|The copy of the patch)" /tmp/am.log | head -60
+            echo '```'
+            echo "commits after: $(git rev-list --count HEAD)"
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "commits after: $(git rev-list --count HEAD)"
           if [ "$status" -ne 0 ]; then
             echo "----- conflicted files -----"
