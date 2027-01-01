@@ -659,11 +659,16 @@ def run_ask(question, wait_s=75, tag="ask", via_intent=False):
 
     if via_intent:
         q = question.replace('"', "")
+        # لازم نشغّل الـactivity من جديد: الخطاف جوّه LaunchedEffect(Unit) وبيشتغل
+        # مرة واحدة عند أول تركيب. `am start` على activity شغالة بيجيبها للمقدمة
+        # من غير إعادة تركيب، فالخطاف ما بيشتغلش (رن ask-debug ٢).
+        Q.sh("adb shell am force-stop %s" % Q.PKG, timeout=20)
+        time.sleep(2)
         Q.sh('adb shell am start -n %s/com.example.MainActivity --es NAVIGATE_TO ai --es FAHIM_PROMPT "%s"'
              % (Q.PKG, q), timeout=30)
         Q.note("فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = %r" % q[:60])
-        time.sleep(6)
-        _rc, hook, _e = Q.sh("adb logcat -d -v brief -t 300 | grep -iE 'GamesQuestions|fahim prompt' | tail -5", timeout=25)
+        time.sleep(12)
+        _rc, hook, _e = Q.sh("adb logcat -d -v brief -t 400 | grep -iE 'GamesQuestions|fahim prompt' | tail -5", timeout=25)
         Q.note("فهم: أثر الخطاف في اللوج = %s" % ((hook or "").strip()[:200] or "مفيش"))
     else:
         got = _type_and_verify(question, tag)
