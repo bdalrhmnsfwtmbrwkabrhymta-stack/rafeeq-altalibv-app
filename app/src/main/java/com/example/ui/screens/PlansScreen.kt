@@ -36,7 +36,6 @@ private val planning = listOf(
     StudyCard("habits", "عاداتي اليومية", "", Icons.Default.Spa, PastelBlue, LibraryBluePrimary, "habits"),
 )
 private val plansPreviews = mapOf(
-    "buddy" to FeaturePreview("رفيق المذاكرة", "لسه مفيش جلسة مع رفيق المذاكرة.", listOf("ابدأ معاه")),
     "better_self" to FeaturePreview("نسخة أفضل", "حدد عادة تحب تحسّنها. لسه مفيش خطة محفوظة.", listOf("ابدأ خطة")),
     "review_plan" to FeaturePreview("خطة المراجعة", "لسه مفيش خطة مراجعة محفوظة.", listOf("أنشئ خطة مراجعة")),
     "night_before" to FeaturePreview("خطة ليلة الامتحان", "لسه مفيش خطة محفوظة.", listOf("جهّز خطة")),
@@ -100,16 +99,6 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
             ReferenceCopy("إنجاز مهام النهارده: ${todaysTasks.count { it.isCompleted }} من ${todaysTasks.size}")
             LinearProgressIndicator(progress = { if (todaysTasks.isEmpty()) 0f else todaysTasks.count { it.isCompleted }.toFloat() / todaysTasks.size },
                 modifier = Modifier.fillMaxWidth())
-        }
-        // رن ٤٦: كارت «رفيق المذاكرة» كان بيفتح شاشة فاضية (الميزة نفسها
-        // لسه مش موجودة). زر بيوصّل لصفحة فاضية أسوأ من مفيش زر — مخفي
-        // لحد ما الميزة تتحقق.
-        if (false) {
-            ReferencePanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
-                StudySectionTitle("رفيق المذاكرة")
-                ReferenceCopy("يلا نذاكر سوا؟ · معاينة")
-                ReferenceButton("ابدأ معاه", { detail = "buddy" })
-            }
         }
         StudyCardGrid(listOf(
             StudyCard("better_self", "نسخة أفضل", "أحسن من امبارح", Icons.Default.Spa, PastelMint, EmeraldPrimary),
