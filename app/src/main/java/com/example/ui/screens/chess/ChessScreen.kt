@@ -318,9 +318,9 @@ fun ChessScreen(
                             when (gameMode) {
                                 ChessGameMode.VS_BOTS -> {
                                     val bot = ChessAiEngine.BOTS.getOrElse(selectedBotIndex) { ChessAiEngine.BOTS[1] }
-                                    "ضد ${bot.nameAr} (${bot.elo} ELO)"
+                                    arabicDigits("ضد ${bot.nameAr} (تصنيف إيلو ${bot.elo})")
                                 }
-                                ChessGameMode.PUZZLES_1000 -> "لغز #$currentPuzzleLevel (${currentPuzzle?.ratingElo ?: 600} ELO) • تقييمك: $puzzleUserRating"
+                                ChessGameMode.PUZZLES_1000 -> arabicDigits("لغز #$currentPuzzleLevel (تصنيف إيلو ${currentPuzzle?.ratingElo ?: 600}) • تقييمك: $puzzleUserRating")
                                 ChessGameMode.PASS_PLAY -> "شخصان على نفس الجهاز"
                                 ChessGameMode.ANALYSIS_SELF -> "لوحة التحليل والتدريب الحر 🔍"
                                 ChessGameMode.LOCAL_P2P -> if (p2pManager.isConnected) "متصل بالصديق 🟢" else "نقطة اتصال وبلوتوث"
@@ -723,7 +723,7 @@ fun ChessScreen(
                                             shape = RoundedCornerShape(4.dp),
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                         ) {
-                                            Text("${bot.elo} ELO", fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+                                            Text(arabicDigits("تصنيف إيلو ${bot.elo}"), fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
                                         }
                                     }
                                     Text(bot.descriptionAr, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -746,7 +746,7 @@ fun ChessScreen(
             title = { Text(arabicDigits("بنك الـ 1000 لغز شطرنج متدرج 🧩"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(modifier = Modifier.height(360.dp)) {
-                    Text(arabicDigits("اختر اللغز من المستوى 1 (سهل 400 ELO) إلى المستوى 1000 (أستاذ خارق 2800 ELO):"), fontSize = 12.sp)
+                    Text(arabicDigits("اختر اللغز من المستوى 1 (سهل، تصنيف إيلو 400) إلى المستوى 1000 (أستاذ خارق، تصنيف إيلو 2800):"), fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items((1..1000).toList()) { lvl ->
@@ -768,7 +768,7 @@ fun ChessScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("لغز #$lvl : ${puz.theme}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                    Text("${puz.ratingElo} ELO", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    Text(arabicDigits("تصنيف إيلو ${puz.ratingElo}"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }

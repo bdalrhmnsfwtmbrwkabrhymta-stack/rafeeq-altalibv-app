@@ -879,7 +879,7 @@ object ChessPuzzleRepository {
             titleAr = "اللغز #$safeLevel : $theme",
             theme = theme,
             ratingElo = elo,
-            story = "تقييم التكتيك ($elo ELO) - ابحث عن النقلة التكتيكية الأكثر دقة وحسمًا في هذا الموقف!",
+            story = "تقييم التكتيك (تصنيف إيلو $elo) - ابحث عن النقلة التكتيكية الأكثر دقة وحسمًا في هذا الموقف!",
             rows = rows,
             playerColor = PieceColor.WHITE,
             solutionMoves = moves,
