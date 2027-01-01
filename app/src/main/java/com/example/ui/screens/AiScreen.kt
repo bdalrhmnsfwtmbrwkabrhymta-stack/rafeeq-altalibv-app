@@ -73,8 +73,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -145,7 +143,7 @@ private val FahimAmber = Color(0xFFD97706)
 private val FahimEmerald = Color(0xFF10B981)
 private val FahimTeal = Color(0xFF0D9488)
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AiScreen(
     viewModel: MainViewModel,
@@ -169,9 +167,6 @@ fun AiScreen(
     var isListeningVoice by remember { mutableStateOf(false) }
     var speakingMessageId by remember { mutableStateOf<String?>(null) }
     var pdfExportStatus by remember { mutableStateOf<String?>(null) }
-    // ارتفاع شريط الإجراءات السريعة بالبكسل: المحادثة بتاخد حشوة سفلية بقده عشان
-    // آخر رسالة تقدر تتزحلق فوق الشريط وما تفضلش ملزوقة فيه (طلب المالك، 2027-01-01).
-    var quickStripHeightPx by remember { mutableStateOf(0) }
 
     // Custom Tutor Name, Explanation Style, Request Mode, Personal Malzama, Past Conversations
     var tutorName by remember { mutableStateOf(FahimLocalNotebookStore.getCustomTutorName(context)) }
@@ -816,7 +811,7 @@ fun AiScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             val liveAiStatus by com.example.domain.ai.FirebaseAiLogicClient.connectionStatus.collectAsState()
                             val lastModel by com.example.domain.ai.FirebaseAiLogicClient.lastUsedModel.collectAsState()
                             val statusBg = when (liveAiStatus) {
@@ -840,7 +835,7 @@ fun AiScreen(
                                 else -> FahimEmerald
                             }
                             Text(
-                                text = "$tutorName • المساعد الدراسي الذكي",
+                                text = "$tutorName • المساعد الذكي",
                                 fontFamily = AlexandriaFontFamily,
                                 fontSize = 17.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1079,12 +1074,7 @@ fun AiScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = 14.dp,
-                end = 14.dp,
-                top = 14.dp,
-                bottom = 14.dp + with(LocalDensity.current) { quickStripHeightPx.toDp() }
-            ),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (fahimMessages.isEmpty()) {
@@ -1174,7 +1164,7 @@ fun AiScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "اكتب سؤالك في الحقل بالأسفل أو سجّله بالصوت أو صوّر مسألة، وسيشرح لك $tutorName بالمادة والقانون والخطوات والنتيجة النهائية والغلطة الشائعة.",
+                                text = "اكتب أو سجّل سؤالك، و$tutorName هيشرحه خطوة بخطوة.",
                                 fontFamily = AlexandriaFontFamily,
                                 fontSize = 12.5.sp,
                                 color = DaylightMuted,
@@ -1354,14 +1344,12 @@ fun AiScreen(
 
         // Quick Action Strip during active chat
         if (fahimMessages.isNotEmpty()) {
-            // شرايح الإجراءات السريعة بتلف بدل ما تتقص من الشمال (طلب المالك، 2027-01-01).
-            FlowRow(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onGloballyPositioned { quickStripHeightPx = it.size.height }
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SmallQuickChip("سبورة فهيم 🎨", FahimBlue) {
                     onNavigate("fahim_whiteboard")

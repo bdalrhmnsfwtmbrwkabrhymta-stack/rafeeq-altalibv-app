@@ -199,8 +199,8 @@ fun NotesScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Subjects Filter Chips
-            LazyRow(
+            // Subjects Filter Chips — تظهر بس لما يكون فيه مواد فعلاً، عشان ما تبقاش شريحة «الكل» لوحدها
+            if (subjects.isNotEmpty()) LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -295,8 +295,8 @@ fun NotesScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(20.dp),
-                        contentAlignment = Alignment.Center
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.TopCenter
                     ) {
                         com.example.ui.components.AppEmptyState(
                             icon = androidx.compose.material.icons.Icons.Default.Edit,

@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.example.pdfstudio
 
 import android.content.Intent
@@ -67,6 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.MainViewModel
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 
 private data class HubToolItem(
     val id: String,
@@ -236,7 +240,7 @@ fun PdfStudioHubScreen(
             ),
             HubToolItem(
                 id = "ocr",
-                title = "استخراج النص OCR",
+                title = "استخراج النص",
                 subtitle = "قراءة الكتب المصورة بالعربية",
                 icon = Icons.Default.DocumentScanner,
                 accent = PdfStudioColors.AccentCyan,
@@ -375,11 +379,12 @@ fun PdfStudioHubScreen(
 
             // 2. شريط التصنيف الأفقي (LazyRow): الكل | القراءة والتحرير | الضغط والحجم | التنظيم والصفحات
             item {
-                LazyRow(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(PdfHubTab.entries) { tab ->
+                    PdfHubTab.entries.forEach { tab ->
                         val isSel = tab == selectedTab
                         Surface(
                             onClick = { selectedTab = tab },
@@ -406,13 +411,13 @@ fun PdfStudioHubScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     rows.forEach { pair ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             pair.forEach { tool ->
                                 HubGridToolCard(
                                     tool = tool,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
                                 )
                             }
                             if (pair.size == 1) {

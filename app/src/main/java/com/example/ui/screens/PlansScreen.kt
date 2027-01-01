@@ -86,7 +86,7 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
             else -> detail = card.id
         }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp)
         .testTag("home_plans_content"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ReferencePanel {
             ReferenceCopy("الميدتيرم والفاينال")
