@@ -73,6 +73,8 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -167,6 +169,9 @@ fun AiScreen(
     var isListeningVoice by remember { mutableStateOf(false) }
     var speakingMessageId by remember { mutableStateOf<String?>(null) }
     var pdfExportStatus by remember { mutableStateOf<String?>(null) }
+    // ارتفاع شريط الإجراءات السريعة بالبكسل: المحادثة بتاخد حشوة سفلية بقده عشان
+    // آخر رسالة تقدر تتزحلق فوق الشريط وما تفضلش ملزوقة فيه (طلب المالك، 2027-01-01).
+    var quickStripHeightPx by remember { mutableStateOf(0) }
 
     // Custom Tutor Name, Explanation Style, Request Mode, Personal Malzama, Past Conversations
     var tutorName by remember { mutableStateOf(FahimLocalNotebookStore.getCustomTutorName(context)) }
@@ -1074,7 +1079,12 @@ fun AiScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(
+                start = 14.dp,
+                end = 14.dp,
+                top = 14.dp,
+                bottom = 14.dp + with(LocalDensity.current) { quickStripHeightPx.toDp() }
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (fahimMessages.isEmpty()) {
@@ -1348,6 +1358,7 @@ fun AiScreen(
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onGloballyPositioned { quickStripHeightPx = it.size.height }
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
