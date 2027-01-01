@@ -586,15 +586,15 @@ fun QiblaCompassScreen(
                             rotate(degrees = needleAngle, pivot = center) {
                                 // Counter-tail
                                 val tailPath = Path().apply {
-                                    moveTo(center.x - 9.dp.toPx(), center.y)
-                                    lineTo(center.x + 9.dp.toPx(), center.y)
-                                    lineTo(center.x + 5.dp.toPx(), center.y + outerRadius * 0.28f)
-                                    lineTo(center.x - 5.dp.toPx(), center.y + outerRadius * 0.28f)
+                                    moveTo(center.x - 7.dp.toPx(), center.y)
+                                    lineTo(center.x + 7.dp.toPx(), center.y)
+                                    lineTo(center.x + 2.5.dp.toPx(), center.y + outerRadius * 0.16f)
+                                    lineTo(center.x - 2.5.dp.toPx(), center.y + outerRadius * 0.16f)
                                     close()
                                 }
                                 drawPath(
                                     path = tailPath,
-                                    color = dialTickColor.copy(alpha = 0.28f)
+                                    color = needlePrimary.copy(alpha = 0.22f)
                                 )
 
                                 // Main sharp pointer needle toward Qibla
