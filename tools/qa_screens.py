@@ -585,6 +585,60 @@ def prepare_app():
     return clear_blockers()
 
 
+
+def run_ask(question, wait_s=75, tag="ask"):
+    """اختبار فهيم الحقيقي: يفتح شاشة فهيم، يكتب سؤال، يبعت، ويستنى الرد.
+
+    `adb shell input text` مش بيكتب عربي، فالسؤال لازم يكون ASCII.
+    بيرجّع (قبل, بعد, نص_الشاشة_بعد, سطور_اللوج).
+    """
+    open_route("ai", wait=7)
+    time.sleep(2)
+    nodes = Q.dump_ui()
+    ed = None
+    for n in nodes:
+        cls = (n.get("class") or "")
+        if "EditText" in cls:
+            ed = n
+            break
+    if ed is None:
+        Q.note("فهم: مفيش خانة كتابة في الشاشة")
+        return None, None, " ".join(texts())[:200], ""
+    _tap_node(nodes, ed, wait=1.8)
+    typed = question.replace(" ", "%s")
+    Q.sh("adb shell input text \"%s\"" % typed.replace('"', ''), timeout=30)
+    time.sleep(1.5)
+    before = Q.shot(tag + "_typed")
+    text_before = " ".join(texts())
+
+    nodes = Q.dump_ui()
+    btn = None
+    for n in nodes:
+        t = (n.get("text") or "").strip()
+        d = (n.get("desc") or "")
+        if t in ("اسأل سؤال", "إرسال", "ارسال") or "send" in d.lower() or "إرسال" in d:
+            btn = n
+            break
+    if btn is None:
+        Q.note("فهم: مفيش زرار إرسال")
+        return before, None, text_before[:400], ""
+    _tap_node(nodes, btn, wait=2.0)
+
+    deadline = time.time() + wait_s
+    while time.time() < deadline:
+        time.sleep(5)
+        now = " ".join(texts())
+        if now != text_before and len(now) > 40:
+            if any(k in now for k in ("خطأ", "عذر", "تعذّر", "مش قادر", "403", "429", "404")):
+                break
+            if len(now) > len(text_before) + 25:
+                break
+    after = Q.shot(tag + "_answer")
+    final_text = " ".join(texts())
+    _rc, log, _e = Q.sh("adb logcat -d -v brief | grep -iE 'fahim|gemini|generativemodel|appcheck|403|429|permission_denied' | tail -40", timeout=30)
+    return before, after, final_text[:800], log[-3000:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="screens")
@@ -595,6 +649,8 @@ def main():
     ap.add_argument("--password", default="")
     ap.add_argument("--batches", type=int, default=1)
     ap.add_argument("--only", default="", help="مسارات محددة بالاسم مفصولة بفاصلة — للقطات السريعة")
+    ap.add_argument("--ask", default="", help="سؤال فهيم الحقيقي (ASCII) — يفتح فهيم ويبعت ويصوّر قبل/بعد")
+    ap.add_argument("--ask-wait", type=int, default=75)
     ap.add_argument("--project", default="gen-lang-client-0819404609")
     ap.add_argument("--database", default="ai-studio-android-rafeeqal-2a1cdf27-b344-4f10-b858-04c53610ba1d")
     args = ap.parse_args()
@@ -695,6 +751,16 @@ def main():
                          "الدخول ما تمّش — الشاشة لسه شاشة الدخول"))
             Q.note("وقف: الدخول فشل — مش هنمشي على الشاشات")
             STALL[0] = ("login_gate", "الدخول فشل")
+
+        # اختبار فهيم الحقيقي: قبل المشي، نسأل سؤال ونسجّل الرد أو الخطأ.
+        if args.ask:
+            b, a, t, lg = run_ask(args.ask, args.ask_wait)
+            rows.append(("fahim_ask", "OK" if a else "FAIL", t[:200]))
+            with open(os.path.join(Q.OUT, "fahim_ask_log.txt"), "w", encoding="utf-8") as fh:
+                fh.write(t + "\n\n=== logcat ===\n" + (lg or ""))
+            Q.note("فهم: قبل=%s بعد=%s" % (bool(b), bool(a)))
+            Q.note("فهم/نص الشاشة: %s" % t[:400])
+            Q.note("فهم/لوج: %s" % (lg or "")[-1200:])
 
         # سيناريو أول تشغيل: أسترا ٣ خطوات + الجولة — بتصوير كل خطوة.
         if args.first_run:
