@@ -25,6 +25,17 @@ import com.example.R
 import com.example.ui.theme.AlexandriaFontFamily
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import android.widget.Toast
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 
 // استرجاع جراحي (2027-01-01): BATCH-50 حذف OnboardingScreens.kt على إنه
 // كود ميت، لكن SplashScreen مستخدَم في MainActivity. رجّعناه لوحده هنا.
@@ -91,5 +102,136 @@ fun SplashScreen(onSplashFinished: () -> Unit) {
                 modifier = Modifier.graphicsLayer { alpha = fadeIn.value }
             )
         }
+    }
+}
+
+// استرجاع جراحي (2027-01-01): AdminLockdownScreen كانت في AdminConsoleScreen.kt
+// واتحذفت معاه في e7a86535 وهي مستخدَمة في MainActivity.
+fun AdminLockdownScreen(
+    lockMessage: String,
+    onAdminUnlock: (enteredPin: String) -> Boolean
+) {
+    var showUnlockDialog by remember { mutableStateOf(false) }
+    var enteredPin by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(90.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.errorContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.size(50.dp),
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                "التطبيق مغلق حاليًا ⚠️",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = lockMessage.ifBlank { "⚠️ التطبيق مغلق حاليًا من قِبل إدارة التطبيق لأعمال الصيانة والتحديثات الدورية." },
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 22.sp,
+                    modifier = Modifier.padding(18.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = { showUnlockDialog = true },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .heightIn(min = 48.dp)
+                    .testTag("admin_unlock_prompt_button")
+            ) {
+                Icon(Icons.Default.Key, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("دخول المدير لفك القفل 🔑", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+
+    if (showUnlockDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnlockDialog = false },
+            title = { Text("فك قفل المدير", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text("أدخل الرمز السري الإداري لإلغاء وضع القفل فورًا:")
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = enteredPin,
+                        onValueChange = {
+                            enteredPin = it
+                            errorMsg = null
+                        },
+                        label = { Text("رمز المدير") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        isError = errorMsg != null,
+                        supportingText = { errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val success = onAdminUnlock(enteredPin)
+                        if (success) {
+                            showUnlockDialog = false
+                            Toast.makeText(context, "تم إلغاء قفل التطبيق بنجاح 🔓", Toast.LENGTH_SHORT).show()
+                        } else {
+                            errorMsg = "الرمز غير صحيح!"
+                        }
+                    }
+                ) {
+                    Text("فك القفل")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnlockDialog = false }) {
+                    Text("إلغاء")
+                }
+            }
+        )
     }
 }
