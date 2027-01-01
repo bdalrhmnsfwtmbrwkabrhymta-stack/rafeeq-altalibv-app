@@ -1,506 +1,465 @@
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1111: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1232: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-13:08:38  حساب الشاشات: 200 tFqfHKTcEtcuH5RkOYw7yB60tSV2
-13:08:38  دفعة 1/4: 19 مسار من 73
-13:08:38  geo fix rc=0 OK
-13:09:38  محجوب بـ تحديد الموقع / تثبيت الموقع تلقائيًا — محاولة 1
-13:09:45  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 2
-13:10:26  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 1
-13:10:32  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 2
-13:10:39  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 3
-13:10:45  محجوب بـ نظام إنذار ذكي / منح الأذونات الآن / تخطي الآن والمتابعة — محاولة 4
-13:10:53  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
-13:11:14  تركيز الإيميل: الخانة اتاخدت
-13:11:20  كتابة الإيميل: وصلت (محاولة 1)
-13:11:23  تركيز الباسورد: الخانة اتاخدت
-13:11:27  كتابة الباسورد: وصلت (محاولة 1)
-13:11:29  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-13:11:50  دخول: بعد الدوس — تخطي  |  يومك كله في شاشة واحدة  |  خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر.  |  التالي  |  الرئيسية  |  شخصي  |  الاختبار  |  القرآن  |  دفعات  |  أفكار متعلم
-13:12:07  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
-13:12:09  دخول: الرئيسية ظهرت (محاولة 1)
-13:12:09  دخول الشاشات: True
-13:12:09  geo fix rc=0 OK
-13:12:11  أذونات الموقع والتنبيهات والبطارية اتمنحت
-13:12:33  الجولة: اتخطّت عند البطاقة 1
-13:12:37  الجولة: اتخطّت والرئيسية ظهرت
-13:12:37  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-13:13:13  الشيتات: اتقفلت
-13:13:24  SHOT screens/b0_01_screen_home.png
-13:13:31  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
-13:13:42  SHOT screens/b0_02_screen_library.png
-13:13:48  شاشة library → OK مخصص لصفك: الصف الثالث الثانوي ✨ | المسار: عام | في صيغة الامتحان 🎯 | المكتبة
-13:13:58  SHOT screens/b0_03_screen_shantaty.png
-13:14:05  شاشة shantaty → OK 0 ملف | 0 م.ب على موبايلك | 0 PDF | 0 ريكورد
-13:14:15  SHOT screens/b0_04_screen_lectures_section.png
-13:14:21  شاشة lectures_section → OK سجل المحاضرة وفرغها واسمعلها تاني | المحاضرات | تفريغ المحاضرة | التسجيل يبقى كلام مكتوب
-13:14:32  SHOT screens/b0_05_screen_book_trainer.png
-13:14:39  شاشة book_trainer → OK ارفع الكتاب مرة واحدة — والتطبيق يعرفه | يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة
-13:14:52  SHOT screens/b0_06_screen_games.png
-13:15:01  شاشة games → OK ألعاب المذاكرة والذكاء 🎮 | العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك | مخصص لصفك: الصف الثالث الثانوي 🏆 | التركيز ال
-13:15:12  SHOT screens/b0_07_screen_educational_games_hub.png
-13:15:18  شاشة educational_games_hub → OK (بدون علامة محددة) · كل الألعاب | ركض المتفوقين | ٢٠ مرحلة | الشطرنج
-13:15:29  SHOT screens/b0_08_screen_plans.png
-13:15:35  شاشة plans → OK (بدون علامة محددة) · الأهم | الأدوات | خططي | تحدياتي
-13:15:46  SHOT screens/b0_09_screen_tools.png
-13:15:52  شاشة tools → OK (بدون علامة محددة) · الأهم | الأدوات | خططي | تحدياتي
-13:16:03  SHOT screens/b0_10_screen_account.png
-13:16:07  لقطة b0_10_screen_account.png: فيه إيميل تجريبي بس مفيش إحداثيات — الصورة اتحفظت زي ما هي
-13:16:11  شاشة account → OK حسابي 👤 | بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها | 🎓 | أحمد محمود
-13:16:11  بعد أول ١٠ شاشات: 10 نص مختلف
-13:16:22  SHOT screens/b0_11_screen_telegram_link.png
-13:16:28  شاشة telegram_link → OK (بدون علامة محددة) · اربط حسابك ببوت مُتعلِّم على تليجرام | اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا
-13:16:39  SHOT screens/b0_12_screen_irab.png
-13:16:45  شاشة irab → OK (بدون علامة محددة) · تمرين | إعراب | أعرب أي جملة أو فقرة ✍️ | اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما
-13:16:55  SHOT screens/b0_13_screen_calculator.png
-13:17:02  شاشة calculator → OK (بدون علامة محددة) · الآلة الحاسبة | DEG | DEG | NORM
-13:17:12  SHOT screens/b0_14_screen_tasks.png
-13:17:19  شاشة tasks → OK (بدون علامة محددة) · مهامي | ▶️ | 🌱 | النهارده
-13:17:23  شاشة غلط لـhome_challenges (مفيش علامة «العب وذاكر») — محاولة 1
-13:17:30  شاشة غلط لـhome_challenges (مفيش علامة «العب وذاكر») — محاولة 2
-13:17:37  STUCK home_challenges: مفيش علامة «العب وذاكر»
-13:17:48  SHOT screens/b0_15_screen_quests.png
-13:17:54  شاشة quests → OK 🧑‍🎓 | أحمد محمود | طالب مجتهد | 🥉
-13:18:05  SHOT screens/b0_16_screen_schedule.png
-13:18:11  شاشة schedule → OK نظمتهالك | الجدول الدراسي | الثانوية العامة | علمي علوم 🧬 | جدولك النهارده | الحصص الأسبوعي
-13:18:22  SHOT screens/b0_17_screen_study_schedule_ai.png
-13:18:28  شاشة study_schedule_ai → OK المواد والمواعيد (0) | تفضيلات المذاكرة | الجدول المولد 🗓️ | 📚 موادك ومواعيد الامتحانات والتسليم
-13:18:39  SHOT screens/b0_18_screen_pomodoro.png
-13:18:45  شاشة pomodoro → OK ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله | وقت الدراسة | ٢٥:٠٠ | ستنتهي
-13:18:48  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-13:18:48  تخطّي مسار القاعة: الهارنس واقف
-13:18:48  تشخيص آخر الرن: اتسجّل
-13:18:48  crash buffer: فاضي — مفيش كراش
-13:18:48  التقرير: screens/screens_report_b0.txt
-13:18:48  | الشاشة | الحالة | ملاحظة |
-13:18:48  |---|---|---|
-13:18:48  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في |
-13:18:48  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-13:18:48  | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
-13:18:48  | library | OK | مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: عام / في صيغة الامتحان 🎯 / المكتبة |
-13:18:48  | shantaty | OK | 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
-13:18:48  | lectures_section | OK | سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
-13:18:48  | book_trainer | OK | ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
-13:18:48  | games | OK | ألعاب المذاكرة والذكاء 🎮 / العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك / مخصص لصفك: الصف الثالث الثانوي 🏆 / التركيز ال |
-13:18:48  | educational_games_hub | OK | (بدون علامة محددة) · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
-13:18:48  | plans | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
-13:18:48  | tools | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
-13:18:48  | account | OK | حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / أحمد محمود |
-13:18:48  | telegram_link | OK | (بدون علامة محددة) · اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
-13:18:48  | irab | OK | (بدون علامة محددة) · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
-13:18:48  | calculator | OK | (بدون علامة محددة) · الآلة الحاسبة / DEG / DEG / NORM |
-13:18:48  | tasks | OK | (بدون علامة محددة) · مهامي / ▶️ / 🌱 / النهارده |
-13:18:48  | home_challenges | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «العب وذاكر») |
-13:18:48  | quests | OK | 🧑‍🎓 / أحمد محمود / طالب مجتهد / 🥉 |
-13:18:48  | schedule | OK | نظمتهالك / الجدول الدراسي / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / الحصص الأسبوعي |
-13:18:48  | study_schedule_ai | OK | المواد والمواعيد (0) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
-13:18:48  | pomodoro | OK | ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
-13:18:48  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-13:18:48  
-13:18:48  **صور سليمة على القرص (>٥ ك.ب): 18** · كل ملفات PNG: 18 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
-13:18:48  
-13:18:48  ### mResumedActivity في آخر الرن
-13:18:48  ```
-13:18:48  فاضي
-13:18:48  ```
-13:18:48  ### آخر ٢٠ سطر من logcat
-13:18:48  ```
-13:18:48  01-01 13:18:45.063   335 11428 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:18:48  01-01 13:18:45.063   335 11428 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:18:48  01-01 13:18:45.063   335 11427 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:18:48  01-01 13:18:45.063   335 11427 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:18:48  01-01 13:18:45.063   335 11427 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:18:48  --------- beginning of system
-13:18:48  01-01 13:18:45.622   519   541 D ColorDisplayService: GlobalSaturationTintController Animation cancelled: false to matrix: 
-13:18:48  01-01 13:18:45.622   519   541 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 min matrix coefficients: 
-13:18:48  01-01 13:18:45.622   519   541 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 max matrix coefficients: 
-13:18:48  01-01 13:18:45.622   519   541 D ColorDisplayService:        1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 1.000000
-13:18:48  01-01 13:18:47.068   335 11433 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-13:18:48  01-01 13:18:47.068   335 11435 I resolv  : res_nmkquery: (QUERY, IN, A)
-13:18:48  01-01 13:18:47.068   335 11435 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:18:48  01-01 13:18:47.068   335 11435 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:18:48  01-01 13:18:47.068   335 11434 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:18:48  01-01 13:18:47.068   335 11434 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:18:48  01-01 13:18:47.068   335 11434 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:18:48  01-01 13:18:47.722   829   829 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-13:18:48  --------- beginning of kernel
-13:18:48  01-01 13:18:48.796     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11436 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-13:18:48  ```
-13:18:48  
-13:18:48  ### crash buffer: فاضي
-13:18:48  
-13:18:48  ### تشخيص
-13:18:48  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
-13:18:48  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-13:18:48  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-13:18:48  - نت/proxy: rc=0 null
-13:18:48  - نت/nc: rc=0 NC_OK
-13:18:48  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-13:18:48  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
-13:18:48  - أبطأ الشاشات: games 22ث · account 19ث · home 17ث · schedule 17ث · educational_games_hub 17ث
-13:18:48  فشل: 1 من 22 صورة مش صالحة — BAD أو DUPLICATE (home_challenges)
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1111: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+18:27:24  حساب الشاشات: 200 7ns4OucUMPWxrwOLW2K6JfaBDUj1
+18:27:24  دفعة 1/4: 19 مسار من 73
+18:27:25  geo fix rc=0 OK
+18:28:24  SHOT screens/b0_01_screen_login.png
+18:28:28  لقطة الدخول: login → OK
+18:28:49  تركيز الإيميل: الخانة اتاخدت
+18:28:54  كتابة الإيميل: وصلت (محاولة 1)
+18:28:57  تركيز الباسورد: الخانة اتاخدت
+18:29:03  كتابة الباسورد: وصلت (محاولة 1)
+18:29:05  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+18:29:18  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.screens.182723@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  تسجيل الدخول  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حساب جديد
+18:29:36  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+18:29:40  دخول: شيت إعداد واقف — بشيله
+18:29:51  دخول: شيت إعداد واقف — بشيله
+18:30:01  دخول: شيت إعداد واقف — بشيله
+18:30:10  دخول: شيت إعداد واقف — بشيله
+18:30:18  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
+01-01 18:29:09.339  6369  6449 I FirebaseAuth: Logging in as qa.screens.182723@example.com with empty reCAPTCHA token
+01-01 18:29:12.454  6369  6434 D FirebaseAuth: Notifying id token listeners about user ( 7ns4OucUMPWxrwOLW2K6JfaBDUj1 ).
+01-01 18:29:12.454  6369  6434 D FirebaseAuth: Notifying auth state listeners about user ( 7ns4OucUMPWxrwOLW2K6JfaBDUj1 ). · كراش: 
+18:30:35  دخول: الحساب داخل بالفعل (محاولة 2)
+18:30:35  دخول الشاشات: True
+18:30:35  geo fix rc=0 OK
+18:30:37  أذونات الموقع والتنبيهات والبطارية اتمنحت
+18:30:59  الجولة: اتخطّت عند البطاقة 1
+18:31:03  الجولة: اتخطّت والرئيسية ظهرت
+18:31:03  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+18:31:40  الشيتات: اتقفلت
+18:31:51  SHOT screens/b0_02_screen_home.png
+18:31:58  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
+18:32:09  SHOT screens/b0_03_screen_library.png
+18:32:15  شاشة library → OK مخصص لصفك: الصف الثالث الثانوي ✨ | المسار: عام | في صيغة الامتحان 🎯 | المكتبة
+18:32:26  SHOT screens/b0_04_screen_shantaty.png
+18:32:32  شاشة shantaty → OK 0 ملف | 0 م.ب على موبايلك | 0 PDF | 0 ريكورد
+18:32:43  SHOT screens/b0_05_screen_lectures_section.png
+18:32:49  شاشة lectures_section → OK سجل المحاضرة وفرغها واسمعلها تاني | المحاضرات | تفريغ المحاضرة | التسجيل يبقى كلام مكتوب
+18:33:00  SHOT screens/b0_06_screen_book_trainer.png
+18:33:06  شاشة book_trainer → OK ارفع الكتاب مرة واحدة — والتطبيق يعرفه | يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة
+18:33:20  SHOT screens/b0_07_screen_games.png
+18:33:30  شاشة games → OK ألعاب المذاكرة والذكاء 🎮 | العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك | مخصص لصفك: الصف الثالث الثانوي 🏆 | التركيز ال
+18:33:42  SHOT screens/b0_08_screen_educational_games_hub.png
+18:33:48  شاشة educational_games_hub → OK (بدون علامة محددة) · كل الألعاب | ركض المتفوقين | ٢٠ مرحلة | الشطرنج
+18:33:59  SHOT screens/b0_09_screen_plans.png
+18:34:05  شاشة plans → OK (بدون علامة محددة) · الأهم | الأدوات | خططي | تحدياتي
+18:34:16  SHOT screens/b0_10_screen_tools.png
+18:34:22  شاشة tools → OK (بدون علامة محددة) · الأهم | الأدوات | خططي | تحدياتي
+18:34:33  SHOT screens/b0_11_screen_account.png
+18:34:37  لقطة b0_11_screen_account.png: فيه إيميل تجريبي بس مفيش إحداثيات — الصورة اتحفظت زي ما هي
+18:34:41  شاشة account → OK حسابي 👤 | بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها | 🎓 | أحمد محمود
+18:34:41  بعد أول ١٠ شاشات: 10 نص مختلف
+18:34:52  SHOT screens/b0_12_screen_telegram_link.png
+18:34:58  شاشة telegram_link → OK (بدون علامة محددة) · اربط حسابك ببوت مُتعلِّم على تليجرام | اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا
+18:35:09  SHOT screens/b0_13_screen_irab.png
+18:35:15  شاشة irab → OK (بدون علامة محددة) · تمرين | إعراب | أعرب أي جملة أو فقرة ✍️ | اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما
+18:35:27  SHOT screens/b0_14_screen_calculator.png
+18:35:33  شاشة calculator → OK (بدون علامة محددة) · الآلة الحاسبة | DEG | DEG | NORM
+18:35:44  SHOT screens/b0_15_screen_tasks.png
+18:35:50  شاشة tasks → OK (بدون علامة محددة) · مهامي | ▶️ | 🌱 | النهارده
+18:35:55  شاشة غلط لـhome_challenges (مفيش علامة «العب وذاكر») — محاولة 1
+18:36:02  شاشة غلط لـhome_challenges (مفيش علامة «العب وذاكر») — محاولة 2
+18:36:09  STUCK home_challenges: مفيش علامة «العب وذاكر»
+18:36:20  SHOT screens/b0_16_screen_quests.png
+18:36:26  شاشة quests → OK 🧑‍🎓 | أحمد محمود | طالب مجتهد | 🥉
+18:36:37  SHOT screens/b0_17_screen_schedule.png
+18:36:43  شاشة schedule → OK نظمتهالك | الجدول الدراسي | الثانوية العامة | علمي علوم 🧬 | جدولك النهارده | الحصص الأسبوعي
+18:36:54  SHOT screens/b0_18_screen_study_schedule_ai.png
+18:37:00  شاشة study_schedule_ai → OK المواد والمواعيد (٠) | تفضيلات المذاكرة | الجدول المولد 🗓️ | 📚 موادك ومواعيد الامتحانات والتسليم
+18:37:11  SHOT screens/b0_19_screen_pomodoro.png
+18:37:17  شاشة pomodoro → OK ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله | وقت الدراسة | ٢٥:٠٠ | ستنتهي
+18:37:27  SHOT screens/b0_20_screen_rooms_hub.png
+18:37:33  شاشة rooms_hub → OK
+18:37:41  SHOT screens/b0_21_screen_rooms_wizard_1_name.png
+18:37:47  شاشة rooms_wizard_1_name → OK
+18:37:54  SHOT screens/b0_22_screen_rooms_wizard_1_typed.png
+18:38:00  شاشة rooms_wizard_1_typed → OK
+18:38:07  SHOT screens/b0_23_screen_rooms_wizard_2_seats.png
+18:38:13  شاشة rooms_wizard_2_seats → OK
+18:38:20  SHOT screens/b0_24_screen_rooms_wizard_2_selected.png
+18:38:26  شاشة rooms_wizard_2_selected → OK
+18:38:33  SHOT screens/b0_25_screen_rooms_wizard_3_character.png
+18:38:39  شاشة rooms_wizard_3_character → OK
+18:38:54  SHOT screens/b0_26_screen_rooms_wizard_4_code.png
+18:39:00  شاشة rooms_wizard_4_code → OK
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1232: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-13:18:49  دخول على حساب الرن الموجود: 200
-13:18:49  حساب الشاشات: 200 tFqfHKTcEtcuH5RkOYw7yB60tSV2
-13:18:49  أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد
-13:18:49  دفعة 2/4: 19 مسار من 73
-13:18:49  geo fix rc=0 OK
-13:20:20  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
-13:20:33  دخول: الحساب داخل بالفعل (محاولة 1)
-13:20:33  دخول الشاشات: True
-13:20:33  geo fix rc=0 OK
-13:20:36  أذونات الموقع والتنبيهات والبطارية اتمنحت
-13:20:56  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-13:21:32  الشيتات: اتقفلت
-13:21:43  SHOT screens/b1_01_screen_chemistry.png
-13:21:49  شاشة chemistry → OK الكتلة المولية | وزن المعادلات | الجدول الدوري | المساعد الذكي 🧠
-13:22:00  SHOT screens/b1_02_screen_english_learning.png
-13:22:06  شاشة english_learning → OK اختبار التشخيص 🎯 | غير محدد (ابدأ بتحديد مستواك) 🎯 | حدد مستواك | اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع
-13:22:16  SHOT screens/b1_03_screen_computer_learning.png
-13:22:22  شاشة computer_learning → OK أساسيات الكمبيوتر | ١٠ وحدات • ٤٧ درس • بالعامية | اتعلمت ٠ من ٤٧ درس | ⁦0 / 47⁩
-13:22:33  SHOT screens/b1_04_screen_courses.png
-13:22:39  شاشة courses → OK دوراتي | دوراتي | كمّل من حيث وقفت | الإنجليزي والكمبيوتر، درس ورا درس.
-13:22:50  SHOT screens/b1_05_screen_flashcards.png
-13:22:56  شاشة flashcards → OK استذكار فائق السرعة ⚡ | توليد كروت ذكية وسريعة بضغطة واحدة | اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب
-13:23:06  SHOT screens/b1_06_screen_notes.png
-13:23:12  شاشة notes → OK الملاحظات وتسجيلات الدروس 🎙️ | مسح ملخص 📸 | الملاحظات الصوتية 🎙️ | الملاحظات النصية 📝
-13:23:23  SHOT screens/b1_07_screen_whiteboard.png
-13:23:29  شاشة whiteboard → OK السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 | ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا
-13:23:40  SHOT screens/b1_08_screen_pdf_studio.png
-13:23:46  شاشة pdf_studio → OK (بدون علامة محددة) · PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
-13:23:57  SHOT screens/b1_09_screen_grade_selection.png
-13:24:03  شاشة grade_selection → OK المفكرة المدرسية | لمرحلتك الدراسية | اختر مرحلتك وسنتك الدراسية لبدء التخصيص | المدرسة الابتدائية
-13:24:14  SHOT screens/b1_10_screen_prayer.png
-13:24:20  شاشة prayer → OK صلاتك ووردك في مكان واحد | المواقيت، الأذان، القبلة، الأذكار، والحفظ | مواقيت الصلاة | مواقيت اليوم والصلوات القادمة
-13:24:20  بعد أول ١٠ شاشات: 10 نص مختلف
-13:24:25  شاشة غلط لـqibla (مفيش علامة «مصر • تحديد تلقائي») — محاولة 1
-13:24:33  شاشة غلط لـqibla (مفيش علامة «مصر • تحديد تلقائي») — محاولة 2
-13:24:41  STUCK qibla: مفيش علامة «مصر • تحديد تلقائي»
-13:24:52  SHOT screens/b1_11_screen_afkar_mutallim.png
-13:24:58  شاشة afkar_mutallim → OK أفكار متعلم | أ | بتفكر في إيه يا أحمد محمود؟ | قناة ذاكري على الواتساب
-13:25:09  SHOT screens/b1_12_screen_dofaati.png
-13:25:15  شاشة dofaati → OK دفعاتي | جروب دفعتك: شات وتسجيلات وملفات كل مادة | دور على دفعتك باسمها... | دفعاتك
-13:25:26  SHOT screens/b1_13_screen_study_tools.png
-13:25:32  شاشة study_tools → OK أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية | أَدَوَاتُ المُذَاكَرَة | ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت | ابحث عن أداة
-13:25:42  SHOT screens/b1_14_screen_study_timer.png
-13:25:48  شاشة study_timer → OK مُؤَقِّتُ المُذَاكَرَة | تركيز متواصل مع إشعار حي في الخلفية | 0 د | بومودورو الكلاسيكي
-13:25:59  SHOT screens/b1_15_screen_study_inheritance.png
-13:26:05  شاشة study_inheritance → OK حَاسِبَةُ الْمَوَارِيث | نصيب كل وارث بالشرع | المتوفى | راجل
-13:26:16  SHOT screens/b1_16_screen_study_irab.png
-13:26:22  شاشة study_irab → OK الإِعْرَابُ الذَّكِيُّ | إعراب | تدريب | جاهز للإعراب
-13:26:33  SHOT screens/b1_17_screen_study_dictionary.png
-13:26:39  شاشة study_dictionary → OK القاموس الشامل | 7524 مادة تعليمية بدون إنترنت | ابحث بالإنجليزية أو العربية... | القاموس الشامل (3436)
-13:26:50  SHOT screens/b1_18_screen_study_scanner.png
-13:26:56  شاشة study_scanner → OK المَاسِحُ الضَّوْئِيُّ | تحسين الصفحات • استخراج النص • تصدير PDF | 0 صفحة | تصوير صفحة
-13:26:59  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-13:26:59  تخطّي مسار القاعة: الهارنس واقف
-13:26:59  تشخيص آخر الرن: اتسجّل
-13:26:59  crash buffer: فاضي — مفيش كراش
-13:26:59  التقرير: screens/screens_report_b1.txt
-13:26:59  | الشاشة | الحالة | ملاحظة |
-13:26:59  |---|---|---|
-13:26:59  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
-13:26:59  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-13:26:59  | chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
-13:26:59  | english_learning | OK | اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
-13:26:59  | computer_learning | OK | أساسيات الكمبيوتر / ١٠ وحدات • ٤٧ درس • بالعامية / اتعلمت ٠ من ٤٧ درس / ⁦0 / 47⁩ |
-13:26:59  | courses | OK | دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
-13:26:59  | flashcards | OK | استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
-13:26:59  | notes | OK | الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
-13:26:59  | whiteboard | OK | السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
-13:26:59  | pdf_studio | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-13:26:59  | grade_selection | OK | المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
-13:26:59  | prayer | OK | صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
-13:26:59  | qibla | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «مصر • تحديد تلقائي») |
-13:26:59  | afkar_mutallim | OK | أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
-13:26:59  | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
-13:26:59  | study_tools | OK | أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة |
-13:26:59  | study_timer | OK | مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
-13:26:59  | study_inheritance | OK | حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
-13:26:59  | study_irab | OK | الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
-13:26:59  | study_dictionary | OK | القاموس الشامل / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
-13:26:59  | study_scanner | OK | المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
-13:26:59  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-13:26:59  
-13:26:59  **صور سليمة على القرص (>٥ ك.ب): 36** · كل ملفات PNG: 36 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
-13:26:59  
-13:26:59  ### mResumedActivity في آخر الرن
-13:26:59  ```
-13:26:59  فاضي
-13:26:59  ```
-13:26:59  ### آخر ٢٠ سطر من logcat
-13:26:59  ```
-13:26:59  01-01 13:26:55.991   335 16485 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-13:26:59  01-01 13:26:56.054   335 16484 I resolv  : res_nsend: used send_dg 104 terrno: 0
-13:26:59  01-01 13:26:56.054   335 16484 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-13:26:59  --------- beginning of system
-13:26:59  01-01 13:26:56.771   519   611 D ActivityManager: freezing 2698 com.google.android.dialer
-13:26:59  01-01 13:26:56.771   519   611 D ActivityManager: freezing 9816 com.google.process.gservices
-13:26:59  01-01 13:26:56.772   519   611 D ActivityManager: freezing 16303 com.google.android.configupdater
-13:26:59  01-01 13:26:56.868   519   533 W ProcessStats: Tracking association SourceState{bda77a4 com.google.android.gms.persistent/10131 BFgs #13770} whose proc state 4 is better than process ProcessState{b192df5 com.google.android.gms/10131 pkg=com.google.android.gms} proc state 14 (236 skipped)
-13:26:59  01-01 13:26:57.527   829   829 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-13:26:59  01-01 13:26:57.694   335 16490 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-13:26:59  01-01 13:26:57.694   335 16492 I resolv  : res_nmkquery: (QUERY, IN, A)
-13:26:59  01-01 13:26:57.694   335 16492 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:26:59  01-01 13:26:57.694   335 16492 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:26:59  01-01 13:26:57.694   335 16491 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:26:59  01-01 13:26:57.694   335 16491 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:26:59  01-01 13:26:57.694   335 16491 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:26:59  01-01 13:26:59.214   829   829 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-13:26:59  01-01 13:26:59.225   829   896 D EGL_emulation: app_time_stats: avg=4581.10ms min=48.40ms max=9113.81ms count=2
-13:26:59  --------- beginning of kernel
-13:26:59  01-01 13:26:59.804     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16493 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-13:26:59  ```
-13:26:59  
-13:26:59  ### crash buffer: فاضي
-13:26:59  
-13:26:59  ### تشخيص
-13:26:59  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-13:26:59  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-13:26:59  - نت/proxy: rc=0 null
-13:26:59  - نت/nc: rc=0 NC_OK
-13:26:59  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-13:26:59  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1001ms
-13:26:59  - أبطأ الشاشات: afkar_mutallim 18ث · prayer 17ث · whiteboard 17ث · study_tools 17ث · study_scanner 17ث
-13:26:59  فشل: 1 من 22 صورة مش صالحة — BAD أو DUPLICATE (qibla)
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1111: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+18:39:03  دخول على حساب الرن الموجود: 200
+18:39:03  حساب الشاشات: 200 7ns4OucUMPWxrwOLW2K6JfaBDUj1
+18:39:03  أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد
+18:39:03  دفعة 2/4: 19 مسار من 73
+18:39:03  geo fix rc=0 OK
+18:40:35  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
+18:40:48  دخول: الحساب داخل بالفعل (محاولة 1)
+18:40:48  دخول الشاشات: True
+18:40:48  geo fix rc=0 OK
+18:40:51  أذونات الموقع والتنبيهات والبطارية اتمنحت
+18:41:11  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+18:41:47  الشيتات: اتقفلت
+18:41:58  SHOT screens/b1_01_screen_chemistry.png
+18:42:04  شاشة chemistry → OK الكتلة المولية | وزن المعادلات | الجدول الدوري | المساعد الذكي 🧠
+18:42:15  SHOT screens/b1_02_screen_english_learning.png
+18:42:21  شاشة english_learning → OK اختبار التشخيص 🎯 | غير محدد (ابدأ بتحديد مستواك) 🎯 | حدد مستواك | اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع
+18:42:32  SHOT screens/b1_03_screen_computer_learning.png
+18:42:38  شاشة computer_learning → OK أساسيات الكمبيوتر | ١٠ وحدات • ٤٧ درس • بالعامية | اتعلمت ٠ من ٤٧ درس | ⁦0 / 47⁩
+18:42:49  SHOT screens/b1_04_screen_courses.png
+18:42:55  شاشة courses → OK دوراتي | دوراتي | كمّل من حيث وقفت | الإنجليزي والكمبيوتر، درس ورا درس.
+18:43:05  SHOT screens/b1_05_screen_flashcards.png
+18:43:11  شاشة flashcards → OK استذكار فائق السرعة ⚡ | توليد كروت ذكية وسريعة بضغطة واحدة | اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب
+18:43:22  SHOT screens/b1_06_screen_notes.png
+18:43:28  شاشة notes → OK الملاحظات وتسجيلات الدروس 🎙️ | مسح ملخص 📸 | الملاحظات الصوتية 🎙️ | الملاحظات النصية 📝
+18:43:39  SHOT screens/b1_07_screen_whiteboard.png
+18:43:45  شاشة whiteboard → OK السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 | ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا
+18:43:56  SHOT screens/b1_08_screen_pdf_studio.png
+18:44:02  شاشة pdf_studio → OK (بدون علامة محددة) · PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
+18:44:13  SHOT screens/b1_09_screen_grade_selection.png
+18:44:19  شاشة grade_selection → OK المفكرة المدرسية | لمرحلتك الدراسية | اختر مرحلتك وسنتك الدراسية لبدء التخصيص | المدرسة الابتدائية
+18:44:30  SHOT screens/b1_10_screen_prayer.png
+18:44:36  شاشة prayer → OK صلاتك ووردك في مكان واحد | المواقيت، الأذان، القبلة، الأذكار، والحفظ | مواقيت الصلاة | مواقيت اليوم والصلوات القادمة
+18:44:36  بعد أول ١٠ شاشات: 10 نص مختلف
+18:44:51  SHOT screens/b1_11_screen_qibla.png
+18:45:00  شاشة qibla → OK موقعك الحالي | ميدان التحرير | مصر • تحديد تلقائي / مدينة | 136°
+18:45:13  SHOT screens/b1_12_screen_afkar_mutallim.png
+18:45:22  شاشة afkar_mutallim → OK أفكار متعلم | أ | بتفكر في إيه يا أحمد محمود؟ | قناة ذاكري على الواتساب
+18:45:33  SHOT screens/b1_13_screen_dofaati.png
+18:45:39  شاشة dofaati → OK دفعاتي | جروب دفعتك: شات وتسجيلات وملفات كل مادة | دور على دفعتك باسمها... | دفعاتك
+18:45:50  SHOT screens/b1_14_screen_study_tools.png
+18:45:56  شاشة study_tools → OK أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية | أَدَوَاتُ المُذَاكَرَة | ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت | ابحث عن أداة
+18:46:07  SHOT screens/b1_15_screen_study_timer.png
+18:46:13  شاشة study_timer → OK مُؤَقِّتُ المُذَاكَرَة | تركيز متواصل مع إشعار حي في الخلفية | 0 د | بومودورو الكلاسيكي
+18:46:24  SHOT screens/b1_16_screen_study_inheritance.png
+18:46:30  شاشة study_inheritance → OK حَاسِبَةُ الْمَوَارِيث | نصيب كل وارث بالشرع | المتوفى | راجل
+18:46:41  SHOT screens/b1_17_screen_study_irab.png
+18:46:47  شاشة study_irab → OK الإِعْرَابُ الذَّكِيُّ | إعراب | تدريب | جاهز للإعراب
+18:46:58  SHOT screens/b1_18_screen_study_dictionary.png
+18:47:04  شاشة study_dictionary → OK القاموس الشامل | 7524 مادة تعليمية بدون إنترنت | ابحث بالإنجليزية أو العربية... | القاموس الشامل (3436)
+18:47:15  SHOT screens/b1_19_screen_study_scanner.png
+18:47:21  شاشة study_scanner → OK المَاسِحُ الضَّوْئِيُّ | تحسين الصفحات • استخراج النص • تصدير PDF | 0 صفحة | تصوير صفحة
+18:47:32  SHOT screens/b1_20_screen_rooms_hub.png
+18:47:38  شاشة rooms_hub → OK
+18:47:40  مالقيتش زر: اعمل قعدة
+18:47:40  تشخيص آخر الرن: اتسجّل
+18:47:40  crash buffer: فاضي — مفيش كراش
+18:47:40  التقرير: screens/screens_report_b1.txt
+18:47:40  | الشاشة | الحالة | ملاحظة |
+18:47:40  |---|---|---|
+18:47:40  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
+18:47:40  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+18:47:40  | chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
+18:47:40  | english_learning | OK | اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
+18:47:40  | computer_learning | OK | أساسيات الكمبيوتر / ١٠ وحدات • ٤٧ درس • بالعامية / اتعلمت ٠ من ٤٧ درس / ⁦0 / 47⁩ |
+18:47:40  | courses | OK | دوراتي / دوراتي / كمّل من حيث وقفت / الإنجليزي والكمبيوتر، درس ورا درس. |
+18:47:40  | flashcards | OK | استذكار فائق السرعة ⚡ / توليد كروت ذكية وسريعة بضغطة واحدة / اختر مصدرك — صور صفحاتك أو ارفع PDF أو الصق النص — وسيب الب |
+18:47:40  | notes | OK | الملاحظات وتسجيلات الدروس 🎙️ / مسح ملخص 📸 / الملاحظات الصوتية 🎙️ / الملاحظات النصية 📝 |
+18:47:40  | whiteboard | OK | السبورة التفاعلية جاهزة للرسم الحر وحل المسائل 📐 / ارسم باللمس أو الماوس، غيّر الألوان والسُمك، أضف أشكالًا هندسية، أو ا |
+18:47:40  | pdf_studio | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
+18:47:40  | grade_selection | OK | المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
+18:47:40  | prayer | OK | صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
+18:47:40  | qibla | OK | موقعك الحالي / ميدان التحرير / مصر • تحديد تلقائي / مدينة / 136° |
+18:47:40  | afkar_mutallim | OK | أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
+18:47:40  | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
+18:47:40  | study_tools | OK | أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة |
+18:47:40  | study_timer | OK | مُؤَقِّتُ المُذَاكَرَة / تركيز متواصل مع إشعار حي في الخلفية / 0 د / بومودورو الكلاسيكي |
+18:47:40  | study_inheritance | OK | حَاسِبَةُ الْمَوَارِيث / نصيب كل وارث بالشرع / المتوفى / راجل |
+18:47:40  | study_irab | OK | الإِعْرَابُ الذَّكِيُّ / إعراب / تدريب / جاهز للإعراب |
+18:47:40  | study_dictionary | OK | القاموس الشامل / 7524 مادة تعليمية بدون إنترنت / ابحث بالإنجليزية أو العربية... / القاموس الشامل (3436) |
+18:47:40  | study_scanner | OK | المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
+18:47:40  | rooms_hub | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 975334 / ابدأ تركيز / الشات — ابدأ الكلام مع اللي في القعدة |
+18:47:40  | rooms_wizard | NOT_OPEN | مالقيتش زر «اعمل قعدة» |
+18:47:40  
+18:47:40  **صور سليمة على القرص (>٥ ك.ب): 46** · كل ملفات PNG: 46 · الصفوف: 23 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
+18:47:40  
+18:47:40  ### mResumedActivity في آخر الرن
+18:47:40  ```
+18:47:40  فاضي
+18:47:40  ```
+18:47:40  ### آخر ٢٠ سطر من logcat
+18:47:40  ```
+18:47:40  01-01 18:47:39.177  1611  2003 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+18:47:40  01-01 18:47:39.177  1640  2210 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+18:47:40  01-01 18:47:39.178   829   829 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+18:47:40  01-01 18:47:39.186  1640  2210 I A       : on opa visibility changed false
+18:47:40  01-01 18:47:39.186  1640  2210 I A       : on opa visibility changed false
+18:47:40  01-01 18:47:39.186  1640  2209 I A       : Initialize
+18:47:40  01-01 18:47:39.187  1640  2209 I NgaEntryPointEventSendr: setupConnection
+18:47:40  01-01 18:47:39.191  1706  1706 I A       : Creating pss binder().
+18:47:40  01-01 18:47:39.192  1640  2209 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+18:47:40  01-01 18:47:39.192  1640  2209 I NgaEntryPointEventSendr: onServiceConnected
+18:47:40  01-01 18:47:39.192  1706  1797 I A       : Calling beginBinderSession().
+18:47:40  01-01 18:47:39.192  1706  1797 I A       : beginBinderSession(): calling binder
+18:47:40  01-01 18:47:39.193  1640  2209 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+18:47:40  --------- beginning of system
+18:47:40  01-01 18:47:39.194   521  2217 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+18:47:40  01-01 18:47:39.203  1640  2210 I A       : Successfully initialized all components
+18:47:40  01-01 18:47:39.207  1706  2389 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+18:47:40  01-01 18:47:39.207  1640  2210 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+18:47:40  01-01 18:47:39.208  1706  2389 W SearchServiceCore: Abort, client detached.
+18:47:40  01-01 18:47:39.209  1706 15088 I PBSessionCacheImpl: Deleted sessionId[7504866175966643] from persistence.
+18:47:40  ```
+18:47:40  
+18:47:40  ### crash buffer: فاضي
+18:47:40  
+18:47:40  ### تشخيص
+18:47:40  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+18:47:40  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+18:47:40  - نت/proxy: rc=0 null
+18:47:40  - نت/nc: rc=0 NC_OK
+18:47:40  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+18:47:40  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1027ms
+18:47:40  - أبطأ الشاشات: qibla 24ث · afkar_mutallim 22ث · dofaati 17ث · study_dictionary 17ث · prayer 17ث
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1232: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-13:27:00  دخول على حساب الرن الموجود: 200
-13:27:00  حساب الشاشات: 200 tFqfHKTcEtcuH5RkOYw7yB60tSV2
-13:27:00  أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد
-13:27:00  دفعة 3/4: 19 مسار من 73
-13:27:00  geo fix rc=0 OK
-13:28:31  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
-13:28:45  دخول: الحساب داخل بالفعل (محاولة 1)
-13:28:45  دخول الشاشات: True
-13:28:45  geo fix rc=0 OK
-13:28:47  أذونات الموقع والتنبيهات والبطارية اتمنحت
-13:29:07  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-13:29:43  الشيتات: اتقفلت
-13:29:54  SHOT screens/b2_01_screen_study_files.png
-13:30:00  شاشة study_files → OK أدوات الملفات | إدارة ومعالجة ملفات PDF والصور والباركود بسهولة | PDF | دمج عدة ملفات PDF
-13:30:11  SHOT screens/b2_02_screen_study_translator.png
-13:30:17  شاشة study_translator → OK المُتَرْجِمُ الدِّرَاسِيُّ | إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا | من لغة | كشف اللغة تلقائيًا
-13:30:27  SHOT screens/b2_03_screen_study_gpa.png
-13:30:33  شاشة study_gpa → OK المُعَدَّلُ وَالتَّحْوِيلَاتُ | حساب المعدل التراكمي • تحويل الوحدات والثوابت | المعدل والنسبة | الوحدات والثوابت
-13:30:44  SHOT screens/b2_04_screen_zakat.png
-13:30:50  شاشة zakat → OK حاسبة الزكاة | كيفية حساب الزكاة؟ (الشروط والنصاب) | 💰 | ادخل سعر الجرام الحالي (عيار 24)
-13:31:01  SHOT screens/b2_05_screen_god_names.png
-13:31:07  شاشة god_names → OK الله | أسماء الله الحسنى | ابحث في أسماء الله الحسنى ومعانيها... | اللهُ
-13:31:18  SHOT screens/b2_06_screen_azkar.png
-13:31:24  شاشة azkar → OK أذكار الصباح والمساء | تلقائي عند الصباح والمساء | أذكار الصباح | أذكار المساء
-13:31:34  SHOT screens/b2_07_screen_quran.png
-13:31:40  شاشة quran → OK ٱلْقُرْآنُ ٱلْكَرِيمُ | ٣٠ جزءًا مباركًا • ١١٤ سورة | فهرس السور (١١٤) | الأجزاء (٣٠)
-13:31:51  SHOT screens/b2_08_screen_quran_audio.png
-13:31:57  شاشة quran_audio → OK التِّلَاوَاتُ الصَّوْتِيَّةُ | استمع وحمّل السور والأجزاء بدون إنترنت | فهرس السور (١١٤) | الأجزاء (٣٠)
-13:32:12  SHOT screens/b2_09_screen_ai.png
-13:32:20  شاشة ai → OK فهيم • المساعد الدراسي الذكي | متصل عبر Gemini AI • سبورة مبسطة | أهلًا بك مع فهيم! | سمّيه اللي أنت عايزه
-13:32:31  SHOT screens/b2_10_screen_fahim_whiteboard.png
-13:32:37  شاشة fahim_whiteboard → OK سبورة فهيم | رسم حر | السبورة فاضية وجاهزة للشرح | اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف PDF
-13:32:37  بعد أول ١٠ شاشات: 10 نص مختلف
-13:32:48  SHOT screens/b2_11_screen_copy.png
-13:32:54  شاشة copy → OK مُنظّم النسخ الذكي | تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا | أدخل أو الصق النص المقتبس من PDF أو صورة | ن
-13:33:05  SHOT screens/b2_12_screen_dictionary.png
-13:33:11  شاشة dictionary → OK ابحث عن كلمة إنجليزية أو عربية... | عدد الكلمات المتاحة: ٦٤٥٣ | 3D printing | الطباعة ثلاثية الأبعاد
-13:33:22  SHOT screens/b2_13_screen_numbers.png
-13:33:28  شاشة numbers → OK الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) | تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون | اكتب أي رقم (مثال: 54321)...
-13:33:39  SHOT screens/b2_14_screen_documents.png
-13:33:45  شاشة documents → OK (بدون علامة محددة) · PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
-13:33:55  SHOT screens/b2_15_screen_brain_games.png
-13:34:01  شاشة brain_games → OK 🧠 تحدي ألغاز التفكير والفيزياء | ♟️ شطرنج المحترفين والألغاز | المرحلة ⁦1 / 10⁩ | ❤️
-13:34:12  SHOT screens/b2_16_screen_chess.png
-13:34:19  شاشة chess → OK ضد البوتات والكمبيوتر 🤖 | بنك الـ 1000 لغز 🧩 | شخصان على نفس الجهاز 👥 | 🥋
-13:34:30  SHOT screens/b2_17_screen_habits.png
-13:34:36  شاشة habits → OK 🌱 | اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. | مذاكرة | 📚
-13:34:46  SHOT screens/b2_18_screen_memory_book.png
-13:34:52  شاشة memory_book → OK مكتبتك الدراسية والمستندات المعالجة | إضافة كتاب | كتاب طرق الحفظ (الأصلي) | كيف تتذكر كل ما تذاكره
-13:35:03  SHOT screens/b2_19_screen_idea_vault.png
-13:35:09  شاشة idea_vault → OK 0 | الإجمالي | 0 | قيد التنفيذ
-13:35:13  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-13:35:13  تخطّي مسار القاعة: الهارنس واقف
-13:35:13  تشخيص آخر الرن: اتسجّل
-13:35:13  crash buffer: فاضي — مفيش كراش
-13:35:13  التقرير: screens/screens_report_b2.txt
-13:35:13  | الشاشة | الحالة | ملاحظة |
-13:35:13  |---|---|---|
-13:35:13  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
-13:35:13  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-13:35:13  | study_files | OK | أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
-13:35:13  | study_translator | OK | المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
-13:35:13  | study_gpa | OK | المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
-13:35:13  | zakat | OK | حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
-13:35:13  | god_names | OK | الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
-13:35:13  | azkar | OK | أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
-13:35:13  | quran | OK | ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
-13:35:13  | quran_audio | OK | التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
-13:35:13  | ai | OK | فهيم • المساعد الدراسي الذكي / متصل عبر Gemini AI • سبورة مبسطة / أهلًا بك مع فهيم! / سمّيه اللي أنت عايزه |
-13:35:13  | fahim_whiteboard | OK | سبورة فهيم / رسم حر / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف PDF |
-13:35:13  | copy | OK | مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
-13:35:13  | dictionary | OK | ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: ٦٤٥٣ / 3D printing / الطباعة ثلاثية الأبعاد |
-13:35:13  | numbers | OK | الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321)... |
-13:35:13  | documents | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-13:35:13  | brain_games | OK | 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة ⁦1 / 10⁩ / ❤️ |
-13:35:13  | chess | OK | ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
-13:35:13  | habits | OK | 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
-13:35:13  | memory_book | OK | مكتبتك الدراسية والمستندات المعالجة / إضافة كتاب / كتاب طرق الحفظ (الأصلي) / كيف تتذكر كل ما تذاكره |
-13:35:13  | idea_vault | OK | 0 / الإجمالي / 0 / قيد التنفيذ |
-13:35:13  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-13:35:13  
-13:35:13  **صور سليمة على القرص (>٥ ك.ب): 55** · كل ملفات PNG: 55 · الصفوف: 22 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
-13:35:13  
-13:35:13  ### mResumedActivity في آخر الرن
-13:35:13  ```
-13:35:13  فاضي
-13:35:13  ```
-13:35:13  ### آخر ٢٠ سطر من logcat
-13:35:13  ```
-13:35:13  01-01 13:35:09.580  5124 21506 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 2208598]
-13:35:13  01-01 13:35:09.582   335 21504 I resolv  : res_nsend: used send_dg 104 terrno: 0
-13:35:13  01-01 13:35:09.582   335 21504 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-13:35:13  01-01 13:35:10.276   829   829 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-13:35:13  01-01 13:35:10.967   335 21511 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-13:35:13  01-01 13:35:10.967   335 21513 I resolv  : res_nmkquery: (QUERY, IN, A)
-13:35:13  01-01 13:35:10.967   335 21513 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:35:13  01-01 13:35:10.967   335 21513 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:35:13  01-01 13:35:10.967   335 21512 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:35:13  01-01 13:35:10.967   335 21512 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:35:13  01-01 13:35:10.967   335 21512 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:35:13  01-01 13:35:12.972   335 21514 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-13:35:13  01-01 13:35:12.972   335 21516 I resolv  : res_nmkquery: (QUERY, IN, A)
-13:35:13  01-01 13:35:12.972   335 21516 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:35:13  01-01 13:35:12.972   335 21516 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:35:13  01-01 13:35:12.973   335 21515 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:35:13  01-01 13:35:12.973   335 21515 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:35:13  01-01 13:35:12.973   335 21515 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:35:13  --------- beginning of kernel
-13:35:13  01-01 13:35:13.340     0     0 I logd    : logdr: UID=2000 GID=2000 PID=21517 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-13:35:13  ```
-13:35:13  
-13:35:13  ### crash buffer: فاضي
-13:35:13  
-13:35:13  ### تشخيص
-13:35:13  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-13:35:13  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-13:35:13  - نت/proxy: rc=0 null
-13:35:13  - نت/nc: rc=0 NC_OK
-13:35:13  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-13:35:13  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
-13:35:13  - أبطأ الشاشات: ai 23ث · chess 17ث · fahim_whiteboard 17ث · brain_games 17ث · study_gpa 17ث
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1111: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+18:47:40  دخول على حساب الرن الموجود: 200
+18:47:40  حساب الشاشات: 200 7ns4OucUMPWxrwOLW2K6JfaBDUj1
+18:47:40  أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد
+18:47:40  دفعة 3/4: 19 مسار من 73
+18:47:40  geo fix rc=0 OK
+18:49:12  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
+18:49:25  دخول: الحساب داخل بالفعل (محاولة 1)
+18:49:25  دخول الشاشات: True
+18:49:25  geo fix rc=0 OK
+18:49:28  أذونات الموقع والتنبيهات والبطارية اتمنحت
+18:49:48  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+18:50:25  الشيتات: اتقفلت
+18:50:36  SHOT screens/b2_01_screen_study_files.png
+18:50:42  شاشة study_files → OK أدوات الملفات | إدارة ومعالجة ملفات PDF والصور والباركود بسهولة | PDF | دمج عدة ملفات PDF
+18:50:52  SHOT screens/b2_02_screen_study_translator.png
+18:50:59  شاشة study_translator → OK المُتَرْجِمُ الدِّرَاسِيُّ | إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا | من لغة | كشف اللغة تلقائيًا
+18:51:09  SHOT screens/b2_03_screen_study_gpa.png
+18:51:16  شاشة study_gpa → OK المُعَدَّلُ وَالتَّحْوِيلَاتُ | حساب المعدل التراكمي • تحويل الوحدات والثوابت | المعدل والنسبة | الوحدات والثوابت
+18:51:26  SHOT screens/b2_04_screen_zakat.png
+18:51:32  شاشة zakat → OK حاسبة الزكاة | كيفية حساب الزكاة؟ (الشروط والنصاب) | 💰 | ادخل سعر الجرام الحالي (عيار 24)
+18:51:43  SHOT screens/b2_05_screen_god_names.png
+18:51:49  شاشة god_names → OK الله | أسماء الله الحسنى | ابحث في أسماء الله الحسنى ومعانيها... | اللهُ
+18:52:00  SHOT screens/b2_06_screen_azkar.png
+18:52:06  شاشة azkar → OK أذكار الصباح والمساء | تلقائي عند الصباح والمساء | أذكار الصباح | أذكار المساء
+18:52:17  SHOT screens/b2_07_screen_quran.png
+18:52:23  شاشة quran → OK ٱلْقُرْآنُ ٱلْكَرِيمُ | ٣٠ جزءًا مباركًا • ١١٤ سورة | فهرس السور (١١٤) | الأجزاء (٣٠)
+18:52:34  SHOT screens/b2_08_screen_quran_audio.png
+18:52:40  شاشة quran_audio → OK التِّلَاوَاتُ الصَّوْتِيَّةُ | استمع وحمّل السور والأجزاء بدون إنترنت | فهرس السور (١١٤) | الأجزاء (٣٠)
+18:52:46  شاشة غلط لـai (مفيش علامة «متصل عبر Gemini AI • سبورة مبسطة») — محاولة 1
+18:52:54  شاشة غلط لـai (مفيش علامة «متصل عبر Gemini AI • سبورة مبسطة») — محاولة 2
+18:53:02  STUCK ai: مفيش علامة «متصل عبر Gemini AI • سبورة مبسطة»
+18:53:12  SHOT screens/b2_09_screen_fahim_whiteboard.png
+18:53:18  شاشة fahim_whiteboard → OK سبورة فهيم | رسم حر | السبورة فاضية وجاهزة للشرح | اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف PDF
+18:53:29  SHOT screens/b2_10_screen_copy.png
+18:53:35  شاشة copy → OK مُنظّم النسخ الذكي | تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا | أدخل أو الصق النص المقتبس من PDF أو صورة | ن
+18:53:35  بعد أول ١٠ شاشات: 10 نص مختلف
+18:53:46  SHOT screens/b2_11_screen_dictionary.png
+18:53:52  شاشة dictionary → OK ابحث عن كلمة إنجليزية أو عربية... | عدد الكلمات المتاحة: ٦٤٥٣ | 3D printing | الطباعة ثلاثية الأبعاد
+18:54:03  SHOT screens/b2_12_screen_numbers.png
+18:54:09  شاشة numbers → OK الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) | تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون | اكتب أي رقم (مثال: 54321)...
+18:54:20  SHOT screens/b2_13_screen_documents.png
+18:54:26  شاشة documents → OK (بدون علامة محددة) · PDF | افتح ملف PDF | أو اختر أداة | استيراد ملف من الجهاز
+18:54:37  SHOT screens/b2_14_screen_brain_games.png
+18:54:43  شاشة brain_games → OK 🧠 تحدي ألغاز التفكير والفيزياء | ♟️ شطرنج المحترفين والألغاز | المرحلة ⁦1 / 10⁩ | ❤️
+18:54:54  SHOT screens/b2_15_screen_chess.png
+18:55:00  شاشة chess → OK ضد البوتات والكمبيوتر 🤖 | بنك الـ 1000 لغز 🧩 | شخصان على نفس الجهاز 👥 | 🥋
+18:55:11  SHOT screens/b2_16_screen_habits.png
+18:55:17  شاشة habits → OK 🌱 | اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. | مذاكرة | 📚
+18:55:28  SHOT screens/b2_17_screen_memory_book.png
+18:55:34  شاشة memory_book → OK مكتبتك الدراسية والمستندات المعالجة | إضافة كتاب | كتاب طرق الحفظ (الأصلي) | كيف تتذكر كل ما تذاكره
+18:55:45  SHOT screens/b2_18_screen_idea_vault.png
+18:55:51  شاشة idea_vault → OK 0 | الإجمالي | 0 | قيد التنفيذ
+18:56:02  SHOT screens/b2_19_screen_rooms_hub.png
+18:56:08  شاشة rooms_hub → OK
+18:56:10  مالقيتش زر: اعمل قعدة
+18:56:10  تشخيص آخر الرن: اتسجّل
+18:56:10  crash buffer: فاضي — مفيش كراش
+18:56:10  التقرير: screens/screens_report_b2.txt
+18:56:10  | الشاشة | الحالة | ملاحظة |
+18:56:10  |---|---|---|
+18:56:10  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
+18:56:10  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+18:56:10  | study_files | OK | أدوات الملفات / إدارة ومعالجة ملفات PDF والصور والباركود بسهولة / PDF / دمج عدة ملفات PDF |
+18:56:10  | study_translator | OK | المُتَرْجِمُ الدِّرَاسِيُّ / إنجليزي ⇄ عربي بمصطلحات المنهج والأكاديميا / من لغة / كشف اللغة تلقائيًا |
+18:56:10  | study_gpa | OK | المُعَدَّلُ وَالتَّحْوِيلَاتُ / حساب المعدل التراكمي • تحويل الوحدات والثوابت / المعدل والنسبة / الوحدات والثوابت |
+18:56:10  | zakat | OK | حاسبة الزكاة / كيفية حساب الزكاة؟ (الشروط والنصاب) / 💰 / ادخل سعر الجرام الحالي (عيار 24) |
+18:56:10  | god_names | OK | الله / أسماء الله الحسنى / ابحث في أسماء الله الحسنى ومعانيها... / اللهُ |
+18:56:10  | azkar | OK | أذكار الصباح والمساء / تلقائي عند الصباح والمساء / أذكار الصباح / أذكار المساء |
+18:56:10  | quran | OK | ٱلْقُرْآنُ ٱلْكَرِيمُ / ٣٠ جزءًا مباركًا • ١١٤ سورة / فهرس السور (١١٤) / الأجزاء (٣٠) |
+18:56:10  | quran_audio | OK | التِّلَاوَاتُ الصَّوْتِيَّةُ / استمع وحمّل السور والأجزاء بدون إنترنت / فهرس السور (١١٤) / الأجزاء (٣٠) |
+18:56:10  | ai | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «متصل عبر Gemini AI • سبورة مبسطة») |
+18:56:10  | fahim_whiteboard | OK | سبورة فهيم / رسم حر / السبورة فاضية وجاهزة للشرح / اكتب أي سؤال أو مسألة في الحقل بالأسفل، أو سجّل صوتك، أو ارفع ملف PDF |
+18:56:10  | copy | OK | مُنظّم النسخ الذكي / تنسيق النصوص والتخلص من الفواصل المزعجة أوتوماتيكيًا / أدخل أو الصق النص المقتبس من PDF أو صورة / ن |
+18:56:10  | dictionary | OK | ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: ٦٤٥٣ / 3D printing / الطباعة ثلاثية الأبعاد |
+18:56:10  | numbers | OK | الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321)... |
+18:56:10  | documents | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
+18:56:10  | brain_games | OK | 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة ⁦1 / 10⁩ / ❤️ |
+18:56:10  | chess | OK | ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
+18:56:10  | habits | OK | 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
+18:56:10  | memory_book | OK | مكتبتك الدراسية والمستندات المعالجة / إضافة كتاب / كتاب طرق الحفظ (الأصلي) / كيف تتذكر كل ما تذاكره |
+18:56:10  | idea_vault | OK | 0 / الإجمالي / 0 / قيد التنفيذ |
+18:56:10  | rooms_hub | OK | أحمد محمود / صاحب القعدة / ادعي صحابك · 975334 / ابدأ تركيز / الشات — ابدأ الكلام مع اللي في القعدة |
+18:56:10  | rooms_wizard | NOT_OPEN | مالقيتش زر «اعمل قعدة» |
+18:56:10  
+18:56:10  **صور سليمة على القرص (>٥ ك.ب): 65** · كل ملفات PNG: 65 · الصفوف: 23 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+18:56:10  
+18:56:10  ### mResumedActivity في آخر الرن
+18:56:10  ```
+18:56:10  فاضي
+18:56:10  ```
+18:56:10  ### آخر ٢٠ سطر من logcat
+18:56:10  ```
+18:56:10  01-01 18:56:09.231   521   521 E IPCThreadState: Binder transaction failure: 1157880/29201/-28
+18:56:10  01-01 18:56:09.231   521   521 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 132)
+18:56:10  01-01 18:56:09.231   521   521 E IPCThreadState: Binder transaction failure: 1157887/29201/-28
+18:56:10  01-01 18:56:09.231   521   521 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 132)
+18:56:10  01-01 18:56:09.231  1611  2003 I AiAiEcho: Predicting[0]: 
+18:56:10  01-01 18:56:09.231  1611  2003 I AiAiEcho: EchoTargets: 
+18:56:10  01-01 18:56:09.231  1611  2003 I AiAiEcho: Filtered by AiAi flag check: 
+18:56:10  01-01 18:56:09.231   521   521 E IPCThreadState: Binder transaction failure: 1157892/29201/-28
+18:56:10  01-01 18:56:09.231   521   521 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 132)
+18:56:10  01-01 18:56:09.231  1611  2003 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+18:56:10  01-01 18:56:09.231   521   521 E IPCThreadState: Binder transaction failure: 1157899/29201/-28
+18:56:10  01-01 18:56:09.231   521   521 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 132)
+18:56:10  01-01 18:56:09.232   521   521 E IPCThreadState: Binder transaction failure: 1157904/29201/-28
+18:56:10  01-01 18:56:09.232   521   521 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 136)
+18:56:10  01-01 18:56:09.232  1611  2003 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+18:56:10  01-01 18:56:09.232   521   521 E IPCThreadState: Binder transaction failure: 1157911/29201/-28
+18:56:10  01-01 18:56:09.232   521   521 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 136)
+18:56:10  01-01 18:56:09.232   521   521 D BatterySaverPolicy: accessibility changed to false, updating policy.
+18:56:10  01-01 18:56:09.232   829   829 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+18:56:10  01-01 18:56:09.235 20910 20910 D AndroidRuntime: Shutting down VM
+18:56:10  ```
+18:56:10  
+18:56:10  ### crash buffer: فاضي
+18:56:10  
+18:56:10  ### تشخيص
+18:56:10  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+18:56:10  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+18:56:10  - نت/proxy: rc=0 null
+18:56:10  - نت/nc: rc=0 NC_OK
+18:56:10  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+18:56:10  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1007ms
+18:56:10  - أبطأ الشاشات: chess 17ث · quran_audio 17ث · brain_games 17ث · study_gpa 17ث · study_files 17ث
+18:56:10  فشل: 1 من 23 صورة مش صالحة — BAD أو DUPLICATE (ai)
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:1232: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-13:35:13  دخول على حساب الرن الموجود: 200
-13:35:13  حساب الشاشات: 200 tFqfHKTcEtcuH5RkOYw7yB60tSV2
-13:35:13  أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد
-13:35:13  دفعة 4/4: 16 مسار من 73
-13:35:13  geo fix rc=0 OK
-13:36:45  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
-13:36:58  دخول: الحساب داخل بالفعل (محاولة 1)
-13:36:58  دخول الشاشات: True
-13:36:58  geo fix rc=0 OK
-13:37:00  أذونات الموقع والتنبيهات والبطارية اتمنحت
-13:37:20  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-13:37:57  الشيتات: اتقفلت
-13:38:07  SHOT screens/b3_01_screen_image_ocr_summary.png
-13:38:13  شاشة image_ocr_summary → OK تصوير ملخص الدرس أو الكشكول | تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل | التقاط بالكاميرا | اختيار من الاست
-13:38:24  SHOT screens/b3_02_screen_addons.png
-13:38:30  شاشة addons → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
-13:38:41  SHOT screens/b3_03_screen_notification_reliability_check.png
-13:38:47  شاشة notification_reliability_check → OK جميع بنود الموثوقية مكتملة 100% ✅ | تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. | فحص بنود الاستق
-13:38:58  SHOT screens/b3_04_screen_app_diagnostics.png
-13:39:04  شاشة app_diagnostics → OK زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. | افحص التطبيق الآن | 
-13:39:15  SHOT screens/b3_05_screen_settings.png
-13:39:21  شاشة settings → OK الحساب | الملف الشخصي | الاسم · الموبايل · البريد | بيانات الطالب والمرحلة
-13:39:32  SHOT screens/b3_06_screen_app_theme.png
-13:39:38  شاشة app_theme → OK المظهر والثيم الداكن 🎨 | السمة الداكنة والوضع الليلي 🌙 | التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام | فاتح ☀️
-13:39:48  SHOT screens/b3_07_screen_app_look.png
-13:39:54  شاشة app_look → OK الشكل والخط | شكل التطبيق | اختار الخلفية اللي تريح عينك | غامق
-13:40:05  SHOT screens/b3_08_screen_app_sound.png
-13:40:11  شاشة app_sound → OK الصوت | صوت الشرح | للفيديو والملخص الصوتي والسبورة وفهيم | الصوت الأساسي
-13:40:22  SHOT screens/b3_09_screen_app_widgets.png
-13:40:28  شاشة app_widgets → OK ويدجتس للشاشة الرئيسية | اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. | ركز | اسأل فهيم
-13:40:42  SHOT screens/b3_10_screen_onboarding.png
-13:40:48  لقطة b3_10_screen_onboarding.png: فيه إيميل تجريبي بس مفيش إحداثيات — الصورة اتحفظت زي ما هي
-13:40:53  شاشة onboarding → OK 1/4 | أهلًا بك في متعلم ✨ | أهلًا بك في متعلم!
-لنبنِ خطتك الدراسية معًا | سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا
-13:40:53  بعد أول ١٠ شاشات: 10 نص مختلف
-13:41:04  SHOT screens/b3_11_screen_exam_simulator.png
-13:41:10  شاشة exam_simulator → OK لسه مفيش ورقة امتحان | ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ
-13:41:21  SHOT screens/b3_12_screen_login.png
-13:41:25  لقطة b3_12_screen_login.png: فيه إيميل تجريبي بس مفيش إحداثيات — الصورة اتحفظت زي ما هي
-13:41:29  شاشة login → OK أهلًا بعودتك | سجّل الدخول للمتابعة | qa.screens.130837@example.com | تذكرني
-13:41:40  SHOT screens/b3_13_screen_register.png
-13:41:46  شاشة register → OK إنشاء حساب جديد | ابدأ رحلتك التعليمية مع متعلم | المرحلة الدراسية | الثانوية العامة
-13:41:56  SHOT screens/b3_14_screen_feedback.png
-13:42:02  شاشة feedback → OK مشكلة أو اقتراح | قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. | مشكلة | اقتراح
-13:42:13  SHOT screens/b3_15_screen_subscription.png
-13:42:19  شاشة subscription → OK الباقات والاشتراك | الباقة المجانية | المتاحة الآن للجميع | الحالية
-13:42:30  SHOT screens/b3_16_screen_privacy.png
-13:42:36  شاشة privacy → OK سياسة الخصوصية | سارية من ٢٥ ديسمبر ٢٠٢٦ | مين إحنا وإزاي تتواصل معانا | تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع
-13:42:40  تخطّي القاعة: السيرفر مش متاح (SERVER_OK=false)
-13:42:40  تخطّي مسار القاعة: الهارنس واقف
-13:42:41  تشخيص آخر الرن: اتسجّل
-13:42:41  crash buffer: فاضي — مفيش كراش
-13:42:41  التقرير: screens/screens_report_b3.txt
-13:42:41  | الشاشة | الحالة | ملاحظة |
-13:42:41  |---|---|---|
-13:42:41  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
-13:42:41  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-13:42:41  | image_ocr_summary | OK | تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا / اختيار من الاست |
-13:42:41  | addons | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
-13:42:41  | notification_reliability_check | OK | جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
-13:42:41  | app_diagnostics | OK | زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط. / افحص التطبيق الآن /  |
-13:42:41  | settings | OK | الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
-13:42:41  | app_theme | OK | المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
-13:42:41  | app_look | OK | الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
-13:42:41  | app_sound | OK | الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / الصوت الأساسي |
-13:42:41  | app_widgets | OK | ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
-13:42:41  | onboarding | OK | 1/4 / أهلًا بك في متعلم ✨ / أهلًا بك في متعلم!
-لنبنِ خطتك الدراسية معًا / سجّل الدخول بحساب Google لمزامنة خطتك وامتحانا |
-13:42:41  | exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-13:42:41  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.130837@example.com / تذكرني |
-13:42:41  | register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
-13:42:41  | feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
-13:42:41  | subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
-13:42:41  | privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
-13:42:41  | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
-13:42:41  
-13:42:41  **صور سليمة على القرص (>٥ ك.ب): 71** · كل ملفات PNG: 71 · الصفوف: 19 · صفوف OK بلا ملف: 3 · فيها مشكلة: 3
-13:42:41  
-13:42:41  ### mResumedActivity في آخر الرن
-13:42:41  ```
-13:42:41  فاضي
-13:42:41  ```
-13:42:41  ### آخر ٢٠ سطر من logcat
-13:42:41  ```
-13:42:41  01-01 13:42:36.354   335 25997 I resolv  : res_nsend: used send_dg 104 terrno: 0
-13:42:41  01-01 13:42:36.354   335 25997 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-13:42:41  01-01 13:42:37.431   335 26003 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-13:42:41  01-01 13:42:37.432   335 26005 I resolv  : res_nmkquery: (QUERY, IN, A)
-13:42:41  01-01 13:42:37.432   335 26005 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:42:41  01-01 13:42:37.432   335 26005 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:42:41  01-01 13:42:37.432   335 26004 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:42:41  01-01 13:42:37.432   335 26004 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:42:41  01-01 13:42:37.432   335 26004 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:42:41  01-01 13:42:38.002   829   829 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
-13:42:41  01-01 13:42:39.210   829   829 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
-13:42:41  01-01 13:42:39.437   335 26006 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-13:42:41  01-01 13:42:39.438   335 26007 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-13:42:41  01-01 13:42:39.438   335 26008 I resolv  : res_nmkquery: (QUERY, IN, A)
-13:42:41  01-01 13:42:39.438   335 26008 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496f10
-13:42:41  01-01 13:42:39.438   335 26008 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:42:41  01-01 13:42:39.438   335 26007 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x70a4af496cd0
-13:42:41  01-01 13:42:39.438   335 26007 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-13:42:41  --------- beginning of kernel
-13:42:41  01-01 13:42:40.125     0     0 I logd    : logdr: UID=2000 GID=2000 PID=26009 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
-13:42:41  ```
-13:42:41  
-13:42:41  ### crash buffer: فاضي
-13:42:41  
-13:42:41  ### تشخيص
-13:42:41  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-13:42:41  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-13:42:41  - نت/proxy: rc=0 null
-13:42:41  - نت/nc: rc=0 NC_OK
-13:42:41  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-13:42:41  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1021ms
-13:42:41  - أبطأ الشاشات: onboarding 25ث · login 19ث · exam_simulator 17ث · addons 17ث · settings 17ث
+18:56:10  دخول على حساب الرن الموجود: 200
+18:56:10  حساب الشاشات: 200 7ns4OucUMPWxrwOLW2K6JfaBDUj1
+18:56:10  أول تشغيل: مفيش بروفايل مزروع — هنمشي أسترا زي مستخدم جديد
+18:56:10  دفعة 4/4: 16 مسار من 73
+18:56:10  geo fix rc=0 OK
+18:57:43  لقطة الدخول متخطّاة: الشاشة مش شاشة دخول
+18:57:56  دخول: الحساب داخل بالفعل (محاولة 1)
+18:57:56  دخول الشاشات: True
+18:57:56  geo fix rc=0 OK
+18:57:58  أذونات الموقع والتنبيهات والبطارية اتمنحت
+18:58:18  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+18:58:55  الشيتات: اتقفلت
+18:59:06  SHOT screens/b3_01_screen_image_ocr_summary.png
+18:59:12  شاشة image_ocr_summary → OK تصوير ملخص الدرس أو الكشكول | تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل | التقاط بالكاميرا | اختيار من الاست
+18:59:23  SHOT screens/b3_02_screen_addons.png
+18:59:29  شاشة addons → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
+18:59:40  SHOT screens/b3_03_screen_notification_reliability_check.png
+18:59:46  شاشة notification_reliability_check → OK جميع بنود الموثوقية مكتملة 100% ✅ | تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. | فحص بنود الاستق
+18:59:50  شاشة غلط لـapp_diagnostics (مفيش علامة «زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط.») — محاولة 1
+18:59:57  شاشة غلط لـapp_diagnostics (مفيش علامة «زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط.») — محاولة 2
+19:00:04  STUCK app_diagnostics: مفيش علامة «زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط.»
+19:00:15  SHOT screens/b3_04_screen_settings.png
+19:00:21  شاشة settings → OK الحساب | الملف الشخصي | الاسم · الموبايل · البريد | بيانات الطالب والمرحلة
+19:00:32  SHOT screens/b3_05_screen_app_theme.png
+19:00:38  شاشة app_theme → OK المظهر والثيم الداكن 🎨 | السمة الداكنة والوضع الليلي 🌙 | التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام | فاتح ☀️
+19:00:49  SHOT screens/b3_06_screen_app_look.png
+19:00:55  شاشة app_look → OK الشكل والخط | شكل التطبيق | اختار الخلفية اللي تريح عينك | غامق
+19:01:06  SHOT screens/b3_07_screen_app_sound.png
+19:01:12  شاشة app_sound → OK الصوت | صوت الشرح | للفيديو والملخص الصوتي والسبورة وفهيم | الصوت الأساسي
+19:01:23  SHOT screens/b3_08_screen_app_widgets.png
+19:01:29  شاشة app_widgets → OK ويدجتس للشاشة الرئيسية | اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. | ركز | اسأل فهيم
+19:01:34  شاشة غلط لـonboarding (مفيش علامة «أهلًا بك في متعلم ✨») — محاولة 1
+19:01:42  شاشة غلط لـonboarding (مفيش علامة «أهلًا بك في متعلم ✨») — محاولة 2
+19:01:49  STUCK onboarding: مفيش علامة «أهلًا بك في متعلم ✨»
+19:02:00  SHOT screens/b3_09_screen_exam_simulator.png
+19:02:07  شاشة exam_simulator → OK لسه مفيش ورقة امتحان | ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ
+19:02:18  SHOT screens/b3_10_screen_login.png
+19:02:22  لقطة b3_10_screen_login.png: فيه إيميل تجريبي بس مفيش إحداثيات — الصورة اتحفظت زي ما هي
+19:02:26  شاشة login → OK أهلًا بعودتك | سجّل الدخول للمتابعة | qa.screens.182723@example.com | تذكرني
+19:02:26  بعد أول ١٠ شاشات: 10 نص مختلف
+19:02:37  SHOT screens/b3_11_screen_register.png
+19:02:43  شاشة register → OK إنشاء حساب جديد | ابدأ رحلتك التعليمية مع متعلم | المرحلة الدراسية | الثانوية العامة
+19:02:53  SHOT screens/b3_12_screen_feedback.png
+19:02:59  شاشة feedback → OK مشكلة أو اقتراح | قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. | مشكلة | اقتراح
+19:03:10  SHOT screens/b3_13_screen_subscription.png
+19:03:16  شاشة subscription → OK الباقات والاشتراك | الباقة المجانية | المتاحة الآن للجميع | الحالية
+19:03:27  SHOT screens/b3_14_screen_privacy.png
+19:03:33  شاشة privacy → OK سياسة الخصوصية | سارية من ٢٥ ديسمبر ٢٠٢٦ | مين إحنا وإزاي تتواصل معانا | تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع
+19:03:57  ودجت: مفيش زر «ضيف» تحت كارت «مهام النهارده» — بدوس على الكارت
+19:04:12  SHOT screens/b3_15_screen_widget_tasks.png
+19:04:16  شاشة widget_tasks → OK هوم سكرين — الودجت ما بانش
+19:04:16  ودجت: مفيش «مهام النهارده» على الهوم سكرين بعد الإضافة
+19:04:29  SHOT screens/b3_16_screen_pdf_tabs_end.png
+19:04:33  شاشة pdf_tabs_end → OK الشريط مسحوب لآخره (y=866)
+19:04:40  SHOT screens/b3_17_screen_rooms_hub.png
+19:04:46  شاشة rooms_hub → OK
+19:04:48  مالقيتش زر: اعمل قعدة
+19:04:49  تشخيص آخر الرن: اتسجّل
+19:04:49  crash buffer: فاضي — مفيش كراش
+19:04:49  التقرير: screens/screens_report_b3.txt
+19:04:49  | الشاشة | الحالة | ملاحظة |
+19:04:49  |---|---|---|
+19:04:49  | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
+19:04:49  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+19:04:49  | image_ocr_summary | OK | تصوير ملخص الدرس أو الكشكول / تحويل أوراق الدروس والملازم لنصوص فورية قابلة للتعديل / التقاط بالكاميرا / اختيار من الاست |
+19:04:49  | addons | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+19:04:49  | notification_reliability_check | OK | جميع بنود الموثوقية مكتملة 100% ✅ / تم اجتياز 6 من أصل 6 بنود أساسية لضمان عمل الأذان والمنبه بانتظام. / فحص بنود الاستق |
+19:04:49  | app_diagnostics | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «زرار واحد بيفحص كل حاجة على الجهاز نفسه. لو حاجة واقفة، السطر بتاعها بيقول الرسالة والرقم بالظبط.») |
+19:04:49  | settings | OK | الحساب / الملف الشخصي / الاسم · الموبايل · البريد / بيانات الطالب والمرحلة |
+19:04:49  | app_theme | OK | المظهر والثيم الداكن 🎨 / السمة الداكنة والوضع الليلي 🌙 / التبديل بين الوضع الفاتح، الداكن، أو تلقائي النظام / فاتح ☀️ |
+19:04:49  | app_look | OK | الشكل والخط / شكل التطبيق / اختار الخلفية اللي تريح عينك / غامق |
+19:04:49  | app_sound | OK | الصوت / صوت الشرح / للفيديو والملخص الصوتي والسبورة وفهيم / الصوت الأساسي |
+19:04:49  | app_widgets | OK | ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
+19:04:49  | onboarding | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «أهلًا بك في متعلم ✨») |
+19:04:49  | exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
+19:04:49  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.182723@example.com / تذكرني |
+19:04:49  | register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
+19:04:49  | feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
+19:04:49  | subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
+19:04:49  | privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
+19:04:49  | widget_tasks | NOT_ADDED | الودجت ما بانش على الهوم سكرين · Fri, Jan 1 / Phone / Messages / Gmail · هوم سكرين — الودجت ما بانش |
+19:04:49  | pdf_tabs_end | OK | PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز · الشريط مسحوب لآخره (y=866) |
+19:04:49  | rooms_hub | OK | أحمد محمود / ادعي صحابك · 975334 / الشات — ابدأ الكلام مع اللي في القعدة / ✕ / ❤️ |
+19:04:49  | rooms_wizard | NOT_OPEN | مالقيتش زر «اعمل قعدة» |
+19:04:49  
+19:04:49  **صور سليمة على القرص (>٥ ك.ب): 82** · كل ملفات PNG: 82 · الصفوف: 22 · صفوف OK بلا ملف: 6 · فيها مشكلة: 6
+19:04:49  
+19:04:49  ### mResumedActivity في آخر الرن
+19:04:49  ```
+19:04:49  فاضي
+19:04:49  ```
+19:04:49  ### آخر ٢٠ سطر من logcat
+19:04:49  ```
+19:04:49  01-01 19:04:47.196  1640  2210 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+19:04:49  01-01 19:04:47.196  1640  2210 I A       : on opa visibility changed false
+19:04:49  01-01 19:04:47.197  1640  2210 I A       : on opa visibility changed false
+19:04:49  01-01 19:04:47.202  1706  1706 I A       : Creating pss binder().
+19:04:49  01-01 19:04:47.202  1640  2210 I NgaEntryPointEventSendr: onServiceConnected
+19:04:49  01-01 19:04:47.203  1706  1800 I A       : Calling beginBinderSession().
+19:04:49  01-01 19:04:47.203  1706  1800 I A       : beginBinderSession(): calling binder
+19:04:49  01-01 19:04:47.203  1640  2210 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+19:04:49  --------- beginning of system
+19:04:49  01-01 19:04:47.205   521  2193 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+19:04:49  01-01 19:04:47.207  1640  2209 I A       : Initialize
+19:04:49  01-01 19:04:47.209  1640  2209 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+19:04:49  01-01 19:04:47.219  1706  2389 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+19:04:49  01-01 19:04:47.220  1640  2209 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+19:04:49  01-01 19:04:47.220  1640  2209 I A       : Successfully initialized all components
+19:04:49  01-01 19:04:47.221  1706 24075 I PBSessionCacheImpl: Deleted sessionId[7504866175966906] from persistence.
+19:04:49  01-01 19:04:47.221  1706  2389 W SearchServiceCore: Abort, client detached.
+19:04:49  01-01 19:04:47.238   829   829 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+19:04:49  01-01 19:04:48.265   521   612 D ActivityManager: freezing 11326 com.google.android.apps.wellbeing
+19:04:49  01-01 19:04:48.452 22241 22320 D TrafficStats: tagSocket(201) with statsTag=0x61, statsUid=-1
+19:04:49  ```
+19:04:49  
+19:04:49  ### crash buffer: فاضي
+19:04:49  
+19:04:49  ### تشخيص
+19:04:49  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+19:04:49  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+19:04:49  - نت/proxy: rc=0 null
+19:04:49  - نت/nc: rc=0 NC_OK
+19:04:49  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+19:04:49  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1010ms
+19:04:49  - أبطأ الشاشات: login 19ث · addons 17ث · exam_simulator 17ث · subscription 17ث · settings 17ث
+19:04:49  فشل: 2 من 22 صورة مش صالحة — BAD أو DUPLICATE (app_diagnostics, onboarding)
