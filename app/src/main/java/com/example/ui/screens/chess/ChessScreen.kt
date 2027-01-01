@@ -46,6 +46,7 @@ import kotlin.math.min
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
+import com.example.data.prayer.arabicDigits
 
 enum class ChessGameMode(val titleAr: String, val icon: String) {
     VS_BOTS("ضد البوتات والكمبيوتر 🤖", "🤖"),
@@ -509,7 +510,7 @@ fun ChessScreen(
                         ) {
                             Text(currentPuzzle!!.titleAr, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             TextButton(onClick = { showLevelBrowserDialog = true }) {
-                                Text("اختر لغزًا (1..1000) 📋", fontSize = 11.5.sp)
+                                Text(arabicDigits("اختر لغزًا (1..1000) 📋"), fontSize = 11.5.sp)
                             }
                         }
 
@@ -742,10 +743,10 @@ fun ChessScreen(
     if (showLevelBrowserDialog) {
         AlertDialog(
             onDismissRequest = { showLevelBrowserDialog = false },
-            title = { Text("بنك الـ 1000 لغز شطرنج متدرج 🧩", fontWeight = FontWeight.Bold) },
+            title = { Text(arabicDigits("بنك الـ 1000 لغز شطرنج متدرج 🧩"), fontWeight = FontWeight.Bold) },
             text = {
                 Column(modifier = Modifier.height(360.dp)) {
-                    Text("اختر اللغز من المستوى 1 (سهل 400 ELO) إلى المستوى 1000 (أستاذ خارق 2800 ELO):", fontSize = 12.sp)
+                    Text(arabicDigits("اختر اللغز من المستوى 1 (سهل 400 ELO) إلى المستوى 1000 (أستاذ خارق 2800 ELO):"), fontSize = 12.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items((1..1000).toList()) { lvl ->
@@ -858,7 +859,7 @@ fun ChessScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("1. إنشاء غرفة (استضافة كلاعب أبيض)")
+                        Text(arabicDigits("1. إنشاء غرفة (استضافة كلاعب أبيض)"))
                     }
 
                     OutlinedTextField(
@@ -897,7 +898,7 @@ fun ChessScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                     ) {
-                        Text("2. انضمام للغرفة (كلاعب أسود)")
+                        Text(arabicDigits("2. انضمام للغرفة (كلاعب أسود)"))
                     }
                 }
             },

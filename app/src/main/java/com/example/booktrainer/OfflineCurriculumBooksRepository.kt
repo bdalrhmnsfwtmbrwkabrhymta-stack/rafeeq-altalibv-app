@@ -25,6 +25,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import com.example.data.prayer.arabicDigits
 
 data class LessonQuizQuestion(
     val question: String,
@@ -587,7 +588,7 @@ object OfflineCurriculumBooksRepository {
             val notif = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle("⚡ خلصت قراية وتدريب كتابك!")
-                .setContentText("تم تقسيم «${book.title}» إلى ${book.lessons.size} دروس (${book.totalPages} صفحة). ابدأ ذاكر منه دلوقتي!")
+                .setContentText(arabicDigits("تم تقسيم «${book.title}» إلى ${book.lessons.size} دروس (${book.totalPages} صفحة). ابدأ ذاكر منه دلوقتي!"))
                 .setAutoCancel(true)
                 .build()
             nm.notify(book.id.hashCode(), notif)

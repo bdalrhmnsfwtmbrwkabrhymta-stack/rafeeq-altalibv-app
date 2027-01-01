@@ -27,6 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.example.data.prayer.arabicDigits
 
 object ShantatyRepository {
 
@@ -612,7 +613,7 @@ object ShantatyRepository {
             }
 
             // Footer page number
-            canvas.drawText("صفحة ${index + 1} من ${boardItems.size}", pageWidth / 2f + 35f, pageHeight - 20f, subtitlePaint)
+            canvas.drawText(arabicDigits("صفحة ${index + 1} من ${boardItems.size}"), pageWidth / 2f + 35f, pageHeight - 20f, subtitlePaint)
             pdfDoc.finishPage(page)
         }
 
@@ -702,7 +703,7 @@ object ShantatyRepository {
 
             canvas.drawRoundRect(RectF(28f, 24f, pageWidth - 28f, 88f), 12f, 12f, boxPaint)
             canvas.drawText(pageTitle, pageWidth - 44f, 54f, headerPaint)
-            canvas.drawText("$subjectName  •  صفحة ${idx + 1} من ${nonEmptyPages.size}", pageWidth - 44f, 76f, bodyPaint)
+            canvas.drawText(arabicDigits("$subjectName  •  صفحة ${idx + 1} من ${nonEmptyPages.size}"), pageWidth - 44f, 76f, bodyPaint)
 
             var y = 124f
             for (line in lines) {
