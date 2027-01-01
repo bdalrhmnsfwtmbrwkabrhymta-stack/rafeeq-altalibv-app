@@ -32,13 +32,16 @@ jobs:
 
       - name: Apply patch
         run: |
+          set +e
           set -uo pipefail
           git config user.name "instinct-ci"
           git config user.email "ci@users.noreply.github.com"
           echo "HEAD before: $(git rev-parse HEAD)"
           echo "commits before: $(git rev-list --count HEAD)"
+          ls -l ALL-BATCHES-33-47-07d2fb71.patch || true
           git am -3 ALL-BATCHES-33-47-07d2fb71.patch > /tmp/am.log 2>&1
           status=$?
+          set -e
           echo "----- git am output -----"
           cat /tmp/am.log
           echo "----- git am exit: $status -----"
