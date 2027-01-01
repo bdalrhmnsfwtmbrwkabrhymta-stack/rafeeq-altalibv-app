@@ -1386,3 +1386,7 @@ if __name__ == "__main__":
 # رن الصور بعد إصلاح الفاصلة وPdfToImages.
 
 # تشغيل رن الصور — الكومپايل عدّى في build-check 52928658799.
+
+# ملاحظة (CI): الراوتس home / ai / exam_simulator / plans / challenge_rooms
+# هي اللي بتغذّي صور الجولة في app/src/main/assets/tour/ —
+# اللقطة بتطلع بعرض ١٠٨٠ من محاكي Nexus 5X، وبتتقص مربع ١٠٨٠×١٠٨٠.
