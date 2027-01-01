@@ -21,10 +21,13 @@ android {
     // رقم الرن مالوش أي علاقة بالـversionCode وكان بيدي ٩٦٠ وهو أقل من آخر
     // نسخة اتسلّمت — Google Play بيرفض أي رقم أقل من آخر نسخة على المسار.
     // ⚠️ لازم يتحدّث لما عدّاد النسخ يعدّي ١٠٥٠.
+    // ١ يناير: الأرضية كانت ١٠٠٢ وآخر نسخة اتسلّمت للطالب ١٠٠٤ — يعني لو الـCI
+    // مبعتش الرقم، الـAPK بيطلع برقم أقل من اللي على الجهاز وأندرويد بيرفض تثبيته
+    // فوقه. الأرضية بقت ١٠٠٥ عشان تفضل فوق آخر تسليم.
     versionCode = System.getenv("MUTAALIM_VERSION_CODE")?.toIntOrNull()
       ?: run {
-        println("WARNING: MUTAALIM_VERSION_CODE not set, using floor 1002")
-        1002
+        println("WARNING: MUTAALIM_VERSION_CODE not set, using floor 1005")
+        1005
       }
     versionName = System.getenv("MUTAALIM_VERSION_NAME") ?: "2.1"
 
