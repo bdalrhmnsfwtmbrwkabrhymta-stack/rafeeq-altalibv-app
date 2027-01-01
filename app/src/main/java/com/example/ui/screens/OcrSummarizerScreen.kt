@@ -124,8 +124,8 @@ fun OcrSummarizerScreen(
             if (success) {
                 Toast.makeText(
                     context,
-                    if (isEnglish) "Text extracted! You can now edit it ✏️"
-                    else "تم استخراج نصوص الملخص! يمكنك تعديلها وحفظها الآن ✏️",
+                    if (isEnglish) "Text extracted. You can now edit and save it."
+                    else "تم استخراج النص، تقدر تعدّله وتحفظه الآن",
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
@@ -456,11 +456,11 @@ fun OcrSummarizerScreen(
                             Column {
                                 Text(
                                     text = if (isProcessing) {
-                                        if (isEnglish) "Extracting text with Google ML Kit..."
-                                        else "جاري استخراج وتحويل النصوص بـ Google ML Kit..."
+                                        if (isEnglish) "Extracting text..."
+                                        else "جاري استخراج النصوص..."
                                     } else {
                                         if (isEnglish) "Generating AI study breakdown..."
-                                        else "جاري صياغة التلخيص والأسئلة بـ Gemini..."
+                                        else "جاري صياغة التلخيص والأسئلة..."
                                     },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
@@ -586,7 +586,7 @@ fun OcrSummarizerScreen(
                                 ) {
                                     Column {
                                         Text(
-                                            text = if (isEnglish) "Editable Lesson Text (ML Kit)" else "نص الملخص القابل للتعديل",
+                                            text = if (isEnglish) "Editable Lesson Text" else "نص الملخص القابل للتعديل",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 16.sp
                                         )

@@ -144,7 +144,7 @@ fun LibraryScreen(
             ),
             LibraryCategory(
                 id = "ocr",
-                title = "الماسح الضوئي الذكي (OCR)",
+                title = "الماسح الضوئي الذكي",
                 desc = "تصوير الصفحات واستخراج النصوص وتلخيصها فوريًا",
                 icon = Icons.Default.DocumentScanner,
                 route = "image_ocr_summary",

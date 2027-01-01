@@ -1602,7 +1602,7 @@ private fun SubjectFolderDetailView(
                     OutlinedTextField(
                         value = linkUrl,
                         onValueChange = { linkUrl = it },
-                        label = { Text("الرابط (URL)") },
+                        label = { Text("الرابط") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )

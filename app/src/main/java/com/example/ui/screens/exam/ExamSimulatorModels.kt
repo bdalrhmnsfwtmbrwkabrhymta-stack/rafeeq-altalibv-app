@@ -157,9 +157,9 @@ enum class ExamPaperLength(
 }
 
 enum class PdfExtractionMode(val labelAr: String) {
-    ON_DEVICE_TEXT("استخراج نص محلي من الـ PDF (PDFBox)"),
-    INLINE_PDF_MULTIMODAL("قراءة مباشرة لملف الـ PDF المصوّر عبر Gemini"),
-    RENDERED_PAGE_IMAGES("تحويل صفحات الـ PDF المصوّرة وقراءتها عبر Gemini")
+    ON_DEVICE_TEXT("استخراج نص محلي من الـ PDF"),
+    INLINE_PDF_MULTIMODAL("قراءة مباشرة لملف الـ PDF المصوّر"),
+    RENDERED_PAGE_IMAGES("تحويل صفحات الـ PDF المصوّرة وقراءتها")
 }
 
 data class ExamPdfAttachment(
@@ -184,9 +184,9 @@ data class ExamPdfAttachment(
             PdfExtractionMode.ON_DEVICE_TEXT ->
                 "تم استخراج النص محليًا • $pageCount صفحة • ${extractedText.length} حرف"
             PdfExtractionMode.INLINE_PDF_MULTIMODAL ->
-                "ملف مصوّر (سكان) — سيُقرأ مباشرة عبر Gemini • $pageCount صفحة ($sizeLabelAr)"
+                "ملف مصوّر (سكان) — سيُقرأ مباشرة • $pageCount صفحة ($sizeLabelAr)"
             PdfExtractionMode.RENDERED_PAGE_IMAGES ->
-                "ملف مصوّر كبير — تم تجهيز ${renderedPageBitmaps.size} صفحات للقراءة عبر Gemini"
+                "ملف مصوّر كبير — تم تجهيز ${renderedPageBitmaps.size} صفحات للقراءة"
         }
 }
 

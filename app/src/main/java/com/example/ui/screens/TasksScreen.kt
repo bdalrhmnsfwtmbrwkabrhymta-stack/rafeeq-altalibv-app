@@ -506,7 +506,7 @@ private fun TasksTopHeaderBar(
                 )
                 HeaderActionIconButton(
                     icon = Icons.Default.AutoAwesome,
-                    contentDescription = "اقتراح جدول ذكي بـ Gemini AI",
+                    contentDescription = "اقتراح جدول ذكي",
                     isActive = false,
                     onClick = onOpenAiSchedule
                 )

@@ -473,7 +473,7 @@ fun PdfConvertOcrScreen(
         topBar = {
             Column {
                 PdfStudioTopBar(
-                    title = "التحويل و OCR والأمان",
+                    title = "التحويل واستخراج النص والأمان",
                     subtitle = "تحويل الصور، استخراج النصوص العربية بدون إنترنت، التشفير والبيانات",
                     onBack = onBack,
                     testTagBack = "convert_ocr_back_btn"
@@ -902,7 +902,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                 Column(modifier = Modifier.weight(1f)) {
                     Text(if (sourceFile == null) "اختر ملف PDF لاستخراج نصه" else fileName, style = PdfTypography.uiTitle(15.sp))
                     Text(
-                        if (sourceFile == null) "استخراج مباشر أو OCR أوفلاين للكتب المصورة بالعربية" else "$pageCount صفحة جاهزة",
+                        if (sourceFile == null) "استخراج مباشر أو استخراج بدون إنترنت للكتب المصورة بالعربية" else "$pageCount صفحة جاهزة",
                         style = PdfTypography.uiBody(12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -938,7 +938,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                 modifier = Modifier.weight(1f).testTag("ocr_mode_tesseract_btn")
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("OCR أوفلاين (Tesseract)", style = PdfTypography.uiTitle(13.sp))
+                    Text("استخراج نص بدون إنترنت", style = PdfTypography.uiTitle(13.sp))
                     Text("للصفحات المصورة عربي/إنجليزي", style = PdfTypography.uiLabel(11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -952,7 +952,7 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("حزم التعرف الضوئي المحلية (Tesseract Tessdata)", style = PdfTypography.uiTitle(13.sp))
+                    Text("حزم اللغة المحلية للتعرف على النص", style = PdfTypography.uiTitle(13.sp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LanguagePackTile(
                             title = "العربية (ara)",
@@ -1062,12 +1062,12 @@ private fun OcrAndTextExtractionPanel(onSaveExtractedNote: (String, String) -> U
                             if (res.isSuccess) {
                                 extractedText = res.getOrThrow().ifBlank { "لم يتم التعرف على نصوص واضحة في النطاق المحدد." }
                             } else {
-                                Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "فشل التعرف على النص (OCR). جرّب نطاق أصغر أو ملف أوضح."), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, CloudErrorMessages.forLocalFile(res.exceptionOrNull(), "فشل التعرف على النص. جرّب نطاق أصغر أو ملف أوضح."), Toast.LENGTH_LONG).show()
                             }
                         } else {
                             val txt = PdfEngineHelper.extractTextFromPdf(context, sf, null, s, e)
                             isProcessing = false
-                            extractedText = txt.ifBlank { "هذا الملف مصوّر ولا يحتوي على طبقة نصية؛ جرّب وضع OCR أوفلاين أعلاه." }
+                            extractedText = txt.ifBlank { "هذا الملف مصوّر ولا يحتوي على طبقة نصية؛ جرّب وضع الاستخراج بدون إنترنت أعلاه." }
                         }
                     }
                 },

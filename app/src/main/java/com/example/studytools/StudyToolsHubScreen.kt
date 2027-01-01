@@ -120,8 +120,8 @@ enum class StudyToolKey(
     SCANNER(
         routeKey = "scanner",
         titleAr = "الماسح الضوئي الذكي",
-        subtitleAr = "التقاط وتعديل الصفحات بالفلاتر، استخراج النصوص (OCR) وتصدير PDF متعدد الصفحات",
-        badgeAr = "كاميرا + OCR",
+        subtitleAr = "التقاط وتعديل الصفحات بالفلاتر، استخراج النصوص وتصدير PDF متعدد الصفحات",
+        badgeAr = "كاميرا + استخراج نص",
         category = StudyToolCategory.DOCUMENTS,
         accentColor = LibraryBluePrimary,
         icon = Icons.Default.DocumentScanner

@@ -87,7 +87,7 @@ open class FahimAudioEngine(private val context: Context) {
     val selectedLanguage: StateFlow<AppVoiceLanguage> = _selectedLanguage.asStateFlow()
 
     private val _activeEngineLabel = MutableStateFlow(
-        "صوت Gemini • ${_selectedLanguage.value.labelAr}"
+        "الصوت الطبيعي • ${_selectedLanguage.value.labelAr}"
     )
     val activeEngineLabel: StateFlow<String> = _activeEngineLabel.asStateFlow()
 
@@ -107,7 +107,7 @@ open class FahimAudioEngine(private val context: Context) {
     fun setVoiceLanguage(language: AppVoiceLanguage) {
         VoiceLanguagePreferencesStore.setSelectedLanguage(context, language)
         _selectedLanguage.value = language
-        _activeEngineLabel.value = "صوت Gemini • ${language.labelAr}"
+        _activeEngineLabel.value = "الصوت الطبيعي • ${language.labelAr}"
     }
 
     fun getCurrentVoiceLanguage(): AppVoiceLanguage {
@@ -212,7 +212,7 @@ open class FahimAudioEngine(private val context: Context) {
                     val endpoint = effectivePiper.ifBlank { effectiveCoqui }
                     var playedViaCustomServer = false
                     if (endpoint.isNotBlank()) {
-                        _activeEngineLabel.value = if (effectivePiper.isNotBlank()) "Piper TTS" else "Coqui TTS"
+                        _activeEngineLabel.value = if (effectivePiper.isNotBlank()) "صوت محلي" else "صوت محلي احتياطي"
                         playedViaCustomServer = playRemoteTtsAndAwait(
                             endpoint = endpoint,
                             text = literalSpeech,

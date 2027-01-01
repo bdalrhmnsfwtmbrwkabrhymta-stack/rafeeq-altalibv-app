@@ -96,7 +96,7 @@ fun AiWelcomeHeroCard(
                     else -> if (isEnglish)
                         "Snap a photo of your textbook problem, attach voice recordings for summarization, or tap Google Search grounding for verified live answers."
                     else
-                        "التقط صورة لصفحة كتاب أو مسألة بالكاميرا، فرّغ ولخص التسجيلات الصوتية، أو اسأل Gemini مع بحث جوجل المباشر."
+                        "التقط صورة لصفحة كتاب أو مسألة بالكاميرا، فرّغ ولخص التسجيلات الصوتية، أو اسأل فهيم مع بحث جوجل المباشر."
                 },
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
