@@ -41,7 +41,7 @@ jobs:
           RESOLVED=""
           FAILED=""
           SKIPPED=""
-          for PATCH in BATCH-54-705d829a.patch DOCS-54-b2fa4895.patch; do
+          for PATCH in BATCH-55-75618045.patch BATCH-56-0391c62c.patch; do
             [ -f "$PATCH" ] || { echo "MISSING $PATCH"; continue; }
             echo "=== $PATCH"
             git am -3 "$PATCH" > /tmp/am.log 2>&1
