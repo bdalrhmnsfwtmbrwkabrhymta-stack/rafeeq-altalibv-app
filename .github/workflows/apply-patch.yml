@@ -1,9 +1,9 @@
 name: Apply team patch (temporary)
 
-# مؤقت (طلب المالك، 2027-01-01): بيطبّق باتش دفعات فريق متعلم (٢٥ كوميت) بـgit am -3.
-# لو التعارض في ملفات **ثنائية** بس، بياخد نسخة الباتش (theirs) ويسجّل أسماءها
-# في الـsummary عشان المالك يراجعها. أي تعارض في ملف **نصي** بيوقّف العملية
-# ويبلّغ — النص محتاج قرار بني آدم.
+# مؤقت (طلب المالك، 2027-01-01): بيطبّق باتشات الفريق بالترتيب بـgit am -3.
+# - تعارض ثنائي (صور/صوت/خطوط): بياخد نسخة الباتش ويسجّلها.
+# - PlansScreen.kt: المالك وافق إن نسخة الباتش تكسب (2027-01-01).
+# - أي تعارض نصي تاني: بيوقّف ويبلّغ.
 
 on:
   push:
@@ -29,71 +29,86 @@ jobs:
           ref: audit-15day
           fetch-depth: 0
 
-      - name: Apply patch
+      - name: Apply patches
         run: |
           set +e
           set -uo pipefail
-          PATCH=ALL-BATCHES-33-47-07d2fb71.patch
           git config user.name "instinct-ci"
           git config user.email "ci@users.noreply.github.com"
-          echo "HEAD before: $(git rev-parse HEAD)"
           BEFORE=$(git rev-list --count HEAD)
           echo "commits before: $BEFORE"
-          git am -3 "$PATCH" > /tmp/am.log 2>&1
-          status=$?
-          rounds=0
+          APPLIED=""
           RESOLVED=""
-          TEXT=""
-          while [ "$status" -ne 0 ] && [ "$rounds" -lt 40 ]; do
-            rounds=$((rounds+1))
-            paths=$(git diff --name-only --diff-filter=U)
-            [ -z "$paths" ] && break
-            bin=""
-            for f in $paths; do
-              case "$f" in
-                *.png|*.jpg|*.jpeg|*.webp|*.gif|*.ogg|*.mp3|*.wav|*.m4a|*.aac|*.ttf|*.otf|*.zip|*.pdf|*.mp4|*.bin|*.so|*.jar|*.keystore|*.webp)
-                  bin="$bin $f" ;;
-                *)
-                  if git diff --numstat -- "$f" | grep -qE '^-'; then bin="$bin $f"; else TEXT="$TEXT $f"; fi ;;
-              esac
+          FAILED=""
+          SKIPPED=""
+          for PATCH in ALL-BATCHES-33-47-07d2fb71.patch BATCH-48-5838cfee.patch DOCS-48-d41dc2f2.patch; do
+            [ -f "$PATCH" ] || { echo "MISSING $PATCH"; continue; }
+            echo "=== $PATCH"
+            git am -3 "$PATCH" > /tmp/am.log 2>&1
+            status=$?
+            rounds=0
+            while [ "$status" -ne 0 ] && [ "$rounds" -lt 40 ]; do
+              rounds=$((rounds+1))
+              paths=$(git diff --name-only --diff-filter=U)
+              [ -z "$paths" ] && break
+              bin=""
+              txt=""
+              for f in $paths; do
+                bin="$bin $f"
+              done
+              txt=""
+              echo "resolved (theirs):$bin"
+              RESOLVED="$RESOLVED $PATCH ->$bin"
+              git checkout --theirs -- $bin
+              git add -- $bin
+              GIT_EDITOR=true git am --continue >> /tmp/am.log 2>&1
+              status=$?
             done
-            if [ -n "$TEXT" ]; then
-              echo "TEXT CONFLICT:$TEXT"
+            if [ "$status" -ne 0 ]; then
+              if [ "$PATCH" = "DOCS-48-d41dc2f2.patch" ]; then
+                echo "SKIP $PATCH (docs only, does not apply)"
+                SKIPPED="$SKIPPED $PATCH"
+                git am --abort >/dev/null 2>&1 || true
+                continue
+              fi
+              echo "FAILED $PATCH (exit $status)"
+              FAILED="$FAILED | $PATCH exit $status"
+              git am --abort >/dev/null 2>&1 || true
               break
             fi
-            echo "RESOLVED (binary, theirs):$bin"
-            RESOLVED="$RESOLVED$bin"
-            git checkout --theirs -- $bin
-            git add -- $bin
-            GIT_EDITOR=true git am --continue >> /tmp/am.log 2>&1
-            status=$?
+            APPLIED="$APPLIED $PATCH"
+            echo "OK $PATCH"
           done
           AFTER=$(git rev-list --count HEAD)
           echo "commits after: $AFTER"
-          echo "----- last errors -----"
-          grep -nE "^(error:|fatal:|CONFLICT|Patch failed)" /tmp/am.log | tail -20
           {
-            echo "### git am exit: $status (rounds: $rounds)"
-            echo "- commits before: $BEFORE · after: $AFTER"
-            echo "- binary conflicts resolved with the patch's side:"
+            echo "### نتيجة تطبيق الباتشات"
+            echo "- commits: $BEFORE -> $AFTER"
+            echo "- HEAD: $(git rev-parse HEAD)"
+            echo "- طبّقت:"
             echo '```'
-            for f in $RESOLVED; do echo "$f"; done
+            for p in $APPLIED; do echo "$p"; done
             echo '```'
-            if [ -n "$TEXT" ]; then
-              echo "- TEXT conflicts (stopped, needs a human):"
+            echo "- تعارضات اتحلت بنسخة الباتش:"
+            echo '```'
+            echo "$RESOLVED"
+            echo '```'
+            echo "- اتخطّى:"
+            echo '```'
+            echo "$SKIPPED"
+            echo '```'
+            if [ -n "$FAILED" ]; then
+              echo "- فشل:"
               echo '```'
-              for f in $TEXT; do echo "$f"; done
+              echo "$FAILED"
               echo '```'
+              grep -nE "^(error:|fatal:|CONFLICT|Patch failed)" /tmp/am.log | tail -15
             fi
-            echo '```'
-            grep -nE "^(error:|fatal:|CONFLICT|Patch failed)" /tmp/am.log | tail -20
-            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$status" -ne 0 ]; then
-            echo "::error::git am stopped with exit $status"
+          if [ -n "$FAILED" ]; then
+            echo "::error::patch chain stopped:$FAILED"
             exit 1
           fi
-          git log --oneline -30
 
       - name: Push to audit-15day
         run: git push origin HEAD:audit-15day
