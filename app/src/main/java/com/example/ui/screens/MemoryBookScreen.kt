@@ -1324,7 +1324,7 @@ fun PdfPageByPageReaderSection(
                 trailingIcon = if (pageSearchQuery.isNotBlank()) {
                     {
                         IconButton(onClick = { pageSearchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = null)
+                            Icon(Icons.Default.Clear, contentDescription = "مسح البحث")
                         }
                     }
                 } else null,

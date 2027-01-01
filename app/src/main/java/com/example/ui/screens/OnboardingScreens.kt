@@ -772,7 +772,7 @@ fun StudentRegisterScreen(
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                 Icon(
                                     imageVector = if (isPasswordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                                    contentDescription = null,
+                                    contentDescription = if (isPasswordVisible) "إخفاء كلمة السر" else "إظهار كلمة السر",
                                     tint = Color(0xFF94A3B8)
                                 )
                             }
@@ -813,7 +813,7 @@ fun StudentRegisterScreen(
                             IconButton(onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible }) {
                                 Icon(
                                     imageVector = if (isConfirmPasswordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                                    contentDescription = null,
+                                    contentDescription = if (isConfirmPasswordVisible) "إخفاء تأكيد كلمة السر" else "إظهار تأكيد كلمة السر",
                                     tint = Color(0xFF94A3B8)
                                 )
                             }
