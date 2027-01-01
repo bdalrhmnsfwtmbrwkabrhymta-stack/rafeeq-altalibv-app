@@ -295,7 +295,8 @@ class FahimGeminiClient(
         val apiMsg = runCatching {
             JSONObject(rawBody).optJSONObject("error")?.optString("message").orEmpty()
         }.getOrDefault("")
-        // المستخدم عمره ما يشوف «HTTP 429» ولا جسم رد إنجليزي خام.
+        // التفاصيل تروح اللوج بس — المستخدم عمره ما يشوف «HTTP 429» ولا جسم رد إنجليزي خام.
+        android.util.Log.w("FahimGemini", "HTTP $code · $apiMsg · ${rawBody.take(200)}")
         return when (code) {
             400 -> "مش قادر أفهم الطلب. جرّب صياغة تانية."
             401, 403 -> "خدمة المساعد الذكي مش متاحة دلوقتي. جرّب تاني بعد شوية."
