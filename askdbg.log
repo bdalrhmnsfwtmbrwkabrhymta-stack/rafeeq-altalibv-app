@@ -1,136 +1,137 @@
-/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:988: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
+/home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/tools/qa_screens.py:992: SyntaxWarning: "\&" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\&"? A raw string is also an option.
   "https://api.aladhan.com/v1/timings?latitude=30.04\&longitude=31.23"),
-07:39:56  حساب الشاشات: 200 a6T18els72h7nTzgTwVcuc6tyxr2
-07:39:57  لقطات سريعة: 1 مسار (home)
-07:39:57  geo fix rc=0 OK
-07:41:08  SHOT screens/01_screen_login.png
-07:41:13  لقطة الدخول: login → OK
-07:41:36  تركيز الإيميل: الخانة اتاخدت
-07:41:44  كتابة الإيميل: وصلت (محاولة 1)
-07:41:47  تركيز الباسورد: الخانة اتاخدت
-07:41:52  كتابة الباسورد: وصلت (محاولة 1)
-07:41:54  دخول: إيميل=True باسورد=True · تذكرني=معلّم
-07:42:08  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.debug.073955@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  تسجيل الدخول  |  أو تابع باستخدام  |  ليس لديك حساب؟  |  إنشاء حساب جديد
-07:42:23  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
-07:42:28  دخول: شيت إعداد واقف — بشيله
-07:42:45  دخول: شيت إعداد واقف — بشيله
-07:42:54  دخول: شيت إعداد واقف — بشيله
-07:43:04  دخول: شيت إعداد واقف — بشيله
-07:43:12  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
-01-01 07:41:59.183  6206  6301 I FirebaseAuth: Logging in as qa.debug.073955@example.com with empty reCAPTCHA token
-01-01 07:42:01.211  6206  6261 D FirebaseAuth: Notifying id token listeners about user ( a6T18els72h7nTzgTwVcuc6tyxr2 ).
-01-01 07:42:01.212  6206  6261 D FirebaseAuth: Notifying auth state listeners about user ( a6T18els72h7nTzgTwVcuc6tyxr2 ). · كراش: 
-07:43:29  دخول: الحساب داخل بالفعل (محاولة 2)
-07:43:29  دخول الشاشات: True
-07:43:29  geo fix rc=0 OK
-07:43:32  أذونات الموقع والتنبيهات والبطارية اتمنحت
-07:43:38  geo fix rc=0 OK
-07:44:14  فهم: الشاشة قبل السؤال = فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطل
-07:44:16  فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = 'What is Newton second law of motion'
-07:44:28  فهم: أثر الخطاف في اللوج = مفيش
-07:44:29  SHOT screens/02_ask_sent.png
-07:44:55  SHOT screens/03_ask_answer.png
-07:44:57  فهم: الشاشة اتغيرت=True · نصها=فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: اللغة الإنجليزية السبورة نص استخدام What للسؤال عن الأشياء الافتراض الموضّح تم افتراض أن السؤال العام المقصود به هو التعرف على أداة الاستفهام What في اللغة الإنجليزية. مصطلحات مهمة What Question Words Pronoun الفكرة الأساسية 
-07:44:57  فهم: قبل=True بعد=True
-07:44:57  فهم/نص الشاشة: فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: اللغة الإنجليزية السبورة نص استخدام What للسؤال عن الأشياء الافتراض الموضّح تم افتراض أن السؤال العام المقصود به هو التعرف على أداة الاستفهام What في اللغة الإنجليزية. مصطلحات مهمة What Question Words Pronoun الفكرة الأساسية تُستخدم كلمة What للأسباب والاستفسارات المتعلقة بالأشياء غير الشخصية أو المعلومات العامة. سبورة فهيم
-07:44:57  فهم/لوج: e-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
-W/GenerativeModel( 8211): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-W/GenerativeModel( 8211): 	at java.lang.Thread.run(Thread.java:1012)
-W/GenerativeModel( 8211): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
-W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8211): 	... 5 more
-07:45:16  الجولة: اتخطّت عند البطاقة 1
-07:45:19  الجولة: اتخطّت والرئيسية ظهرت
-07:45:19  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
-07:45:57  الشيتات: اتقفلت
-07:46:07  SHOT screens/04_screen_home.png
-07:46:13  شاشة home → OK (بدون علامة محددة) · مُتعلِّم | طريقك نحو مستقبل أفضل | مرحبًا بك يا أحمد محمود | كمّل يومك خطوة بخطوة
-07:46:24  SHOT screens/05_screen_rooms_hub.png
-07:46:30  شاشة rooms_hub → OK
-07:46:37  SHOT screens/06_screen_rooms_wizard_1_name.png
-07:46:44  شاشة rooms_wizard_1_name → OK
-07:46:52  SHOT screens/07_screen_rooms_wizard_1_typed.png
-07:46:59  شاشة rooms_wizard_1_typed → OK
-07:47:06  SHOT screens/08_screen_rooms_wizard_2_seats.png
-07:47:12  شاشة rooms_wizard_2_seats → OK
-07:47:20  SHOT screens/09_screen_rooms_wizard_2_selected.png
-07:47:27  شاشة rooms_wizard_2_selected → OK
-07:47:34  SHOT screens/10_screen_rooms_wizard_3_character.png
-07:47:40  شاشة rooms_wizard_3_character → OK
-07:47:55  SHOT screens/11_screen_rooms_wizard_4_code.png
-07:48:01  شاشة rooms_wizard_4_code → OK
-07:48:04  مالقيتش زر: ادخل القعدة
-07:48:12  SHOT screens/12_screen_rooms_inside.png
-07:48:19  شاشة rooms_inside → OK
-07:48:24  SHOT DUPLICATE screen_rooms_inside_chat — نفس الشاشة اللي قبلها
-07:48:24  SHOT screens/13_screen_rooms_inside_chat_DUPLICATE.png
-07:48:30  شاشة rooms_inside_chat → DUPLICATE
-07:48:37  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
-07:48:37  SHOT screens/14_screen_rooms_inside_hand_DUPLICATE.png
-07:48:43  شاشة rooms_inside_hand → DUPLICATE
-07:48:44  تشخيص آخر الرن: اتسجّل
-07:48:44  crash buffer: فاضي — مفيش كراش
-07:48:44  التقرير: screens/screens_report.txt
-07:48:44  | الشاشة | الحالة | ملاحظة |
-07:48:44  |---|---|---|
-07:48:44  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
-07:48:44  | fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: اللغة الإنجليزية السبورة نص استخدام What للسؤال عن الأشياء الافتراض المو |
-07:48:44  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-07:48:44  | home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
-07:48:44  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
-07:48:44  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-07:48:44  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-07:48:44  
-07:48:44  **صور سليمة على القرص (>٥ ك.ب): 12** · كل ملفات PNG: 12 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
-07:48:44  
-07:48:44  ### mResumedActivity في آخر الرن
-07:48:44  ```
-07:48:44  فاضي
-07:48:44  ```
-07:48:44  ### آخر ٢٠ سطر من logcat
-07:48:44  ```
-07:48:44  01-01 07:48:42.421 10603 10603 W AccessibilityNodeInfoDumper: Fetch time: 24ms
-07:48:44  --------- beginning of system
-07:48:44  01-01 07:48:42.422   522  2238 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
-07:48:44  01-01 07:48:42.422   522  2238 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
-07:48:44  01-01 07:48:42.422   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
-07:48:44  01-01 07:48:42.423  1657  3883 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-07:48:44  01-01 07:48:42.423 10603 10603 D AndroidRuntime: Shutting down VM
-07:48:44  01-01 07:48:42.423  1657  2057 I AiAiEcho: Predicting[0]: 
-07:48:44  01-01 07:48:42.423  1657  2057 I AiAiEcho: EchoTargets: 
-07:48:44  01-01 07:48:42.423  1657  2057 I AiAiEcho: Filtered by AiAi flag check: 
-07:48:44  01-01 07:48:42.423  1657  2057 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-07:48:44  01-01 07:48:42.423  1657  2057 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-07:48:44  01-01 07:48:42.428   836   836 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-07:48:44  01-01 07:48:43.875   336 10624 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-07:48:44  01-01 07:48:43.875   336 10626 I resolv  : res_nmkquery: (QUERY, IN, A)
-07:48:44  01-01 07:48:43.875   336 10626 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d305066c850
-07:48:44  01-01 07:48:43.876   336 10626 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-07:48:44  01-01 07:48:43.876   336 10625 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-07:48:44  01-01 07:48:43.876   336 10625 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d305066dc90
-07:48:44  01-01 07:48:43.876   336 10625 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-07:48:44  ```
-07:48:44  
-07:48:44  ### crash buffer: فاضي
-07:48:44  
-07:48:44  ### تشخيص
-07:48:44  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
-07:48:44  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
-07:48:44  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
-07:48:44  - نت/proxy: rc=0 null
-07:48:44  - نت/nc: rc=0 NC_OK
-07:48:44  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-07:48:44  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1021ms
-07:48:44  - أبطأ الشاشات: home 16ث
-07:48:44  فشل: 2 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside_chat, rooms_inside_hand)
+08:11:14  حساب الشاشات: 200 fgFXYE0bFSYbtBrAsiuIa2nFkp02
+08:11:15  لقطات سريعة: 1 مسار (home)
+08:11:16  geo fix rc=0 OK
+08:12:29  SHOT screens/01_screen_login.png
+08:12:33  لقطة الدخول: login → OK
+08:12:58  تركيز الإيميل: الخانة اتاخدت
+08:13:07  كتابة الإيميل: وصلت (محاولة 1)
+08:13:10  تركيز الباسورد: الخانة اتاخدت
+08:13:16  كتابة الباسورد: وصلت (محاولة 1)
+08:13:19  دخول: إيميل=True باسورد=True · تذكرني=معلّم
+08:13:38  دخول: بعد الدوس — أهلًا بعودتك  |  سجّل الدخول للمتابعة  |  qa.debug.081113@example.com  |  •••••••••••••  |  تذكرني  |  نسيت كلمة المرور؟  |  جاري تسجيل الدخول...  |  أو تابع باستخدام
+08:13:56  دخول: مفيش شاشة استكمال — بنكمّل للإعداد
+08:14:00  دخول: شيت إعداد واقف — بشيله
+08:14:17  دخول: شيت إعداد واقف — بشيله
+08:14:27  دخول: شيت إعداد واقف — بشيله
+08:14:37  دخول: شيت إعداد واقف — بشيله
+08:14:44  دخول: مارجعش للرئيسية (محاولة 1) — الشاشة: نظام إنذار ذكي وتثبيت الإشعارات | لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في الخلفية، يجب عليك منح الأذونات اللازمة. | إذن جدولة التنبيهات بدقة |  · لوج: --------- beginning of main
+01-01 08:13:23.473  6252  6298 I FirebaseAuth: Logging in as qa.debug.081113@example.com with empty reCAPTCHA token
+01-01 08:13:26.491  6252  6307 D FirebaseAuth: Notifying id token listeners about user ( fgFXYE0bFSYbtBrAsiuIa2nFkp02 ).
+01-01 08:13:26.492  6252  6307 D FirebaseAuth: Notifying auth state listeners about user ( fgFXYE0bFSYbtBrAsiuIa2nFkp02 ). · كراش: 
+08:15:05  دخول: الحساب داخل بالفعل (محاولة 2)
+08:15:05  دخول الشاشات: True
+08:15:05  geo fix rc=0 OK
+08:15:08  أذونات الموقع والتنبيهات والبطارية اتمنحت
+08:15:14  geo fix rc=0 OK
+08:15:50  فهم: الشاشة قبل السؤال = فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة أهلًا بك مع فهيم! سمّيه اللي أنت عايزه اسأل أي سؤال أو اطل
+08:15:52  فهم: بعتنا السؤال عبر intent (FAHIM_PROMPT) = 'اشرح قانون نيوتن الثاني للحركة مع مثال محلول'
+08:16:04  فهم: أثر الخطاف في اللوج = مفيش
+08:16:05  SHOT screens/02_ask_sent.png
+08:16:15  SHOT screens/03_ask_answer.png
+08:16:20  فهم: الشاشة اتغيرت=True · نصها=فهيم • المساعد الدراسي الذكي تعذر الاتصال بـ Gemini AI • سبورة مبسطة اشرح قانون نيوتن الثاني للحركة مع مثال محلول تعذر الحصول على إجابة من فهيم حدث خطأ أثناء الاتصال بنموذج Gemini: Thinking level MINIMAL is not supported for this model. Please retry with other thinking level. إعادة المحاولة سبورة فه
+08:16:20  فهم: قبل=True بعد=True
+08:16:20  فهم/نص الشاشة: فهيم • المساعد الدراسي الذكي تعذر الاتصال بـ Gemini AI • سبورة مبسطة اشرح قانون نيوتن الثاني للحركة مع مثال محلول تعذر الحصول على إجابة من فهيم حدث خطأ أثناء الاتصال بنموذج Gemini: Thinking level MINIMAL is not supported for this model. Please retry with other thinking level. إعادة المحاولة سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
+08:16:20  فهم/لوج: .HttpStatement.execute(HttpStatement.kt:52)
+E/FahimAiService( 8404): 	at io.ktor.client.statement.HttpStatement$execute$1.invokeSuspend(Unknown Source:15)
+E/FahimAiService( 8404): 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+I/PBSessionCacheImpl( 1783): Deleted sessionId[7843515720364291] from persistence.
+I/PBSessionCacheImpl( 1783): Deleted sessionId[7843515720364294] from persistence.
+08:16:37  الجولة اتخطّت — الرئيسية الحقيقية هي اللي هتتصور
+08:17:13  الشيتات: اتقفلت
+08:17:23  SHOT screens/04_screen_home.png
+08:17:29  شاشة home → OK (بدون علامة محددة) · تخطي | يومك كله في شاشة واحدة | خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. | التالي
+08:17:39  SHOT screens/05_screen_rooms_hub.png
+08:17:45  شاشة rooms_hub → OK
+08:17:53  SHOT screens/06_screen_rooms_wizard_1_name.png
+08:17:59  شاشة rooms_wizard_1_name → OK
+08:18:07  SHOT screens/07_screen_rooms_wizard_1_typed.png
+08:18:13  شاشة rooms_wizard_1_typed → OK
+08:18:20  SHOT screens/08_screen_rooms_wizard_2_seats.png
+08:18:27  شاشة rooms_wizard_2_seats → OK
+08:18:34  SHOT screens/09_screen_rooms_wizard_2_selected.png
+08:18:41  شاشة rooms_wizard_2_selected → OK
+08:18:48  SHOT screens/10_screen_rooms_wizard_3_character.png
+08:18:54  شاشة rooms_wizard_3_character → OK
+08:19:09  SHOT screens/11_screen_rooms_wizard_4_code.png
+08:19:15  شاشة rooms_wizard_4_code → OK
+08:19:17  مالقيتش زر: ادخل القعدة
+08:19:25  SHOT DUPLICATE screen_rooms_inside — نفس الشاشة اللي قبلها
+08:19:25  SHOT screens/12_screen_rooms_inside_DUPLICATE.png
+08:19:32  شاشة rooms_inside → DUPLICATE
+08:19:36  SHOT DUPLICATE screen_rooms_inside_chat — نفس الشاشة اللي قبلها
+08:19:36  SHOT screens/13_screen_rooms_inside_chat_DUPLICATE.png
+08:19:42  شاشة rooms_inside_chat → DUPLICATE
+08:19:49  SHOT DUPLICATE screen_rooms_inside_hand — نفس الشاشة اللي قبلها
+08:19:49  SHOT screens/14_screen_rooms_inside_hand_DUPLICATE.png
+08:19:55  شاشة rooms_inside_hand → DUPLICATE
+08:19:56  تشخيص آخر الرن: اتسجّل
+08:19:56  crash buffer: فاضي — مفيش كراش
+08:19:56  التقرير: screens/screens_report.txt
+08:19:56  | الشاشة | الحالة | ملاحظة |
+08:19:56  |---|---|---|
+08:19:56  | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+08:19:56  | fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي تعذر الاتصال بـ Gemini AI • سبورة مبسطة اشرح قانون نيوتن الثاني للحركة مع مثال محلول تعذر الحصول على إجابة من فهيم حدث |
+08:19:56  | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+08:19:56  | home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
+08:19:56  | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
+08:19:56  | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_wizard_2_seats | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+08:19:56  | rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+08:19:56  
+08:19:56  **صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
+08:19:56  
+08:19:56  ### mResumedActivity في آخر الرن
+08:19:56  ```
+08:19:56  فاضي
+08:19:56  ```
+08:19:56  ### آخر ٢٠ سطر من logcat
+08:19:56  ```
+08:19:56  01-01 08:19:54.821  1712  2286 I NgaEntryPointEventSendr: setupConnection
+08:19:56  01-01 08:19:54.821   839   839 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+08:19:56  01-01 08:19:54.822  1712  2277 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+08:19:56  01-01 08:19:54.822  1712  2277 I A       : on opa visibility changed false
+08:19:56  01-01 08:19:54.822  1712  2277 I A       : on opa visibility changed false
+08:19:56  --------- beginning of system
+08:19:56  01-01 08:19:54.822   517  1965 D OomAdjuster: Not killing cached processes
+08:19:56  01-01 08:19:54.823  1783  1783 I A       : Creating pss binder().
+08:19:56  01-01 08:19:54.823  1712  2286 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+08:19:56  01-01 08:19:54.825  1712  2286 I NgaEntryPointEventSendr: onServiceConnected
+08:19:56  01-01 08:19:54.825  1783  8584 I A       : Calling beginBinderSession().
+08:19:56  01-01 08:19:54.825  1783  8584 I A       : beginBinderSession(): calling binder
+08:19:56  01-01 08:19:54.826  1712  2286 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+08:19:56  01-01 08:19:54.827  1712  2286 I A       : Successfully initialized all components
+08:19:56  01-01 08:19:54.844   517  2294 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+08:19:56  01-01 08:19:54.851  1712  2277 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+08:19:56  01-01 08:19:54.851  1783  2849 I PBSessionCacheImpl: Deleted sessionId[7843515720364485] from persistence.
+08:19:56  01-01 08:19:54.852  1783  2542 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+08:19:56  01-01 08:19:54.853  1783  2542 W SearchServiceCore: Abort, client detached.
+08:19:56  01-01 08:19:56.017   839   839 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+08:19:56  ```
+08:19:56  
+08:19:56  ### crash buffer: فاضي
+08:19:56  
+08:19:56  ### تشخيص
+08:19:56  - QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+08:19:56  - نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+08:19:56  - نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+08:19:56  - نت/proxy: rc=0 null
+08:19:56  - نت/nc: rc=0 NC_OK
+08:19:56  - نت/dns: rc=0 [init.svc.mdnsd]: [running]
+08:19:56  - نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1002ms
+08:19:56  - أبطأ الشاشات: home 15ث
+08:19:56  فشل: 3 من 14 صورة مش صالحة — BAD أو DUPLICATE (rooms_inside, rooms_inside_chat, rooms_inside_hand)

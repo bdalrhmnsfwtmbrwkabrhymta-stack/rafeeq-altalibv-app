@@ -1,27 +1,29 @@
-فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: اللغة الإنجليزية السبورة نص استخدام What للسؤال عن الأشياء الافتراض الموضّح تم افتراض أن السؤال العام المقصود به هو التعرف على أداة الاستفهام What في اللغة الإنجليزية. مصطلحات مهمة What Question Words Pronoun الفكرة الأساسية تُستخدم كلمة What للأسباب والاستفسارات المتعلقة بالأشياء غير الشخصية أو المعلومات العامة. سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
+فهيم • المساعد الدراسي الذكي تعذر الاتصال بـ Gemini AI • سبورة مبسطة اشرح قانون نيوتن الثاني للحركة مع مثال محلول تعذر الحصول على إجابة من فهيم حدث خطأ أثناء الاتصال بنموذج Gemini: Thinking level MINIMAL is not supported for this model. Please retry with other thinking level. إعادة المحاولة سبورة فهيم 🎨 جدول امتحان الغد خريطة ذهنية جدول مقارنة + اسأل سؤال اشرح سؤال اكتب سؤالك في أي مادة دراسية...
 
 === logcat ===
-heck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
-W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8211): 	... 5 more
-W/FirebaseAiLogicClient( 8211): Primary model gemini-4-hydrogen timed out after 25000ms; switching to gemini-3.5-flash-lite
-W/FirebaseAiLogicClient( 8211): kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 25000 ms
-W/FirebaseAiLogicClient( 8211): 	at kotlinx.coroutines.TimeoutKt.TimeoutCancellationException(Timeout.kt:189)
-W/GenerativeModel( 8211): Error obtaining AppCheck token
-W/GenerativeModel( 8211): com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck.lambda$getToken$1$com-google-firebase-appcheck-internal-DefaultFirebaseAppCheck(DefaultFirebaseAppCheck.java:217)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.DefaultFirebaseAppCheck$$ExternalSyntheticLambda2.then(D8$$SyntheticClass:0)
-W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zze.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8211): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-W/GenerativeModel( 8211): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-W/GenerativeModel( 8211): 	at com.google.firebase.concurrent.CustomThreadFactory.lambda$newThread$0$com-google-firebase-concurrent-CustomThreadFactory(CustomThreadFactory.java:47)
-W/GenerativeModel( 8211): 	at com.google.firebase.concurrent.CustomThreadFactory$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
-W/GenerativeModel( 8211): 	at java.lang.Thread.run(Thread.java:1012)
-W/GenerativeModel( 8211): Caused by: com.google.firebase.FirebaseException: Error returned from API. code: 403 body: App attestation failed.
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.NetworkClient.makeNetworkRequest(NetworkClient.java:194)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.internal.NetworkClient.exchangeAttestationForAppCheckToken(NetworkClient.java:125)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider.lambda$getToken$1$com-google-firebase-appcheck-debug-internal-DebugAppCheckProvider(DebugAppCheckProvider.java:132)
-W/GenerativeModel( 8211): 	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
-W/GenerativeModel( 8211): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
-W/GenerativeModel( 8211): 	... 5 more
+	at com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider$$ExternalSyntheticLambda3.call(D8$$SyntheticClass:0)
+W/GenerativeModel( 8404): 	at com.google.android.gms.tasks.zzx.run(com.google.android.gms:play-services-tasks@@18.4.0:1)
+W/GenerativeModel( 8404): 	... 5 more
+E/FirebaseAiLogicClient( 8404): Non-transient failure on gemini-4-hydrogen
+E/FirebaseAiLogicClient( 8404): com.google.firebase.ai.type.ServerException: Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.
+E/FirebaseAiLogicClient( 8404): 	at io.ktor.client.statement.HttpStatement.execute(HttpStatement.kt:52)
+E/FirebaseAiLogicClient( 8404): 	at io.ktor.client.statement.HttpStatement$execute$1.invokeSuspend(Unknown Source:15)
+E/FahimAiService( 8404): Firebase AI Logic failed: Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.
+E/FahimAiService( 8404): com.google.firebase.ai.type.ServerException: Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.
+E/FahimAiService( 8404): 	at com.google.firebase.ai.common.APIControllerKt.validateResponse(APIController.kt:516)
+E/FahimAiService( 8404): 	at com.google.firebase.ai.common.APIControllerKt.access$validateResponse(APIController.kt:1)
+E/FahimAiService( 8404): 	at com.google.firebase.ai.common.APIController$generateContentStream$$inlined$postStream$1$1$1.invokeSuspend(APIController.kt:372)
+E/FahimAiService( 8404): 	at com.google.firebase.ai.common.APIController$generateContentStream$$inlined$postStream$1$1$1.invoke(Unknown Source:8)
+E/FahimAiService( 8404): 	at com.google.firebase.ai.common.APIController$generateContentStream$$inlined$postStream$1$1$1.invoke(Unknown Source:4)
+E/FahimAiService( 8404): 	at io.ktor.client.statement.HttpStatement.execute(HttpStatement.kt:52)
+E/FahimAiService( 8404): 	at io.ktor.client.statement.HttpStatement$execute$1.invokeSuspend(Unknown Source:15)
+E/FahimAiService( 8404): 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+E/FahimAiService( 8404): 	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+I/PBSessionCacheImpl( 1783): Deleted sessionId[7843515720364291] from persistence.
+I/PBSessionCacheImpl( 1783): Deleted sessionId[7843515720364294] from persistence.

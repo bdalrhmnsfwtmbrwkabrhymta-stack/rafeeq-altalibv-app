@@ -1,9 +1,9 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
-| fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي متصل عبر Gemini AI • سبورة مبسطة فهيم المادة: اللغة الإنجليزية السبورة نص استخدام What للسؤال عن الأشياء الافتراض المو |
+| fahim_ask | FAIL | مفيش صورة: مفيش صورة على القرص · فهيم • المساعد الدراسي الذكي تعذر الاتصال بـ Gemini AI • سبورة مبسطة اشرح قانون نيوتن الثاني للحركة مع مثال محلول تعذر الحصول على إجابة من فهيم حدث |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
-| home | OK | (بدون علامة محددة) · مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود / كمّل يومك خطوة بخطوة |
+| home | OK | (بدون علامة محددة) · تخطي / يومك كله في شاشة واحدة / خطتك، مؤقّت المذاكرة، ومواعيد الأذان — من غير ما تدوّر. / التالي |
 | rooms_hub | OK | قاعة التحديات / مذاكرة جماعية على السطوح / قاعة التحديات / ذاكر مع صحابك بالصوت على سطوح واحد / اعمل قعدة |
 | rooms_wizard_1_name | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_1_typed | OK | اعمل قعدة / خطوة 1 من ٤ / 4 / الكود / 3 |
@@ -11,11 +11,11 @@
 | rooms_wizard_2_selected | OK | اعمل قعدة / خطوة 2 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_3_character | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 | rooms_wizard_4_code | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside | OK | اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
-| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 12_screen_rooms_inside.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_chat | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
+| rooms_inside_hand | DUPLICATE | نسخة بايت ببايت من 11_screen_rooms_wizard_4_code.png · اعمل قعدة / خطوة 3 من ٤ / 4 / الكود / 3 |
 
-**صور سليمة على القرص (>٥ ك.ب): 12** · كل ملفات PNG: 12 · الصفوف: 14 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+**صور سليمة على القرص (>٥ ك.ب): 11** · كل ملفات PNG: 11 · الصفوف: 14 · صفوف OK بلا ملف: 5 · فيها مشكلة: 5
 
 ### mResumedActivity في آخر الرن
 ```
@@ -23,26 +23,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 07:48:42.421 10603 10603 W AccessibilityNodeInfoDumper: Fetch time: 24ms
+01-01 08:19:54.821  1712  2286 I NgaEntryPointEventSendr: setupConnection
+01-01 08:19:54.821   839   839 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+01-01 08:19:54.822  1712  2277 I A       : stopListening(NGA_PAUSED_UNKNOWN_REASON, NGA_CREATE), idleOverride=NOT_LISTENING
+01-01 08:19:54.822  1712  2277 I A       : on opa visibility changed false
+01-01 08:19:54.822  1712  2277 I A       : on opa visibility changed false
 --------- beginning of system
-01-01 07:48:42.422   522  2238 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
-01-01 07:48:42.422   522  2238 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
-01-01 07:48:42.422   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
-01-01 07:48:42.423  1657  3883 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
-01-01 07:48:42.423 10603 10603 D AndroidRuntime: Shutting down VM
-01-01 07:48:42.423  1657  2057 I AiAiEcho: Predicting[0]: 
-01-01 07:48:42.423  1657  2057 I AiAiEcho: EchoTargets: 
-01-01 07:48:42.423  1657  2057 I AiAiEcho: Filtered by AiAi flag check: 
-01-01 07:48:42.423  1657  2057 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
-01-01 07:48:42.423  1657  2057 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
-01-01 07:48:42.428   836   836 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
-01-01 07:48:43.875   336 10624 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 07:48:43.875   336 10626 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 07:48:43.875   336 10626 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d305066c850
-01-01 07:48:43.876   336 10626 I resolv  : doQuery: rcode=3, ancount=0, return value=98
-01-01 07:48:43.876   336 10625 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 07:48:43.876   336 10625 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7d305066dc90
-01-01 07:48:43.876   336 10625 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-01 08:19:54.822   517  1965 D OomAdjuster: Not killing cached processes
+01-01 08:19:54.823  1783  1783 I A       : Creating pss binder().
+01-01 08:19:54.823  1712  2286 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+01-01 08:19:54.825  1712  2286 I NgaEntryPointEventSendr: onServiceConnected
+01-01 08:19:54.825  1783  8584 I A       : Calling beginBinderSession().
+01-01 08:19:54.825  1783  8584 I A       : beginBinderSession(): calling binder
+01-01 08:19:54.826  1712  2286 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+01-01 08:19:54.827  1712  2286 I A       : Successfully initialized all components
+01-01 08:19:54.844   517  2294 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-01 08:19:54.851  1712  2277 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-01 08:19:54.851  1783  2849 I PBSessionCacheImpl: Deleted sessionId[7843515720364485] from persistence.
+01-01 08:19:54.852  1783  2542 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-01 08:19:54.853  1783  2542 W SearchServiceCore: Abort, client detached.
+01-01 08:19:56.017   839   839 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
 ```
 
 ### crash buffer: فاضي
@@ -54,5 +54,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1021ms
-- أبطأ الشاشات: home 16ث
+- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1002ms
+- أبطأ الشاشات: home 15ث
