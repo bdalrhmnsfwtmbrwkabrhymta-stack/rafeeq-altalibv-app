@@ -982,8 +982,8 @@ fun ScannerWorkflowScreen(
     fun saveCards() {
         coroutineScope.launch {
             val finalDeckId = if (isCreatingNewDeck || selectedDeckId == 0L) {
-                val title = if (newDeckTitle.isNotBlank()) newDeckTitle.trim() else if (isEnglish) "AI Smart Deck ✨" else "حزمة ذكية بالذكاء الاصطناعي ✨"
-                viewModel.createFlashcardDeck(title, if (isEnglish) "Created with Gemini AI" else "تم إنشاؤها بالذكاء الاصطناعي")
+                val title = if (newDeckTitle.isNotBlank()) newDeckTitle.trim() else if (isEnglish) "AI Smart Deck ✨" else "حزمة ذكية ✨"
+                viewModel.createFlashcardDeck(title, if (isEnglish) "Created with Gemini AI" else "تم إنشاؤها بواسطة فهيم")
                 // Fetch newly created deck
                 viewModel.flashcardDecks.value.firstOrNull { it.title == title }?.id ?: 1L
             } else {
@@ -1043,7 +1043,7 @@ fun ScannerWorkflowScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (isEnglish) "AI Flashcard Studio" else "استوديو توليد البطاقات بالذكاء الاصطناعي", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+                title = { Text(if (isEnglish) "AI Flashcard Studio" else "استوديو توليد البطاقات", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                 },

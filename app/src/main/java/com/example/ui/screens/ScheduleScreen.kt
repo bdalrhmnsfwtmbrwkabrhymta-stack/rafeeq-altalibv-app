@@ -552,7 +552,7 @@ fun ScheduleScreen(
                                             text = if (subjects.isEmpty())
                                                 "لم تقم بإضافة أي مادة دراسية حتى الآن. اضغط على الزر أدناه لإضافة أول مادة دراسية يدويًا والبدء في تنظيم جدولك!"
                                             else
-                                                "لا توجد دروس مضافة لهذا اليوم. أضف دروسك يدويًا أو استخدم مولد الخطط الذكي بالذكاء الاصطناعي.",
+                                                "لا توجد دروس مضافة لهذا اليوم. أضف دروسك يدويًا أو استخدم مولد الخطط الذكي.",
                                             fontSize = 13.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             textAlign = TextAlign.Center,

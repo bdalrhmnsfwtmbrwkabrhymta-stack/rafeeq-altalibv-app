@@ -602,7 +602,7 @@ fun AiChemistryExplainerView(viewModel: MainViewModel, isEnglish: Boolean) {
                 explanationResult = res.getOrDefault("")
             } else {
                 val err = res.exceptionOrNull()
-                explanationResult = if (isEnglish) "Error getting AI response. Try again." else CloudErrorMessages.forThrowableOr(err, "حدث خطأ أثناء الاتصال بالذكاء الاصطناعي. جرّب تاني.")
+                explanationResult = if (isEnglish) "Error getting AI response. Try again." else CloudErrorMessages.forThrowableOr(err, "تعذر الاتصال بفهيم. جرّب تاني.")
             }
         }
     }
@@ -662,7 +662,7 @@ fun AiChemistryExplainerView(viewModel: MainViewModel, isEnglish: Boolean) {
                         if (isLoading) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                         } else {
-                            Text(if (isEnglish) "Explain with Gemini AI" else "شرح بالتفصيل بالذكاء الاصطناعي 🧠")
+                            Text(if (isEnglish) "Explain with Gemini AI" else "شرح بالتفصيل 🧠")
                         }
                     }
                 }

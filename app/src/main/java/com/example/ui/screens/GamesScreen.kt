@@ -48,7 +48,7 @@ fun GamesScreen(
         val base = mutableListOf(
             GameCardItem(
                 title = "تحدي في صيغة الامتحان الذكي 🎯",
-                description = "امتحان تفاعلي بالذكاء الاصطناعي مخصص لـ $gradeLabel في مادة $focusSubj بطريقة أستاذك",
+                description = "امتحان تفاعلي مخصص لـ $gradeLabel في مادة $focusSubj بطريقة أستاذك",
                 icon = Icons.Default.Quiz,
                 route = "exam_simulator",
                 badge = "امتحان ذكي",

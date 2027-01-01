@@ -212,7 +212,7 @@ fun AiScheduleSuggestionDialog(
                             viewModel.sendMessageToAi(prompt)
                             Toast.makeText(
                                 context,
-                                if (isEnglish) "Generating study schedule..." else "جارٍ إعداد الجدول الدراسي بالذكاء الاصطناعي...",
+                                if (isEnglish) "Generating study schedule..." else "جارٍ إعداد الجدول الدراسي...",
                                 Toast.LENGTH_SHORT
                             ).show()
                             onDismiss()

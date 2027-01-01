@@ -989,7 +989,7 @@ class GeminiAiRepository {
 
         val json = JSONObject(cleanJson)
         val title = json.optString("title", "جدول المذاكرة اليومي المقسم زمنيًا")
-        val summary = json.optString("executiveSummary", "خطة مذاكرة يومية محسنة بالذكاء الاصطناعي وفقًا لمهامك المتبقية.")
+        val summary = json.optString("executiveSummary", "خطة مذاكرة يومية محسنة وفقًا لمهامك المتبقية.")
         val totalHours = json.optDouble("totalStudyHours", 3.5)
         val urgentNotes = json.optString("urgentTasksNotes", "")
         val motivational = json.optString("motivationalAdvice", "ابدأ بالجلسة الأولى بدون تردد، فالخطوة الأولى هي مفتاح الإنجاز!")
@@ -2134,7 +2134,7 @@ class GeminiAiRepository {
 
         return when {
             q.contains("خطة") || q.contains("جدول") || q.contains("ذاكر") ->
-                "### 🗓️ خطة المذاكرة المقترحة بالذكاء الاصطناعي\n\n" +
+                "### 🗓️ خطة المذاكرة المقترحة\n\n" +
                 "1. **جلسة تركيز 1 (45 دقيقة):** قراءة المفاهيم الأساسية وتحديد القوانين الهامة.\n" +
                 "2. **استراحة بومودورو (10 دقائق):** شرب الماء والراحة الذهنية.\n" +
                 "3. **جلسة تطبيق (40 دقيقة):** حل 15 مسألة وتمرين تطبيقي على المادة.\n" +

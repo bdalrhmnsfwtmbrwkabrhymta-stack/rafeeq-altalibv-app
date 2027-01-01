@@ -1084,7 +1084,7 @@ fun GeneratedPlanTab(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = if (isEnglish) "Add your subjects and deadlines, then tap generate."
-                else "أضف موادك ومواعيد الاختبارات ثم اضغط على زر توليد الخطة بالذكاء الاصطناعي.",
+                else "أضف موادك ومواعيد الاختبارات ثم اضغط على زر توليد الخطة.",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

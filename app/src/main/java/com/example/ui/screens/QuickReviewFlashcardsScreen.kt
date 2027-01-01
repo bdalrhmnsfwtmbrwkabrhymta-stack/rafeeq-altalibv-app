@@ -238,7 +238,7 @@ fun QuickReviewFlashcardsScreen(
 
         screenState = QuickReviewScreenState.GENERATING
         isGenerating = true
-        generationProgressMessage = "جاري قراءة واستخراج المحتوى بالذكاء الاصطناعي..."
+        generationProgressMessage = "جاري قراءة واستخراج المحتوى..."
         generationErrorMessage = null
 
         coroutineScope.launch {
@@ -625,7 +625,7 @@ fun QuickReviewFlashcardsScreen(
             // Save to Permanent Decks Dialog
             if (showSaveToDeckDialog) {
                 var saveTitle by remember { mutableStateOf(savedSessionDeckTitle.ifBlank { "حزمة مراجعة سريعة" }) }
-                var saveDesc by remember { mutableStateOf("تم التوليد بواسطة محرك احفظ بسرعة بالذكاء الاصطناعي") }
+                var saveDesc by remember { mutableStateOf("تم التوليد بواسطة احفظ بسرعة") }
 
                 AlertDialog(
                     onDismissRequest = { showSaveToDeckDialog = false },

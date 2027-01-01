@@ -73,7 +73,7 @@ fun MemoryBookScreen(
             parsed ?: MemoryBookData(
                 bookTitle = activeDoc.title,
                 introTitle = "مقدمة الكتاب",
-                introBody = "هذا المستند لم يُعالج بالكامل بعد. اضغط زر المعالجة بالذكاء الاصطناعي بالأسفل.",
+                introBody = "هذا المستند لم يُعالج بالكامل بعد. اضغط زر المعالجة بالأسفل.",
                 chapters = emptyList(),
                 conclusionTitle = "الخاتمة",
                 conclusionBody = "يرجى معالجة الكتاب عبر الذكاء الاصطناعي لبناء الفصول والبطاقات."
@@ -254,7 +254,7 @@ fun MemoryBookScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "مُنظّم الفصول والتقنيات بالذكاء الاصطناعي",
+                                    text = "مُنظّم الفصول والتقنيات",
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
@@ -286,7 +286,7 @@ fun MemoryBookScreen(
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 Text(
-                                    text = "لم يتم معالجة هذا المستند بالذكاء الاصطناعي حتى الآن.",
+                                    text = "لم تتم معالجة هذا المستند حتى الآن.",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -374,7 +374,7 @@ fun MemoryBookScreen(
                 Tab(
                     selected = selectedTab == 6,
                     onClick = { selectedTab = 6 },
-                    text = { Text("الربط بالذكاء الاصطناعي", fontWeight = FontWeight.Bold) }
+                    text = { Text("الربط الذكي", fontWeight = FontWeight.Bold) }
                 )
                 Tab(
                     selected = selectedTab == 7,
@@ -1163,7 +1163,7 @@ fun AiConceptLinkingLabSection(
                 } else {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("توليد الرابط الذهني الخارق بالذكاء الاصطناعي", fontWeight = FontWeight.Bold)
+                    Text("توليد الرابط الذهني", fontWeight = FontWeight.Bold)
                 }
             }
 

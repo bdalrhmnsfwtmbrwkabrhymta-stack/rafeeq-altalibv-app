@@ -326,7 +326,7 @@ fun WhiteboardScreen(
                         ) {
                             Icon(
                                 Icons.Default.AutoAwesome,
-                                contentDescription = "سبورة فهيم بالذكاء الاصطناعي",
+                                contentDescription = "سبورة فهيم",
                                 tint = Color(0xFF2563EB)
                             )
                         }

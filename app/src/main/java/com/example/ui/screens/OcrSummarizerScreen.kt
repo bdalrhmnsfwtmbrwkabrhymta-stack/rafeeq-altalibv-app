@@ -923,7 +923,7 @@ fun OcrSummarizerScreen(
                                         Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = if (isEnglish) "Generate AI Summary & Q&A from this text ✨" else "تلخيص النص وتوليد أسئلة بالذكاء الاصطناعي ✨",
+                                            text = if (isEnglish) "Generate AI Summary & Q&A from this text ✨" else "تلخيص النص وتوليد أسئلة ✨",
                                             fontSize = 13.sp
                                         )
                                     }
@@ -1014,7 +1014,7 @@ fun OcrSummarizerScreen(
                                                 fontSize = 15.sp
                                             )
                                             Text(
-                                                text = if (isEnglish) "Powered by Gemini 3.5 Flash" else "تمت الصياغة بالذكاء الاصطناعي",
+                                                text = if (isEnglish) "Summary generated" else "تمت الصياغة",
                                                 fontSize = 11.sp,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

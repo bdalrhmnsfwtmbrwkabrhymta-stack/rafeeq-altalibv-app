@@ -454,7 +454,7 @@ fun IrabGrammarScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "جاري الإعراب بالذكاء الاصطناعي...",
+                                text = "جاري الإعراب...",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White

@@ -81,7 +81,7 @@ class FahimWhiteboardViewModel(
                 },
                 onFailure = { err ->
                     _whiteboardState.value = WhiteboardState.Error(
-                        message = CloudErrorMessages.forThrowableOr(err, "تعذّر الاتصال بالذكاء الاصطناعي. حاول مرة أخرى."),
+                        message = CloudErrorMessages.forThrowableOr(err, "تعذّر الاتصال بفهيم. حاول مرة أخرى."),
                         retryPrompt = clean
                     )
                 }

@@ -182,7 +182,7 @@ fun FlashcardsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (isEnglish) "Create Cards with AI" else "توليد بطاقات بالذكاء الاصطناعي", fontWeight = FontWeight.Bold)
+                                Text(if (isEnglish) "Create Cards with AI" else "توليد بطاقات من المحتوى", fontWeight = FontWeight.Bold)
                             }
                         },
                         text = {
