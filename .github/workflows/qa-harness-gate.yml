@@ -1,0 +1,43 @@
+name: qa-harness-gate
+on:
+  push:
+    branches: [audit-15day]
+    paths:
+      - '.github/workflows/qa-harness-gate.yml'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit-15day
+          fetch-depth: 0
+      - name: Patch the QA harness coverage gate
+        run: |
+          set -euo pipefail
+          printf '%s' 'aW1wb3J0IGlvLCByZSwgc3lzCnAgPSAndG9vbHMvcWFfc2NyZWVucy5weScKcyA9IGlvLm9wZW4ocCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpCm9yaWcgPSBzCgptID0gcmUuc2VhcmNoKHInKD9tKV4oWyBcdF0qKXJvd3NcWzpcXSA9IGZpeGVkWyBcdF0qJCcsIHMpCmlmIG5vdCBtOgogICAgcHJpbnQoJ0FOQ0hPUi1BLU1JU1NJTkcnKTsgc3lzLmV4aXQoMikKaW5kID0gbS5ncm91cCgxKQpibG9jayA9ICgKIlxuIgorIGluZCArICIjIOKAlOKAlOKAlCDYqNmI2KfYqNipINin2YTYqti62LfZitipOiDZg9mEINmF2LPYp9ixINmF2KrZiNmC2Lkg2YTYp9iy2YUg2YrYqtiz2KzZkdmEIE9L2Iwg2YjYpdmE2Kcg2KfZhNix2YYg2YrZgdi02YQg4oCU4oCU4oCUXG4iCisgaW5kICsgInNlZW5fb2sgPSBzZXQociBmb3Igciwgc3QsIG50IGluIHJvd3MgaWYgc3QgPT0gXCJPS1wiKVxuIgorIGluZCArICJleHBlY3RlZF9yb3V0ZXMgPSBiYXRjaF9yb3V0ZXNcbiIKKyBpbmQgKyAibWlzc2luZ19yb3V0ZXMgPSBbciBmb3IgciBp' > /tmp/patch_qa.b64
+          printf '%s' 'biBleHBlY3RlZF9yb3V0ZXMgaWYgciBub3QgaW4gc2Vlbl9va11cbiIKKyBpbmQgKyAiY2FwdHVyZWRfcm91dGVzID0gbGVuKGV4cGVjdGVkX3JvdXRlcykgLSBsZW4obWlzc2luZ19yb3V0ZXMpXG4iCisgaW5kICsgIlEubm90ZShcItmF2KrZiNmC2LkgJWQgwrcg2KfYqtiz2KzZkdmEICVkIMK3INmG2KfZgti1ICVkXCIgJSAobGVuKGV4cGVjdGVkX3JvdXRlcyksIGNhcHR1cmVkX3JvdXRlcywgbGVuKG1pc3Npbmdfcm91dGVzKSkpXG4iCisgaW5kICsgImlmIG1pc3Npbmdfcm91dGVzOlxuIgorIGluZCArICIgICAgUS5ub3RlKFwi2KfZhNmF2LPYp9ix2KfYqiDYp9mE2YbYp9mC2LXYqTogXCIgKyBcIiwgXCIuam9pbihtaXNzaW5nX3JvdXRlcykpXG4iCikKcyA9IHNbOm0uZW5kKCldICsgYmxvY2sgKyBzW20uZW5kKCk6XQoKbTIgPSByZS5zZWFyY2gocicoP20pXihbIFx0XSopZGlhbG9nX2dhdGUgPSBib29sXChkaWFsb2dzXClbIFx0XSokJywgcykKaWYgbm90IG0yOgogICAgcHJpbnQoJ0FOQ0hPUi1CLU1JU1NJTkcn' >> /tmp/patch_qa.b64
+          printf '%s' 'KTsgc3lzLmV4aXQoMykKaW5kMiA9IG0yLmdyb3VwKDEpCmJsb2NrMiA9ICgKIlxuIgorIGluZDIgKyAibGluZXMuYXBwZW5kKFwiXCIpXG4iCisgaW5kMiArICJsaW5lcy5hcHBlbmQoXCIqKtmF2KrZiNmC2LkgJWQgwrcg2KfYqtiz2KzZkdmEICVkIMK3INmG2KfZgti1ICVkKipcIiAlIChsZW4oZXhwZWN0ZWRfcm91dGVzKSwgY2FwdHVyZWRfcm91dGVzLCBsZW4obWlzc2luZ19yb3V0ZXMpKSlcbiIKKyBpbmQyICsgImlmIG1pc3Npbmdfcm91dGVzOlxuIgorIGluZDIgKyAiICAgIGxpbmVzLmFwcGVuZChcIioq2YbYp9mC2LU6KiogXCIgKyBcItiMIFwiLmpvaW4obWlzc2luZ19yb3V0ZXMpKVxuIgopCnMgPSBzWzptMi5lbmQoKV0gKyBibG9jazIgKyBzW20yLmVuZCgpOl0KCm0zID0gcmUuc2VhcmNoKHInKD9tKV4oWyBcdF0qKWlmIGRpYWxvZ19nYXRlOlsgXHRdKiQnLCBzKQppZiBub3QgbTM6CiAgICBwcmludCgnQU5DSE9SLUMtTUlTU0lORycpOyBzeXMuZXhpdCg0KQpzID0gc1s6bTMuc3RhcnQoKV0gKyBtMy5ncm91' >> /tmp/patch_qa.b64
+          printf '%s' 'cCgxKSArICJpZiBkaWFsb2dfZ2F0ZSBvciBtaXNzaW5nX3JvdXRlcyBvciBTVEFMTFswXSBpcyBub3QgTm9uZToiICsgc1ttMy5lbmQoKTpdCgptNCA9IHJlLnNlYXJjaChyJyg/bSleKFsgXHRdKilleGl0X2NvZGUgPSAxWyBcdF0qJCcsIHMpCmlmIG5vdCBtNDoKICAgIHByaW50KCdBTkNIT1ItRC1NSVNTSU5HJyk7IHN5cy5leGl0KDUpCmluZDQgPSBtNC5ncm91cCgxKQpibG9jazQgPSAoCiJcbiIKKyBpbmQ0ICsgImlmIG1pc3Npbmdfcm91dGVzOlxuIgorIGluZDQgKyAiICAgIFEubm90ZShcItmB2LTZhDogJWQg2YXYs9in2LEg2YXZhiAlZCDZhdi0INmF2KrYs9is2YQgKCVzKVwiICUgKGxlbihtaXNzaW5nX3JvdXRlcyksIGxlbihleHBlY3RlZF9yb3V0ZXMpLCBcIiwgXCIuam9pbihtaXNzaW5nX3JvdXRlc1s6MTJdKSkpXG4iCikKcyA9IHNbOm00LmVuZCgpXSArIGJsb2NrNCArIHNbbTQuZW5kKCk6XQoKaWYgcyA9PSBvcmlnOgogICAgcHJpbnQoJ05PLUNIQU5HRScpOyBzeXMuZXhpdCg2KQppby5vcGVuKHAsICd3' >> /tmp/patch_qa.b64
+          printf '%s' 'JywgZW5jb2Rpbmc9J3V0Zi04Jykud3JpdGUocykKaW1wb3J0IHB5X2NvbXBpbGUKcHlfY29tcGlsZS5jb21waWxlKHAsIGRvcmFpc2U9VHJ1ZSkKcHJpbnQoJ1BBVENILU9LIGxpbmVzJywgcy5jb3VudChjaHIoMTApKSkK' >> /tmp/patch_qa.b64
+          base64 -d /tmp/patch_qa.b64 > /tmp/patch_qa.py
+          python3 /tmp/patch_qa.py
+          grep -n 'seen_ok' tools/qa_screens.py | head -3
+          git config user.name "qa-bot"
+          git config user.email "qa@local"
+          git add tools/qa_screens.py
+          git commit -m "fix(qa): بوابة تغطية — الرن يفشل لو أي مسار ما اتسجّلش"
+          rm -f .github/workflows/qa-harness-gate.yml
+          git add -A
+          git commit -m "chore: cleanup" || true
+          git push origin HEAD:audit-15day
+          echo "=== dispatching qa-screens ==="
+          curl -sS -o /tmp/disp.out -w 'HTTP %{http_code}\n' -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/qa-screens.yml/dispatches \
+            -d '{"ref":"audit-15day"}'
+          cat /tmp/disp.out || true
