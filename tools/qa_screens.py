@@ -1274,6 +1274,17 @@ def main():
         if args.batch == args.batches - 1:
             Q.fs_delete_doc(api_key, token, args.project, args.database, "users/" + uid)
             Q.delete_account(api_key, token)
+        # بوّابة الاكتمال: كل مسار في الدفعة لازم يكون له صف في التقرير.
+        # الرن اللي بيتقطع (ANR متكرر · STALL · timeout) كان بيسيب مسارات من غير
+        # صفوف خالص، والتقرير يطلع «ناجح» وهو ناقص.
+        expected_routes = list(batch_routes)
+        seen_routes = {r[0] for r in rows}
+        missing_routes = [rt for rt in expected_routes if rt not in seen_routes]
+        for rt in missing_routes:
+            rows.append((rt, "MISSING", "الرن وقف قبل الشاشة — مفيش صف ومفيش لقطة"))
+        if missing_routes:
+            Q.note("ناقص: %d مسار مالهمش صف (%s)"
+                   % (len(missing_routes), ", ".join(missing_routes[:12])))
         # الحكم النهائي من **القرص** قبل ما الجدول يتكتب — عشان الجدول مايقولش OK
         # على صف مفيش وراه ملف (كان بيحصل مع account وonboarding).
         fixed = []
@@ -1321,6 +1332,11 @@ def main():
         lines.append("**صور سليمة على القرص (>٥ ك.ب): %d** · كل ملفات PNG: %d · الصفوف: %d · صفوف OK بلا ملف: %d · فيها مشكلة: %d"
                      % (n_png_ok, n_png, len(rows), len(rows) - ok_on_disk,
                         len([r for r in rows if r[1] != "OK"])))
+        lines.append("")
+        lines.append("**مسارات الهارنس: متوقع %d · اتسجّل %d · ناقص %d**"
+                     % (len(expected_routes),
+                        len(expected_routes) - len(missing_routes),
+                        len(missing_routes)))
         # تشخيص آخر الرن: التطبيق سب المقدمة ليه؟ (رن ١٧ ساب المقدمة وcrash فاضي)
         try:
             _rc, resumed, _ = Q.sh("adb shell dumpsys activity activities | grep -m3 mResumedActivity")
@@ -1368,6 +1384,19 @@ def main():
                        % (STALL[0][0], STALL[0][1]))
             Q.note("فشل: %d من %d صورة مش صالحة — BAD أو DUPLICATE (%s)"
                    % (len(dialogs), len(rows), ", ".join(r[0] for r in dialogs[:12])))
+            exit_code = 1
+        # بوّابة الفشل: أي صف مش OK بيفشّل الرن — مش بس BAD/DUPLICATE/STALL.
+        # كان FAIL وCRASH وNOT_OPEN وEMPTY بيعدّوا والرن يقول «ناجح».
+        # الاستثناء الوحيد: SKIP وSKIP_SERVER (شروط بيئة مش عيب شاشة).
+        # STUCK بيفشّل الرن زي أي فشل تاني.
+        non_ok = [r for r in rows if r[1] not in ("OK", "SKIP", "SKIP_SERVER")]
+        if non_ok:
+            Q.note("فشل: %d صف مش OK (%s)"
+                   % (len(non_ok), ", ".join("%s=%s" % (r[0], r[1]) for r in non_ok[:15])))
+            exit_code = 1
+        if missing_routes:
+            Q.note("فشل: %d مسار مالوش لقطة (%s)"
+                   % (len(missing_routes), ", ".join(missing_routes[:15])))
             exit_code = 1
     return exit_code
 
