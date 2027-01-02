@@ -1593,7 +1593,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     currentStreak = s.currentGlobalStreak + 1
                 )
                 soundManager.playRankUp()
-                logSystemEvent("STREAK_RECOVERED", "تم استخدام درع الحماية واستعادة الـ Streak بنجاح 🛡️")
+                logSystemEvent("STREAK_RECOVERED", "تم استخدام درع الحماية واستعادة سلسلة الأيام بنجاح 🛡️")
             }
         }
     }
@@ -1753,7 +1753,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val apiKey = userSettings.value.geminiApiKey
                 val result = aiRepository.generateMusic(prompt, isShortClip, apiKey)
                 if (result.isSuccess) {
-                    val resp = result.getOrNull() ?: "تم تأليف المقطع الموسيقي بنجاح بواسطة Lyria 🎵"
+                    val resp = result.getOrNull() ?: "تم تأليف المقطع الموسيقي بنجاح 🎵"
                     soundManager.playSuccess()
                     onResult(true, resp)
                 } else {

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import com.example.data.prayer.arabicDigits
 
 enum class PuzzleType(val title: String, val icon: String, val themeColor: Color) {
     PHYSICS("فيزياء وميكانيكا ⚙️", "⚙️", Color(0xFF00897B)),
@@ -226,7 +227,7 @@ fun BrainGamesScreen(
                                 color = currentStage.type.themeColor
                             ) {
                                 Text(
-                                    text = "المرحلة \u2066${currentStage.levelNumber} / ${allStages.size}\u2069",
+                                    text = "المرحلة \u2066${arabicDigits(currentStage.levelNumber)} / ${arabicDigits(allStages.size)}\u2069",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.5.sp,
                                     maxLines = 1,

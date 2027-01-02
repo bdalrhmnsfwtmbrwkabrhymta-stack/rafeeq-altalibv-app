@@ -180,7 +180,7 @@ fun ChallengesTab(viewModel: MainViewModel, onNavigate: (String) -> Unit) {
 
 @Composable
 private fun ChallengeBadges(earned: List<Boolean>) {
-    ReferenceCopy("${earned.count { it }} من ${earned.size}")
+    ReferenceCopy("${arabicDigits(earned.count { it })} من ${arabicDigits(earned.size)}")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         listOf("أول خطوة", "ثلاثة على التوالي", "أسبوع كامل").forEachIndexed { idx, title ->
             Surface(Modifier.weight(1f), color = MaterialTheme.colorScheme.surfaceVariant,

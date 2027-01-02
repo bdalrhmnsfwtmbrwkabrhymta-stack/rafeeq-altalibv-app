@@ -66,6 +66,7 @@ import com.example.domain.admin.AdminRepository
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 /**
  * Full-screen Admin Chat Inspector allowing verified admins to read messages in any chat
@@ -266,7 +267,7 @@ fun AdminChatInspectorScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${chat.kind.labelAr} • ${messages.count { !it.isDeleted }} رسالة نشطة",
+                                text = "${chat.kind.labelAr} • ${arabicDigits(messages.count { !it.isDeleted })} رسالة نشطة",
                                 style = typography.labelSmall,
                                 color = colorScheme.onSurfaceVariant
                             )

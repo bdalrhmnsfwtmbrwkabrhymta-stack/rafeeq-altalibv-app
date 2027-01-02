@@ -49,6 +49,7 @@ import com.example.ui.theme.TextPrimary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 private val TasksScreenBg = BackgroundLight
 private val TasksCardSurface = SurfaceWhite
@@ -344,7 +345,7 @@ fun TasksScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TaskFilterPill(
-                            label = "الكل (${tasks.size})",
+                            label = "الكل (${arabicDigits(tasks.size)})",
                             selected = selectedFilter == "ALL",
                             onClick = { selectedFilter = "ALL" }
                         )

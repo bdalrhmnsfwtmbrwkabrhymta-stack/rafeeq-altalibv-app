@@ -132,6 +132,7 @@ import com.example.ui.theme.AlexandriaFontFamily
 import com.example.ui.theme.ReadexProFontFamily
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import com.example.data.prayer.arabicDigits
 
 private val DaylightBackground = Color(0xFFF8FAFC)
 private val DaylightSurface = Color(0xFFFFFFFF)
@@ -216,7 +217,7 @@ fun AiScreen(
                 it.compress(Bitmap.CompressFormat.JPEG, 85, out)
                 val bytes = out.toByteArray()
                 selectedImageBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                selectedImageName = "صورة مسألة بالكاميرا (${bytes.size / 1024} KB)"
+                selectedImageName = "صورة مسألة بالكاميرا (${arabicDigits(bytes.size / 1024)} KB)"
                 Toast.makeText(context, "تم التقاط الصورة، اضغط إرسال لحلها مع فهيم", Toast.LENGTH_SHORT).show()
             }
         }
@@ -242,7 +243,7 @@ fun AiScreen(
                 val bytes = stream?.use { s -> s.readBytes() }
                 if (bytes != null) {
                     selectedImageBase64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                    selectedImageName = "صورة مرفقة (${bytes.size / 1024} KB)"
+                    selectedImageName = "صورة مرفقة (${arabicDigits(bytes.size / 1024)} KB)"
                 }
             }
         }
@@ -583,7 +584,7 @@ fun AiScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("📚 ملزمتي (${malzamaNotes.size})", "🕒 السجل (${savedConversations.size})").forEachIndexed { idx, label ->
+                        listOf("📚 ملزمتي (${arabicDigits(malzamaNotes.size)})", "🕒 السجل (${arabicDigits(savedConversations.size)})").forEachIndexed { idx, label ->
                             val selected = notebookTab == idx
                             Surface(
                                 onClick = { notebookTab = idx },

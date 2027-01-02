@@ -98,7 +98,7 @@ class AdminAuthManager(private val context: Context) {
         }
 
         val auth = getAuth()
-            ?: return@withContext Result.failure(IllegalStateException("خدمة الخدمة السحابية Auth غير مهيأة حاليًا."))
+            ?: return@withContext Result.failure(IllegalStateException("الخدمة السحابية مش مهيأة حاليًا."))
         val db = getFirestore()
             ?: return@withContext Result.failure(IllegalStateException("خدمة السحابة غير مهيأة حاليًا."))
 

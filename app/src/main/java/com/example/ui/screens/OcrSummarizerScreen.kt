@@ -770,7 +770,7 @@ fun OcrSummarizerScreen(
                                                     editableLessonText = extractedText
                                                     Toast.makeText(
                                                         context,
-                                                        if (isEnglish) "Reset to original ML Kit text" else "تمت استعادة النص الأصلي من ML Kit",
+                                                        if (isEnglish) "Reset to the original text" else "تمت استعادة النص الأصلي",
                                                         Toast.LENGTH_SHORT
                                                     ).show()
                                                 },

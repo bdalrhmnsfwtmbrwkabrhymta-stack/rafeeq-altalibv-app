@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.english.*
+import com.example.data.prayer.arabicDigits
 
 enum class VocabFilterTab(val title: String) {
     IN_PROGRESS("بدأتها"),
@@ -115,7 +116,7 @@ fun EnglishVocabularyHomeScreen(
             },
             title = {
                 Text(
-                    text = "حصة النهارده: ${words.size} كلمة",
+                    text = "حصة النهارده: ${arabicDigits(words.size)} كلمة",
                     fontWeight = FontWeight.Black,
                     color = Color(0xFF1E1B4B)
                 )

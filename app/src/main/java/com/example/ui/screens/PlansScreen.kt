@@ -24,6 +24,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Date
 import java.util.Locale
+import com.example.data.prayer.arabicDigits
 
 private val planning = listOf(
     StudyCard("build_schedule", "أنشئ جدول مذاكرة", "", Icons.Default.CalendarMonth, PastelBlue, LibraryBluePrimary, "study_schedule_ai"),
@@ -70,8 +71,11 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
             else {
                 StudySectionTitle("كل حاجة النهارده")
                 ReferencePanel {
-                    ReferenceCopy("تركيز النهارده: ${focusPerDay[today] ?: 0} دقيقة")
-                    ReferenceCopy("مهام النهارده: ${todaysTasks.count { it.isCompleted }} من ${todaysTasks.size}")
+                    ReferenceCopy("تركيز النهارده: ${arabicDigits(focusPerDay[today] ?: 0)} دقيقة")
+                    ReferenceCopy(
+                        if (todaysTasks.isEmpty()) "لسه مفيش مهام النهارده"
+                        else "مهام النهارده: ${arabicDigits(todaysTasks.count { it.isCompleted })} من ${arabicDigits(todaysTasks.size)}"
+                    )
                     ReferenceButton("افتح مهامي", { onNavigate("tasks") })
                     ReferenceButton("افتح الجدول", { onNavigate("schedule") })
                 }
@@ -96,7 +100,11 @@ fun PlansScreen(viewModel: MainViewModel, onNavigate: (String) -> Unit, onOpenDr
             } ?: ReferenceCopy("وهنعدّ لك الأيام لحد ما ييجي الامتحان")
             ReferenceButton("حط ميعاد امتحان", { showExam = true }, Modifier.fillMaxWidth())
             HorizontalDivider()
-            ReferenceCopy("إنجاز مهام النهارده: ${todaysTasks.count { it.isCompleted }} من ${todaysTasks.size}")
+            if (todaysTasks.isEmpty()) {
+                ReferenceCopy("لسه مفيش مهام النهارده — ضيف أول مهمة من «مهامي».")
+            } else {
+                ReferenceCopy("إنجاز مهام النهارده: ${arabicDigits(todaysTasks.count { it.isCompleted })} من ${arabicDigits(todaysTasks.size)}")
+            }
             LinearProgressIndicator(progress = { if (todaysTasks.isEmpty()) 0f else todaysTasks.count { it.isCompleted }.toFloat() / todaysTasks.size },
                 modifier = Modifier.fillMaxWidth())
         }

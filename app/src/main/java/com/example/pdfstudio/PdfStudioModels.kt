@@ -34,7 +34,7 @@ enum class OrganizeModeTab(val titleAr: String) {
 enum class ConvertSecurityTab(val titleAr: String) {
     IMAGES_TO_PDF("صور ← PDF"),
     PDF_TO_IMAGES("PDF ← صور"),
-    OCR_TEXT("النص و OCR"),
+    OCR_TEXT("استخراج النص"),
     SECURITY_META("الأمان والبيانات")
 }
 

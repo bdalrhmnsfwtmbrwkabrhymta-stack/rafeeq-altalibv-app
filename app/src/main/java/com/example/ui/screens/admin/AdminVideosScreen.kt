@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.videos.VideoLibrary
 import kotlinx.coroutines.launch
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 /**
  * تبويب «الفيديوهات» في لوحة الأدمن: قايمة فيديوهات المادة على السيرفر،
@@ -154,7 +155,7 @@ fun AdminVideosTab(modifier: Modifier = Modifier) {
         }
 
         Text(
-            "الفيديوهات (${videos.size})",
+            "الفيديوهات (${arabicDigits(videos.size)})",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp)

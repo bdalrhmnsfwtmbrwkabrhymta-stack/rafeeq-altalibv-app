@@ -311,7 +311,7 @@ fun ScheduleScreen(
                                         Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "المواد الدراسية المسجلة (${subjects.size}):",
+                                            text = "المواد الدراسية المسجلة (${arabicDigits(subjects.size)}):",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
                                         )
@@ -481,7 +481,7 @@ fun ScheduleScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "دروس ومهام اليوم (${customDailyLessons.size}):",
+                                    text = "دروس ومهام اليوم (${arabicDigits(customDailyLessons.size)}):",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 )
@@ -863,7 +863,7 @@ fun ScheduleScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "حصص يوم ${daysOfWeek.find { it.first == selectedWeekDay }?.second} (${daySessions.size}):",
+                                    text = "حصص يوم ${daysOfWeek.find { it.first == selectedWeekDay }?.second} (${arabicDigits(daySessions.size)}):",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
                                 )

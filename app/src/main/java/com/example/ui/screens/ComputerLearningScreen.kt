@@ -551,7 +551,7 @@ private fun UnitCard(
                             fontFamily = AlexandriaFontFamily
                         )
                         Text(
-                            text = "${lesson.minutes} دقايق • ${lesson.questions.size} أسئلة",
+                            text = "${lesson.minutes} دقايق • ${arabicDigits(lesson.questions.size)} أسئلة",
                             color = TextSlate,
                             fontSize = 12.sp,
                             lineHeight = 18.sp,
@@ -1468,7 +1468,7 @@ private fun PlacementFlow(onClose: () -> Unit, onFinished: (ComputerPlacementRes
             }
 
             Text(
-                text = "سؤال ${index + 1} من ${questions.size}",
+                text = "سؤال ${arabicDigits(index + 1)} من ${arabicDigits(questions.size)}",
                 color = Color.White.copy(alpha = 0.85f),
                 fontSize = SmallSize,
                 fontFamily = AlexandriaFontFamily

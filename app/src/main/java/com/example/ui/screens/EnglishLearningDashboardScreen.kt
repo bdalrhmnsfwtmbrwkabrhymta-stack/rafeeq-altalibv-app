@@ -691,7 +691,7 @@ fun DashboardContent(
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF1E1B4B)
                             )
-                            Text(arabicDigits("${lesson.minutes} دقايق • ${lesson.slides.size} خطوات"), fontSize = 11.5.sp, color = Color(0xFF64748B))
+                            Text(arabicDigits("${lesson.minutes} دقايق • ${arabicDigits(lesson.slides.size)} خطوات"), fontSize = 11.5.sp, color = Color(0xFF64748B))
                         }
                     }
                     
@@ -1503,7 +1503,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("إزاي بنقيس نطقك؟ 🎙️", fontSize = 17.sp, fontWeight = FontWeight.Black, color = Color.White)
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("نحلل صوتك بدقة بالـ AI لمنحك تقييم في الوضوح والطلاقة ومخارج الحروف.", fontSize = 12.sp, color = Color(0xFFCBD5E1))
+                            Text("نحلل صوتك بدقة لمنحك تقييم في الوضوح والطلاقة ومخارج الحروف.", fontSize = 12.sp, color = Color(0xFFCBD5E1))
                         }
                         Icon(Icons.Default.GraphicEq, contentDescription = null, tint = Color(0xFFA5B4FC), modifier = Modifier.size(36.dp))
                     }
@@ -1623,7 +1623,7 @@ fun PronunciationAssessmentContent(speak: (String) -> Unit) {
                         ) {
                             Icon(Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("اختبار الثنائية بالـ AI 🎙️", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("اختبار الثنائية الصوتية 🎙️", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1832,7 +1832,7 @@ fun A1CurriculumContent(
                                         color = Color(0xFF1E1B4B)
                                     )
                                     Text(
-                                        text = "${lesson.minutes} دقايق • ${lesson.slides.size} خطوات",
+                                        text = "${lesson.minutes} دقايق • ${arabicDigits(lesson.slides.size)} خطوات",
                                         fontSize = 11.sp,
                                         color = Color(0xFF64748B)
                                     )

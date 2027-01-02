@@ -579,7 +579,7 @@ fun ChessScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "سجل النقلات الرسمية (${board.moveHistory.size})",
+                                "سجل النقلات الرسمية (${arabicDigits(board.moveHistory.size)})",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )

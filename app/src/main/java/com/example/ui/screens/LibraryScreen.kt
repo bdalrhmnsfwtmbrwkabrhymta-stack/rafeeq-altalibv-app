@@ -27,6 +27,7 @@ import com.example.ui.screens.library.StudyLibraryColors
 import com.example.ui.screens.library.StudyLibraryScreen
 import com.example.ui.screens.library.StudyLibraryTypography
 import com.example.ui.theme.*
+import com.example.data.prayer.arabicDigits
 
 data class LibraryCategory(
     val id: String,
@@ -104,8 +105,8 @@ fun LibraryScreen(
             ),
             LibraryCategory(
                 id = "flashcards",
-                title = "البطاقات التعليمية (Anki)",
-                desc = "مراجعة ذكية بالـ Spaced Repetition وتثبيت الحفظ",
+                title = "البطاقات التعليمية",
+                desc = "مراجعة ذكية بتكرار متباعد وتثبيت الحفظ",
                 icon = Icons.Default.Style,
                 route = "flashcards",
                 bgPastel = PastelYellow,
@@ -225,7 +226,7 @@ fun LibraryScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "أدوات المكتبة (${categories.size})",
+                                text = "أدوات المكتبة (${arabicDigits(categories.size)})",
                                 fontFamily = StudyLibraryTypography.BodyFont,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 12.sp,
@@ -295,7 +296,7 @@ fun LibraryScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = "أدوات المكتبة (${categories.size})",
+                                            text = "أدوات المكتبة (${arabicDigits(categories.size)})",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = LibraryBlueDark
@@ -337,7 +338,7 @@ fun LibraryScreen(
                 ) {
                     LibraryStatBadge("📖 114 سورة", "المصحف", PastelMint, EmeraldPrimary, Modifier.weight(1f))
                     LibraryStatBadge("📑 كتب ومراجع", "الـ PDF", PastelBlue, LibraryBluePrimary, Modifier.weight(1f))
-                    LibraryStatBadge("💡 بطاقات حفظ", "Anki", PastelYellow, ToolsOrangePrimary, Modifier.weight(1f))
+                    LibraryStatBadge("💡 بطاقات حفظ", "تكرار متباعد", PastelYellow, ToolsOrangePrimary, Modifier.weight(1f))
                 }
             }
 

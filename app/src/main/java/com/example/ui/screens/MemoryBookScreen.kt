@@ -933,7 +933,7 @@ fun SmartCardsReviewMode(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "${currentIndex + 1} من ${flashcards.size}",
+                        text = "${arabicDigits(currentIndex + 1)} من ${arabicDigits(flashcards.size)}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1048,7 +1048,7 @@ fun SmartCardsReviewMode(
                 TextButton(onClick = onOpenAnki) {
                     Icon(Icons.Default.Bookmark, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("عرض وتصفح البطاقات المحفوظة في قسم Anki", fontSize = 12.sp)
+                    Text("عرض وتصفح البطاقات المحفوظة في قسم البطاقات", fontSize = 12.sp)
                 }
             }
         }
@@ -1220,7 +1220,7 @@ fun AiConceptLinkingLabSection(
                                     answer = generatedLinkText ?: ""
                                 ) {
                                     addedToAnkiSuccess = true
-                                    Toast.makeText(context, "تمت إضافة البطاقة إلى Anki بنجاح! 🃏", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "تمت إضافة البطاقة إلى حزمتك بنجاح! 🃏", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             enabled = !addedToAnkiSuccess,
@@ -1237,7 +1237,7 @@ fun AiConceptLinkingLabSection(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                if (addedToAnkiSuccess) "تمت الإضافة لحزمة أنكي بنجاح ✅" else "حفظ كرابط دائم في بطاقات Anki 🎴",
+                                if (addedToAnkiSuccess) "تمت الإضافة لحزمتك بنجاح ✅" else "حفظ كرابط دائم في البطاقات 🎴",
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1339,7 +1339,7 @@ fun PdfPageByPageReaderSection(
                 if (searchMatches.isEmpty()) {
                     Text("لم يتم العثور على نتائج لـ \"$pageSearchQuery\"", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline)
                 } else {
-                    Text(arabicDigits("تم العثور على ${searchMatches.size} صفحة تحتوي على الكلمة:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(arabicDigits("تم العثور على ${arabicDigits(searchMatches.size)} صفحة تحتوي على الكلمة:"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(4.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(searchMatches) { matchPage ->

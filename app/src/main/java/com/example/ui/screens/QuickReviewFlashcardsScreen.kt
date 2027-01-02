@@ -216,7 +216,7 @@ fun QuickReviewFlashcardsScreen(
             if (loadedBitmaps.isNotEmpty()) {
                 capturedBitmaps = capturedBitmaps + loadedBitmaps
                 selectedSourceType = "CAMERA"
-                Toast.makeText(context, if (isEnglish) "${loadedBitmaps.size} photos loaded" else "تم استيراد ${loadedBitmaps.size} صور من المعرض 🖼️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, if (isEnglish) "${loadedBitmaps.size} photos loaded" else "تم استيراد ${arabicDigits(loadedBitmaps.size)} صور من المعرض 🖼️", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -267,7 +267,7 @@ fun QuickReviewFlashcardsScreen(
                     hardCount = 0
                     goodCount = 0
                     easyCount = 0
-                    savedSessionDeckTitle = currentDeckTitle.ifBlank { "مراجعة سريعة - ${generatedCards.size} بطاقة" }
+                    savedSessionDeckTitle = currentDeckTitle.ifBlank { "مراجعة سريعة - ${arabicDigits(generatedCards.size)} بطاقة" }
                     screenState = QuickReviewScreenState.PLAYER
                     viewModel.awardGamificationXp(25, "توليد بطاقات احفظ بسرعة")
                 } else {
@@ -1459,7 +1459,7 @@ fun QuickReviewPlayerView(
                 title = {
                     Column {
                         Text(
-                            text = "احفظ بسرعة (\u2066${currentIndex + 1}/${cards.size}\u2069)",
+                            text = "احفظ بسرعة (\u2066${arabicDigits(currentIndex + 1)}/${arabicDigits(cards.size)}\u2069)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -1517,7 +1517,7 @@ fun QuickReviewPlayerView(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "البطاقة ${currentIndex + 1} من ${cards.size}",
+                        text = "البطاقة ${arabicDigits(currentIndex + 1)} من ${arabicDigits(cards.size)}",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium

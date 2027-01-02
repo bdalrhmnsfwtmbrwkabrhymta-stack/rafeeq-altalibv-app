@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
+import com.example.data.prayer.arabicDigits
 
 /**
  * StudyTimerModalDialog (مؤقت المذاكرة):
@@ -208,7 +209,7 @@ fun QuickTasksBottomSheet(
                     color = TextPrimary
                 )
                 Text(
-                    text = "${tasks.count { it.isCompleted }}/${tasks.size} منجز",
+                    text = "${arabicDigits(tasks.count { it.isCompleted })}/${tasks.size} منجز",
                     fontSize = 12.sp,
                     color = EmeraldMedium,
                     fontWeight = FontWeight.Bold

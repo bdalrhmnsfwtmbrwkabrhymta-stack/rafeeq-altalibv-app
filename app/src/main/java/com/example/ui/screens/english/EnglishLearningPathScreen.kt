@@ -52,6 +52,7 @@ import com.example.domain.english.A1Lesson
 import com.example.domain.english.A1Unit
 import com.example.domain.english.EnglishA1Curriculum
 import com.example.domain.english.EnglishProgressRepository
+import com.example.data.prayer.arabicDigits
 
 /**
  * مسار التعلم في قسم الإنجليزية.
@@ -194,7 +195,7 @@ fun EnglishLearningPathScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${nextLesson.minutes} دقايق • ${nextLesson.slides.size} خطوات",
+                                text = "${nextLesson.minutes} دقايق • ${arabicDigits(nextLesson.slides.size)} خطوات",
                                 fontSize = 13.sp,
                                 lineHeight = 22.sp,
                                 color = Muted
@@ -283,7 +284,7 @@ private fun UnitCard(
                         color = Muted
                     )
                     Text(
-                        text = "$done من ${unit.lessons.size} درس",
+                        text = "$done من ${arabicDigits(unit.lessons.size)} درس",
                         fontSize = 12.5.sp,
                         lineHeight = 20.sp,
                         color = if (done == unit.lessons.size) DoneGreen else Muted,
@@ -362,7 +363,7 @@ private fun LessonRow(lesson: A1Lesson, isDone: Boolean, onClick: () -> Unit) {
                 color = Ink
             )
             Text(
-                text = "${lesson.minutes} دقايق • ${lesson.slides.size} خطوات",
+                text = "${lesson.minutes} دقايق • ${arabicDigits(lesson.slides.size)} خطوات",
                 fontSize = 12.sp,
                 lineHeight = 20.sp,
                 color = Muted

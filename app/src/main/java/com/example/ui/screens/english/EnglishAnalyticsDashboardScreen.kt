@@ -51,6 +51,7 @@ import com.example.domain.english.EnglishA1Curriculum
 import com.example.domain.english.EnglishLevelCategory
 import com.example.domain.english.EnglishProfile
 import com.example.domain.english.EnglishProgressRepository
+import com.example.data.prayer.arabicDigits
 
 /**
  * لوحة المتابعة: كل رقم هنا مقروء من تقدم الطالب المحفوظ على السيرفر أو من
@@ -237,7 +238,7 @@ fun EnglishAnalyticsDashboardScreen(
                     )
                     StatCard(
                         title = "قواعد متقنة",
-                        value = "$masteredGrammar من ${englishGrammarTopics.size}",
+                        value = "$masteredGrammar من ${arabicDigits(englishGrammarTopics.size)}",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -277,7 +278,7 @@ fun EnglishAnalyticsDashboardScreen(
                                 color = Ink
                             )
                             Text(
-                                text = "${nextLesson.minutes} دقايق • ${nextLesson.slides.size} خطوات",
+                                text = "${nextLesson.minutes} دقايق • ${arabicDigits(nextLesson.slides.size)} خطوات",
                                 fontSize = 13.sp,
                                 lineHeight = 22.sp,
                                 color = Muted

@@ -188,7 +188,7 @@ fun AudioDownloadsManagerTab(
                     FilterChip(
                         selected = sectionTab == "ALL",
                         onClick = { sectionTab = "ALL" },
-                        label = { Text(arabicDigits("الكل (${downloadedSurahs.size + importedAudios.size})")) },
+                        label = { Text(arabicDigits("الكل (${arabicDigits(downloadedSurahs.size + importedAudios.size)})")) },
                         shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
@@ -200,7 +200,7 @@ fun AudioDownloadsManagerTab(
                     FilterChip(
                         selected = sectionTab == "DOWNLOADED",
                         onClick = { sectionTab = "DOWNLOADED" },
-                        label = { Text(arabicDigits("تنزيلات القراء (${downloadedSurahs.size}) 📥")) },
+                        label = { Text(arabicDigits("تنزيلات القراء (${arabicDigits(downloadedSurahs.size)}) 📥")) },
                         shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
@@ -212,7 +212,7 @@ fun AudioDownloadsManagerTab(
                     FilterChip(
                         selected = sectionTab == "IMPORTED",
                         onClick = { sectionTab = "IMPORTED" },
-                        label = { Text(arabicDigits("أصوات الهاتف (${importedAudios.size}) 📱")) },
+                        label = { Text(arabicDigits("أصوات الهاتف (${arabicDigits(importedAudios.size)}) 📱")) },
                         shape = RoundedCornerShape(8.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = emeraldMedium,
@@ -265,7 +265,7 @@ fun AudioDownloadsManagerTab(
                         Icon(Icons.Default.CloudDone, contentDescription = null, tint = emeraldMedium, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "السور المنزلة من الإنترنت (${downloadedSurahs.size})",
+                            text = "السور المنزلة من الإنترنت (${arabicDigits(downloadedSurahs.size)})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = emeraldMedium
@@ -379,7 +379,7 @@ fun AudioDownloadsManagerTab(
                         Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = emeraldMedium, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "الملفات الصوتية المستوردة من الهاتف (${importedAudios.size})",
+                            text = "الملفات الصوتية المستوردة من الهاتف (${arabicDigits(importedAudios.size)})",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = emeraldMedium

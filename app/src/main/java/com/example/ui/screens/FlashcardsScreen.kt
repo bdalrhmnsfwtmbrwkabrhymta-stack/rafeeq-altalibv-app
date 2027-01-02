@@ -37,6 +37,7 @@ import com.example.data.database.FlashcardEntity
 import com.example.domain.utils.DocumentTextExtractor
 import com.example.ui.MainViewModel
 import java.io.File
+import com.example.data.prayer.arabicDigits
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -379,7 +380,7 @@ fun FlashcardsScreen(
                                             }
                                             Spacer(modifier = Modifier.width(10.dp))
                                             Column {
-                                                Text(if (isEnglish) "Unky Spaced Repetition" else "أنكي - التكرار المتباعد", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                                Text(if (isEnglish) "Spaced Repetition" else "التكرار المتباعد", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                                 Text(if (isEnglish) "Smart Flashcards Engine" else "نظام الاستذكار المتباعد الذكي", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                         }
@@ -653,7 +654,7 @@ fun DeckCardItem(
                         border = BorderStroke(1.dp, if (dueCards.isNotEmpty()) Color(0xFF10B981).copy(alpha = 0.4f) else Color.Transparent)
                     ) {
                         Text(
-                            text = if (isEnglish) "Due: ${dueCards.size}" else "مستحق للمراجعة: ${dueCards.size}",
+                            text = if (isEnglish) "Due: ${dueCards.size}" else "مستحق للمراجعة: ${arabicDigits(dueCards.size)}",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -666,7 +667,7 @@ fun DeckCardItem(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     ) {
                         Text(
-                            text = if (isEnglish) "Total: ${totalCards.size}" else "الإجمالي: ${totalCards.size}",
+                            text = if (isEnglish) "Total: ${totalCards.size}" else "الإجمالي: ${arabicDigits(totalCards.size)}",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.primary,

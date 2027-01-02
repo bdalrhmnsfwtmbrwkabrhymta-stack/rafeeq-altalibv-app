@@ -95,7 +95,7 @@ fun EnglishQuizRunner(
             Text("خلصت الجلسة", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DeepInk)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "جاوبت $correctCount صح من ${items.size}",
+                text = "جاوبت $correctCount صح من ${arabicDigits(items.size)}",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (correctCount * 2 >= items.size) GreenOk else RedNo
@@ -134,7 +134,7 @@ fun EnglishQuizRunner(
             .padding(16.dp)
     ) {
         Text(
-            text = "سؤال ${index + 1} من ${items.size}",
+            text = "سؤال ${arabicDigits(index + 1)} من ${arabicDigits(items.size)}",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = SoftGrey
@@ -815,7 +815,7 @@ fun EnglishWritingScreen(speak: (String) -> Unit, onExit: () -> Unit) {
                     Text(
                         text = buildString {
                             append(if (longEnough) "✓ " else "✗ ")
-                            append("عدد الكلمات ${words.size} والمطلوب ${task.minWords} على الأقل\n")
+                            append("عدد الكلمات ${arabicDigits(words.size)} والمطلوب ${task.minWords} على الأقل\n")
                             append(if (hasKeywords) "✓ " else "✗ ")
                             append("لازم تستخدم: ${task.mustContain.joinToString(", ")}\n")
                             append(if (startsCapital) "✓ " else "✗ ")
@@ -945,7 +945,7 @@ fun EnglishReviewHubScreen(speak: (String) -> Unit, onExit: () -> Unit) {
             Spacer(modifier = Modifier.height(12.dp))
             Text("خلصت مراجعة النهارده", fontSize = 18.sp, fontWeight = FontWeight.Black, color = DeepInk)
             Spacer(modifier = Modifier.height(6.dp))
-            Text(arabicDigits("$correctCount صح من ${items.size}"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (correctCount * 2 >= items.size) GreenOk else RedNo)
+            Text(arabicDigits("$correctCount صح من ${arabicDigits(items.size)}"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (correctCount * 2 >= items.size) GreenOk else RedNo)
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onExit, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                 Text("رجوع")
@@ -965,7 +965,7 @@ fun EnglishReviewHubScreen(speak: (String) -> Unit, onExit: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text(arabicDigits("${index + 1} من ${items.size}"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SoftGrey)
+        Text(arabicDigits("${arabicDigits(index + 1)} من ${arabicDigits(items.size)}"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SoftGrey)
         Spacer(modifier = Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { (index + 1) / items.size.toFloat() },

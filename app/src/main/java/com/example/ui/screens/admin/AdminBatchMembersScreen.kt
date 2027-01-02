@@ -39,6 +39,7 @@ import com.example.domain.server.ServerBatchSummary
 import com.example.domain.server.ServerStorageClient
 import kotlinx.coroutines.launch
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 /**
  * تبويب «الدفعات» في لوحة الأدمن: الأدمن بيشوف كل الدفعات على السيرفر،
@@ -184,7 +185,7 @@ fun AdminBatchMembersTab(
         }
 
         Text(
-            text = "الأعضاء (${members.size})",
+            text = "الأعضاء (${arabicDigits(members.size)})",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 6.dp)

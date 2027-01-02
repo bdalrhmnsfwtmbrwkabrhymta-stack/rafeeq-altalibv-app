@@ -281,7 +281,7 @@ fun WhiteboardScreen(
                             modifier = Modifier.padding(horizontal = 6.dp)
                         ) {
                             Text(
-                                text = "سبورة \u2066${currentPageIndex + 1} / ${pages.size}\u2069",
+                                text = "سبورة \u2066${arabicDigits(currentPageIndex + 1)} / ${arabicDigits(pages.size)}\u2069",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
@@ -395,7 +395,7 @@ fun WhiteboardScreen(
                                 title = "سبورة تفاعلية - $timeStamp",
                                 uriString = savedUri ?: "",
                                 fileType = "WHITEBOARD",
-                                extractedText = "سبورة تفاعلية صفحة ${currentPageIndex + 1} (${currentPage.paths.size} عنصر مرسوم)"
+                                extractedText = "سبورة تفاعلية صفحة ${arabicDigits(currentPageIndex + 1)} (${arabicDigits(currentPage.paths.size)} عنصر مرسوم)"
                             )
                         },
                         modifier = Modifier.testTag("whiteboard_btn_save")

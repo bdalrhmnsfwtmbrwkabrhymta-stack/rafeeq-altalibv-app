@@ -335,7 +335,7 @@ fun QuranAudioTabContent(
                     listOf(
                         Triple("JUZ", "الأجزاء (٣٠)", Icons.Default.Headphones),
                         Triple("SURAHS", "السور (١١٤)", Icons.Default.CloudDownload),
-                        Triple("OFFLINE", arabicDigits("بدون إنترنت (${downloadedSurahs.size + importedAudios.size})"), Icons.Default.OfflineBolt)
+                        Triple("OFFLINE", arabicDigits("بدون إنترنت (${arabicDigits(downloadedSurahs.size + importedAudios.size)})"), Icons.Default.OfflineBolt)
                     ).forEach { (key, label, icon) ->
                         val active = audioSubFilter == key
                         Surface(

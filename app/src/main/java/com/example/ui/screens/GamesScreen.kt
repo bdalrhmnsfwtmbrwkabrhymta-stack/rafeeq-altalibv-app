@@ -87,7 +87,7 @@ fun GamesScreen(
                 pastelColor = PastelPurple
             ),
             GameCardItem(
-                title = "الشطرنج الذكي ضد الـ AI ♟️",
+                title = "الشطرنج الذكي ضد الكمبيوتر ♟️",
                 description = "مباراة شطرنج تفاعلية بمستويات متعددة لتنمية مهارات التفكير والتخطيط",
                 icon = Icons.Default.SportsEsports,
                 route = "chess",

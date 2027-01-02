@@ -50,6 +50,7 @@ import com.example.domain.grammar.IrabWordResult
 import com.example.ui.MainViewModel
 import kotlinx.coroutines.launch
 import java.util.*
+import com.example.data.prayer.arabicDigits
 
 private val PurplePrimary = Color(0xFF635BFF)
 private val PurpleDark = Color(0xFF4E45E4)
@@ -1106,7 +1107,7 @@ fun GrammarQuizSection(
                 color = PurpleLight
             ) {
                 Text(
-                    text = "السؤال ${currentQuestionIndex + 1} من ${questions.size}",
+                    text = "السؤال ${arabicDigits(currentQuestionIndex + 1)} من ${arabicDigits(questions.size)}",
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = PurplePrimary,

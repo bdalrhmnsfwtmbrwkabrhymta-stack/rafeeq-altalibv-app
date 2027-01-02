@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.prayer.arabicDigits
 
 private val GPurple = Color(0xFF7C5CFC)
 private val GInk = Color(0xFF1E1B4B)
@@ -376,7 +377,7 @@ fun EnglishGrammarMapScreen(speak: (String) -> Unit, onExit: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "متقن ${mastered.size} من ${englishGrammarTopics.size} قاعدة",
+                text = "متقن ${arabicDigits(mastered.size)} من ${arabicDigits(englishGrammarTopics.size)} قاعدة",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = GPurple

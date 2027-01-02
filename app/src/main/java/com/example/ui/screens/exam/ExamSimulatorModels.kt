@@ -2,6 +2,7 @@ package com.example.ui.screens.exam
 
 import android.graphics.Bitmap
 import android.net.Uri
+import com.example.data.prayer.arabicDigits
 
 enum class ExamSourceMode(val labelAr: String, val subtitleAr: String) {
     PDF_SOURCE(
@@ -186,7 +187,7 @@ data class ExamPdfAttachment(
             PdfExtractionMode.INLINE_PDF_MULTIMODAL ->
                 "ملف مصوّر (سكان) — سيُقرأ مباشرة • $pageCount صفحة ($sizeLabelAr)"
             PdfExtractionMode.RENDERED_PAGE_IMAGES ->
-                "ملف مصوّر كبير — تم تجهيز ${renderedPageBitmaps.size} صفحات للقراءة"
+                "ملف مصوّر كبير — تم تجهيز ${arabicDigits(renderedPageBitmaps.size)} صفحات للقراءة"
         }
 }
 

@@ -392,7 +392,7 @@ fun QuestsScreen(
                 coroutineScope.launch {
                     viewModel.recoverStreak()
                     SoundEffectsManager.playSound(context, SoundEffectsManager.SoundType.STREAK_MILESTONE, userSettings.isSoundEffectsEnabled)
-                    Toast.makeText(context, if (isEnglish) "Streak Recovered! 🔥" else "تمت استعادة الـ Streak بنجاح! 🔥", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, if (isEnglish) "Streak Recovered! 🔥" else "تمت استعادة سلسلة الأيام بنجاح! 🔥", Toast.LENGTH_LONG).show()
                     showStreakRecoveryDialog = false
                 }
             }
@@ -725,7 +725,7 @@ fun QuestsListTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 val filters = listOf(
-                    "ALL" to if (isEnglish) "All (${quests.size})" else "الكل (${quests.size})",
+                    "ALL" to if (isEnglish) "All (${quests.size})" else "الكل (${arabicDigits(quests.size)})",
                     "CORE" to if (isEnglish) "Core 💎" else "أساسية 💎",
                     "IMPORTANT" to if (isEnglish) "Important ⭐" else "مهمة ⭐",
                     "NORMAL" to if (isEnglish) "Normal 🎯" else "عادية 🎯",
@@ -1148,7 +1148,7 @@ fun ShieldsAndRecoveryTab(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = if (isEnglish) "Streak Protection Shields" else "نظام دروع حماية الـ Streak",
+                                text = if (isEnglish) "Streak Protection Shields" else "نظام دروع حماية سلسلة الأيام",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
@@ -1206,7 +1206,7 @@ fun ShieldsAndRecoveryTab(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = if (isEnglish) "Streak Recovery Center" else "مركز استعادة الـ Streak المفقود",
+                                text = if (isEnglish) "Streak Recovery Center" else "مركز استعادة سلسلة الأيام المفقودة",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )

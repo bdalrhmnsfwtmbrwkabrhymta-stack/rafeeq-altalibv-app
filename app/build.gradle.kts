@@ -29,7 +29,13 @@ android {
         println("WARNING: MUTAALIM_VERSION_CODE not set, using floor 1005")
         1005
       }
-    versionName = System.getenv("MUTAALIM_VERSION_NAME") ?: "2.1"
+    // الاسم الظاهر للطالب في «عن التطبيق». الـCI بيبعت 3.10.5، والاحتياطي كان "2.1"
+    // — رقم قديم من أول نسخة، فبناء محلي أو بناء لقطات كان بيوري الطالب 2.1.
+    // الاحتياطي بقى نفس آخر نسخة متسلّمة، وبيتحدّث مع الـCI.
+    versionName = System.getenv("MUTAALIM_VERSION_NAME") ?: run {
+        println("WARNING: MUTAALIM_VERSION_NAME not set, using fallback 3.10.5")
+        "3.10.5"
+    }
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

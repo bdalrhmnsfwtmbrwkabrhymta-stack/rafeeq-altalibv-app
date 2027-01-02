@@ -96,6 +96,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 /**
  * Verified Admin Dashboard.
@@ -432,7 +433,7 @@ fun AdminDashboardScreen(
                                 onClick = { selectedTab = 0 },
                                 text = {
                                     Text(
-                                        "المحادثات (${chats.size})",
+                                        "المحادثات (${arabicDigits(chats.size)})",
                                         fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1
                                     )
@@ -456,7 +457,7 @@ fun AdminDashboardScreen(
                                 onClick = { selectedTab = 2 },
                                 text = {
                                     Text(
-                                        "الحظر (${bans.size})",
+                                        "الحظر (${arabicDigits(bans.size)})",
                                         fontWeight = if (selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1
                                     )
@@ -824,12 +825,12 @@ private fun AdminReportsTabContent(
             FilterChip(
                 selected = showOnlyOpen,
                 onClick = { onToggleFilter(true) },
-                label = { Text("البلاغات المفتوحة (${reports.count { it.status == ReportStatus.OPEN }})") }
+                label = { Text("البلاغات المفتوحة (${arabicDigits(reports.count { it.status == ReportStatus.OPEN })})") }
             )
             FilterChip(
                 selected = !showOnlyOpen,
                 onClick = { onToggleFilter(false) },
-                label = { Text("كل البلاغات (${reports.size})") }
+                label = { Text("كل البلاغات (${arabicDigits(reports.size)})") }
             )
         }
 
@@ -1008,7 +1009,7 @@ private fun AdminBansAndUsersTabContent(
     ) {
         item {
             Text(
-                text = "المستخدمون المحظورون من الإرسال (${bans.size})",
+                text = "المستخدمون المحظورون من الإرسال (${arabicDigits(bans.size)})",
                 style = typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = colorScheme.onSurface
             )
@@ -1090,7 +1091,7 @@ private fun AdminBansAndUsersTabContent(
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "المستخدمون المسجلون (${users.size})",
+                text = "المستخدمون المسجلون (${arabicDigits(users.size)})",
                 style = typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = colorScheme.onSurface
             )

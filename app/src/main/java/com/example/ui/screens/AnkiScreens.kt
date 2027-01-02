@@ -1013,7 +1013,7 @@ fun ScannerWorkflowScreen(
                     )
                 )
             }
-            Toast.makeText(context, if (isEnglish) "Saved ${generatedCards.size} cards!" else "تم حفظ ${generatedCards.size} بطاقة بنجاح!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (isEnglish) "Saved ${generatedCards.size} cards!" else "تم حفظ ${arabicDigits(generatedCards.size)} بطاقة بنجاح!", Toast.LENGTH_SHORT).show()
             onClose()
         }
     }
@@ -1316,7 +1316,7 @@ fun ScannerWorkflowScreen(
                 }
             } else if (generatedCards.isNotEmpty()) {
                 Text(
-                    text = if (isEnglish) "Generated Cards (${generatedCards.size})" else "البطاقات المولدة (${generatedCards.size})",
+                    text = if (isEnglish) "Generated Cards (${generatedCards.size})" else "البطاقات المولدة (${arabicDigits(generatedCards.size)})",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxWidth()

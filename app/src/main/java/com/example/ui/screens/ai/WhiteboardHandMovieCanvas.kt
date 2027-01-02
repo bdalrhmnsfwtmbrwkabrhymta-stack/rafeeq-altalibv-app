@@ -75,6 +75,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.data.prayer.arabicDigits
 
 private val WbCardBg = Color(0xFFFCFCFE)
 private val WbBorder = Color(0xFFE2E8F0)
@@ -327,7 +328,7 @@ fun WhiteboardHandMoviePlayer(
                             .padding(6.dp)
                     ) {
                         Text(
-                            text = if (isDemoMode) "مثال" else "مشهد \u2066${safeIndex + 1}/${safeScenes.size}\u2069",
+                            text = if (isDemoMode) "مثال" else "مشهد \u2066${arabicDigits(safeIndex + 1)}/${arabicDigits(safeScenes.size)}\u2069",
                             fontFamily = ReadexProFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
