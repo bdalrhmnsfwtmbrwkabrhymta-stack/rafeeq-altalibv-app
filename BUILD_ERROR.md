@@ -1,6 +1,6 @@
 # Build failure report
 
-Commit: fb19cbf24b37b8f846dbf22661456a0435ad3fdc
+Commit: 8bc86977f8ed7da1f756e423354388c7a1cacb83
 
 ```
 e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/ComputerLearningScreen.kt:554:65 Unresolved reference 'arabicDigits'.
