@@ -1,16 +1,15 @@
 # Build failure report
 
-Commit: 5e0af5cce21027c6d736bfe5263cb7c4246c0cf0
+Commit: fb19cbf24b37b8f846dbf22661456a0435ad3fdc
 
 ```
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:110:5 Functions which invoke @Composable functions must be marked with the @Composable annotation
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:114:29 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:115:23 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:116:21 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:117:32 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:119:5 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:121:31 @Composable invocations can only happen from the context of a @Composable function
-e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/RecoveredScreens.kt:192:9 @Composable invocations can only happen from the context of a @Composable function
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/ComputerLearningScreen.kt:554:65 Unresolved reference 'arabicDigits'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/ComputerLearningScreen.kt:1471:32 Unresolved reference 'arabicDigits'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/ComputerLearningScreen.kt:1471:62 Unresolved reference 'arabicDigits'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/WhiteboardScreen.kt:284:55 Unresolved reference 'arabicDigits'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/WhiteboardScreen.kt:284:95 Unresolved reference 'arabicDigits'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/WhiteboardScreen.kt:398:71 Unresolved reference 'arabicDigits'.
+e: file:///home/runner/work/rafeeq-altalibv-app/rafeeq-altalibv-app/app/src/main/java/com/example/ui/screens/WhiteboardScreen.kt:398:110 Unresolved reference 'arabicDigits'.
 > Task :app:compileDebugKotlin FAILED
 * What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
