@@ -1,0 +1,26 @@
+name: apply-audit-patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit-15day
+          fetch-depth: 0
+      - name: Extract and commit
+        run: |
+          set -e
+          tar -xzf audit-patch.tar.gz
+          git config user.name "audit-bot"
+          git config user.email "audit@local"
+          git add -A
+          git commit -m "fix(copy): BATCH-65/66/67/69/70 + شيل اسم ML Kit من نص الاستعادة" || echo "nothing to commit"
+          git rm --cached audit-patch.tar.gz >/dev/null 2>&1 || true
+          rm -f audit-patch.tar.gz .github/workflows/apply-audit-patch.yml
+          git add -A
+          git commit -m "chore: clean up patch artifact" || true
+          git push origin HEAD:audit-15day
