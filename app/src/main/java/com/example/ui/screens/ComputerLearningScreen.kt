@@ -74,6 +74,7 @@ import com.example.ui.theme.LibraryBluePrimary
 import com.example.ui.theme.VibrantEmerald
 import com.example.ui.theme.VibrantRoyalBlue
 import kotlinx.coroutines.launch
+import com.example.data.prayer.arabicDigits
 
 /**
  * قسم تعلم الحاسوب: صفحة الكورس + ورقة الدرس.

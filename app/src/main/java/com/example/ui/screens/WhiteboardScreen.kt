@@ -61,6 +61,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import com.hawas.study.dofaati.data.CloudErrorMessages
+import com.example.data.prayer.arabicDigits
 
 enum class WhiteboardTool {
     PEN, HIGHLIGHTER, ERASER, TEXT, SHAPE
