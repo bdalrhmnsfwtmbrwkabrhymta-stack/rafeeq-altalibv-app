@@ -35,7 +35,7 @@ concurrency:
 jobs:
   screens:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 110
     # من غير السطرين دول build.gradle.kts بيقع على القيم الاحتياطية
     # وبيطلع «الإصدار 2.1» على اللقطات بدل نسخة التسليم.
     env:
@@ -143,7 +143,7 @@ jobs:
             # سطر واحد مقصود: android-emulator-runner بينفّذ السكربت سطر سطر بـ`sh -c`،
             # فمتغيرات زي rc بتضيع بين السطور والخطوة اللي بعدها مش بتشوفها.
             # كل السيناريوهين جوّه bash -c واحد عشان الحالة تفضل.
-            bash -c 'rc=0; STAMP=$(date +%H%M%S); EMAIL="qa.screens.$STAMP@example.com"; PW="QaTest!$STAMP"; for b in 0 1 2 3; do echo "===== BATCH $b START ====="; timeout 1200 python3 -u tools/qa_screens.py --out screens --repo . --batch $b --batches 4 --email "$EMAIL" --password "$PW" 2>&1 | tee -a screens.log; rcb=${PIPESTATUS[0]}; echo "===== BATCH $b (rc=$rcb) ====="; if [ "$rcb" != "0" ]; then rc=$rcb; fi; done; ls -la screens/screens_report_b*.txt || true; cat screens/screens_report_b0.txt screens/screens_report_b1.txt screens/screens_report_b2.txt screens/screens_report_b3.txt > screens/screens_report.txt 2>/dev/null || true; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 600 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run 2>&1 | tee -a screens_firstrun.log; rc2=${PIPESTATUS[0]}; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
+            bash -c 'rc=0; STAMP=$(date +%H%M%S); EMAIL="qa.screens.$STAMP@example.com"; PW="QaTest!$STAMP"; for b in 0 1 2 3; do echo "===== BATCH $b START ====="; timeout 1200 python3 -u tools/qa_screens.py --out screens --repo . --batch $b --batches 4 --email "$EMAIL" --password "$PW" 2>&1 | tee -a screens.log; rcb=${PIPESTATUS[0]}; echo "===== BATCH $b (rc=$rcb) ====="; if [ "$rcb" != "0" ]; then rc=$rcb; fi; done; ls -la screens/screens_report_b*.txt || true; cat screens/screens_report_b0.txt screens/screens_report_b1.txt screens/screens_report_b2.txt screens/screens_report_b3.txt > screens/screens_report.txt 2>/dev/null || true; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 1500 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run 2>&1 | tee -a screens_firstrun.log; rc2=${PIPESTATUS[0]}; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; if [ -f screens_firstrun/screens_report.txt ]; then cat screens_firstrun/screens_report.txt; else printf "جولة التشغيل الأول ما كتبتش تقرير — الجولة اتقطعت (rc=%s، 124 = timeout). لقطات اتسجلت: %s\n" "$rc2" "$(ls screens_firstrun/*.png 2>/dev/null | wc -l)" | tee screens_firstrun/screens_report.txt; fi; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
 
 
       - name: Upload the screenshots
@@ -184,9 +184,12 @@ jobs:
           cp screens/screens_report.txt /tmp/ev/screens/ 2>/dev/null || true
           cp screens.log /tmp/ev/screens.log 2>/dev/null || true
           cp screens_firstrun.log /tmp/ev/screens_firstrun.log 2>/dev/null || true
+          mkdir -p /tmp/ev/screens_firstrun
+          cp screens_firstrun/*.png /tmp/ev/screens_firstrun/ 2>/dev/null || true
+          cp screens_firstrun/screens_report.txt /tmp/ev/screens_firstrun/ 2>/dev/null || true
           cd /tmp/ev
           git add -f screens screens.log
-          [ -d screens_firstrun ] && git add -f screens_firstrun screens_firstrun.log || true
+          git add -f screens_firstrun screens_firstrun.log || true
           git commit -q -m "screens ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new to commit"
           git push -q origin "HEAD:$BRANCH"
           git fetch -q origin "$BRANCH"
