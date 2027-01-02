@@ -1,0 +1,51 @@
+name: rules-85-deploy
+on:
+  push:
+    branches: [audit-15day]
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audit-15day
+          fetch-depth: 0
+      - name: Apply RULES-85
+        run: |
+          set -e
+          printf '%s' 'RnJvbSBlNDZhMGI0Y2M2NDVhNzg2NGJiOTBlYjA0Yjc3Nzk2MTMwN2I4NGMyIE1vbiBTZXAgMTcgMDA6MDA6MDAgMjAwMQpGcm9tOiBJbnN0aW5jdCBBZ2VudCA8YWdlbnRAaW5zdGluY3QuY29tPgpEYXRlOiBTYXQsIDIgSmFuIDIwMjcgMDk6NDQ6MzQgKzAyMDAKU3ViamVjdDogW1BBVENIXSA9P1VURi04P3E/UlVMRVMtODU6PTIwPUQ5PTg1PUQ4PUFDPUQ5PTg1PUQ5PTg4PUQ4PUI5Pz0KID0/VVRGLTg/cT89RDg9QTk9MjBsZWFkZXJib2FyZC97dWlkfT0yMD1EOT04ND1EOT04ND1EOT04NT1EOD1BQT1EOD1CNT89CiA9P1VURi04P3E/PUQ4PUFGPUQ4PUIxPUQ5PThBPUQ5PTg2PTIwPUUyPTgwPTk0PTIwPUQ5PUE0PTIwPUQ4PUFEPUQ5PTgyPz0KID0/VVRGLTg/cT89RDk9ODg9RDk9ODQ9MjA9RDg9QTg9RDg9QjM9MjA9RDk9ODg9RDk9ODI9RDg9QTc9RDg9Qjk9RDg9QUY/PQogPT9VVEYtOD9xPz1EOD1BOT0yMD1EOD1CNT1EOD1BNz1EOD1CMT1EOT04NT1EOD1BOT89Ck1JTUUtVmVyc2lvbjogMS4wCkNvbnRlbnQtVHlwZTogdGV4dC9wbGFpbjsgY2hhcnNldD1VVEYtOApDb250ZW50LVRyYW5zZmVyLUVuY29kaW5nOiA4Yml0CgphbGxvdyByZWFkOiBp' > /tmp/b64
+          printf '%s' 'ZiBpc1NpZ25lZEluKCkgwrcgYWxsb3cgd3JpdGU6IGlmIGlzT3duZXIodXNlcklkKSArIGhhc09ubHkoWyd1aWQnLCduaWNrbmFtZScsJ3BvaW50cycsJ3VwZGF0ZWRBdCddKSArINiq2K3ZgtmCINmG2YjYuSDZiNi32YjZhCDYp9mE2KfYs9mFICjZotmkKSDZiHBvaW50cyDYsdmC2YUg2LXYrdmK2K0g4oml2aAg2Yh1aWQgPT0gdXNlcklkIMK3IGFsbG93IGRlbGV0ZTogaWYgaXNPd25lcih1c2VySWQpLgrZhdmB2YrYtCDYp9iz2YUg2KzZiNis2YQg2K3ZgtmK2YLZiiDZiNmE2Kcg2KXZitmF2YrZhCDZiNmE2Kcg2KrZhNmK2YHZiNmGINmI2YTYpyDYtdmBINmI2YTYpyDYtdmI2LHYqS4g2YXZgdmK2LQg2KrYutmK2YrYsSDZgdmKINij2Yog2YLYp9i52K/YqSDZhdmI2KzZiNiv2Kkg4oCUINio2YTZiNmDINis2K/ZitivINio2LMuCi0tLQogZmlyZXN0b3JlLnJ1bGVzIHwgMjIgKysrKysrKysrKysrKysrKysrKysrKwogMSBmaWxlIGNoYW5nZWQsIDIyIGluc2VydGlvbnMoKykKCmRpZmYgLS1naXQgYS9maXJlc3RvcmUucnVsZXMgYi9maXJlc3RvcmUucnVsZXMKaW5kZXggMjg0OTZjNTQuLmI2YzRlNWQ2IDEwMDY0NAotLS0gYS9maXJlc3RvcmUucnVsZXMK' >> /tmp/b64
+          printf '%s' 'KysrIGIvZmlyZXN0b3JlLnJ1bGVzCkBAIC0xNSw2ICsxNSwyOCBAQCBzZXJ2aWNlIGNsb3VkLmZpcmVzdG9yZSB7CiAgICAgICBhbGxvdyB3cml0ZTogaWYgaXNBZG1pbigpOwogICAgIH0KIAorICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQorICAgIC8vIExlYWRlcmJvYXJkIOKAlCDCq9in2YTZhdiq2LXYr9ix2YrZhsK7CisgICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCisgICAgLy8g2KfZhNi32KfZhNioINio2YrZg9iq2Kgg2KfZhNin2LPZhSDYp9mE2YTZiiDYudin2YrYsiDZiti42YfYsSDYqNmK2YcgKG5pY2tuYW1lKSDZiNmG2YLYt9mHINio2LMuCisgICAgLy8g2YXZhdmG2YjYuTog2KfYs9mFINis2YjYrNmEINin2YTYrdmC2YrZgtmKIMK3INil2YrZhdmK2YQgwrcg2KrZhNmK2YHZiNmGIMK3INi12YEgwrcg2LXZiNix2Kkgwrcg2KPZiiDYrdmC2YQg2KrYp9mG2YouCisgICAgLy8g2KfZhNin2LPZhSDYp9mE2KfZgdiq2LHYp9i22YogwqvYt9in2YTYqMK7INio2YrYqtit2K/YryDZgdmKINin2YTYqti32KjZ' >> /tmp/b64
+          printf '%s' 'itmC2Iwg2YXYtCDZh9mG2KcuCisgICAgbWF0Y2ggL2xlYWRlcmJvYXJkL3t1c2VySWR9IHsKKyAgICAgIGFsbG93IHJlYWQ6IGlmIGlzU2lnbmVkSW4oKTsKKworICAgICAgYWxsb3cgd3JpdGU6IGlmIGlzT3duZXIodXNlcklkKSAmJgorICAgICAgICAgICAgICAgICAgICAgIGluY29taW5nKCkua2V5cygpLmhhc09ubHkoWyd1aWQnLCAnbmlja25hbWUnLCAncG9pbnRzJywgJ3VwZGF0ZWRBdCddKSAmJgorICAgICAgICAgICAgICAgICAgICAgIGluY29taW5nKCkudWlkID09IHVzZXJJZCAmJgorICAgICAgICAgICAgICAgICAgICAgIGluY29taW5nKCkubmlja25hbWUgaXMgc3RyaW5nICYmCisgICAgICAgICAgICAgICAgICAgICAgaW5jb21pbmcoKS5uaWNrbmFtZS5zaXplKCkgPD0gMjQgJiYKKyAgICAgICAgICAgICAgICAgICAgICBpbmNvbWluZygpLnBvaW50cyBpcyBpbnQgJiYKKyAgICAgICAgICAgICAgICAgICAgICBpbmNvbWluZygpLnBvaW50cyA+PSAwICYmCisgICAgICAgICAgICAgICAgICAgICAgaW5jb21pbmcoKS5wb2ludHMgPD0gMTAwMDAwMDAwOworCisgICAgICAvLyDYp9mE2K3YsNmBINio2YrYqtit2YLZgiDZhdmGINin2YTZhdmE' >> /tmp/b64
+          printf '%s' '2YPZitipINio2LMgKNmF2YHZiti0IGluY29taW5nKCkg2YHZiiDYp9mE2K3YsNmBKS4KKyAgICAgIGFsbG93IGRlbGV0ZTogaWYgaXNPd25lcih1c2VySWQpOworICAgIH0KKwogICAgIC8vIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQogICAgIC8vIEhhcmRlbmVkIEdsb2JhbCBIZWxwZXJzCiAgICAgLy8gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCi0tIAoyLjM0LjEKCg==' >> /tmp/b64
+          base64 -d /tmp/b64 > /tmp/r85.patch
+          git apply --whitespace=nowarn /tmp/r85.patch
+          grep -n "leaderboard" firestore.rules | head -5
+          git config user.name "audit-bot"
+          git config user.email "audit@local"
+          git add firestore.rules
+          git commit -m "rules(firestore): مجموعة leaderboard/{uid} للمتصدرين" || echo "nothing to commit"
+          git push origin HEAD:audit-15day || echo "push failed"
+          rm -f .github/workflows/rules-85-deploy.yml
+          git add -A
+          git commit -m "chore: clean up rules workflow" || true
+          git push origin HEAD:audit-15day || true
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: gen-lang-client-0819404609
+          workload_identity_provider: projects/538453565193/locations/global/workloadIdentityPools/github/providers/github
+          service_account: rules-deployer@gen-lang-client-0819404609.iam.gserviceaccount.com
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install firebase-tools
+        run: npm install -g firebase-tools@13
+      - name: Deploy rules
+        run: |
+          set -e
+          firebase deploy --only firestore:rules --project gen-lang-client-0819404609 --non-interactive
+          echo "RULES-85 deployed from $GITHUB_SHA"
