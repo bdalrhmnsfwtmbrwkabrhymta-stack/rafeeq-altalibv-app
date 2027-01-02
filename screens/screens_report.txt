@@ -1,6 +1,77 @@
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
-| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / تذكرني / نسيت كلمة المرور؟ |
+| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: نظام إنذار ذكي وتثبيت الإشعارات / لكي يعمل جهاز الإنذار والأذان بشكل صحيح ودون أن يتوقف في |
+| first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
+| home | OK | (بدون علامة محددة) · ٠٩:٥٩ ص / القاهرة / 23 رجب 1448 هـ / حان الآن موعد |
+| library | OK | مخصص لصفك: الصف الثالث الثانوي ✨ / المسار: عام / في صيغة الامتحان 🎯 / المكتبة |
+| shantaty | OK | 0 ملف / 0 م.ب على موبايلك / 0 PDF / 0 ريكورد |
+| lectures_section | OK | سجل المحاضرة وفرغها واسمعلها تاني / المحاضرات / تفريغ المحاضرة / التسجيل يبقى كلام مكتوب |
+| book_trainer | OK | ارفع الكتاب مرة واحدة — والتطبيق يعرفه / يتدرب عليه في الخلفية: يقراه ويقسمه دروس. بعدها تختار أي درس وتشغل عليه أي أداة |
+| games | OK | ألعاب المذاكرة والذكاء 🎮 / العب بذكاء وتفوّق — كل الألعاب مخصّصة لمستواك / مخصص لصفك: الصف الثالث الثانوي 🏆 / التركيز ال |
+| educational_games_hub | OK | (بدون علامة محددة) · كل الألعاب / ركض المتفوقين / ٢٠ مرحلة / الشطرنج |
+| plans | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
+| tools | OK | (بدون علامة محددة) · الأهم / الأدوات / خططي / تحدياتي |
+| account | OK | حسابي 👤 / بياناتك وشخصيتك في التطبيق — الإعدادات ليها شاشتها / 🎓 / أحمد محمود |
+| telegram_link | OK | (بدون علامة محددة) · اربط حسابك ببوت مُتعلِّم على تليجرام / اضغط «ربط تليجرام» لتوليد كود ربط مكوّن من ٨ حروف صالح لمدة ١٠ دقائق ولاستخدام وا |
+| irab | OK | (بدون علامة محددة) · تمرين / إعراب / أعرب أي جملة أو فقرة ✍️ / اكتب أو انطق جملة أو فقرة كاملة، وهنعربهالك كلمة كلمة — مش بس الإعراب، لأ وكما |
+| calculator | OK | (بدون علامة محددة) · الآلة الحاسبة / DEG / DEG / NORM |
+| tasks | OK | (بدون علامة محددة) · مهامي / ▶️ / 🌱 / النهارده |
+| home_challenges | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «العب وذاكر») |
+| quests | OK | 🧑‍🎓 / أحمد محمود / طالب مجتهد / 🥉 |
+| schedule | OK | نظمتهالك / الجدول الدراسي / الثانوية العامة / علمي علوم 🧬 / جدولك النهارده / الحصص الأسبوعي |
+| study_schedule_ai | OK | المواد والمواعيد (٠) / تفضيلات المذاكرة / الجدول المولد 🗓️ / 📚 موادك ومواعيد الامتحانات والتسليم |
+| pomodoro | OK | ميزة الخلفية والقفل الصارم: استمرار العد وقفل التطبيقات حتى مع قفل الهاتف أو إعادة تشغيله / وقت الدراسة / ٢٥:٠٠ / ستنتهي |
+| rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
+
+**متوقع 19 · اتسجّل 18 · ناقص 1**
+**ناقص:** home_challenges
+
+**صور سليمة على القرص (>٥ ك.ب): 18** · كل ملفات PNG: 18 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+
+**مسارات الهارنس: متوقع 19 · اتسجّل 18 · ناقص 1**
+
+### mResumedActivity في آخر الرن
+```
+فاضي
+```
+### آخر ٢٠ سطر من logcat
+```
+01-02 10:06:04.346     0     0 I init    : Untracked pid 11615 exited with status 127
+01-02 10:06:04.347     0     0 I init    : Untracked pid 11615 did not have an associated service entry and will not be reaped
+01-02 10:06:04.128   336 11626 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 2000 0}
+01-02 10:06:04.129   336 11627 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:06:04.129   336 11628 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-02 10:06:04.166   336 11628 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-02 10:06:04.166   336 11628 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-02 10:06:04.206   336 11627 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-02 10:06:04.206   336 11627 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+--------- beginning of system
+01-02 10:06:04.639   522   606 W DeviceIdleController: motion timeout went off and device isn't stationary
+01-02 10:06:04.686   833   833 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+01-02 10:06:05.453   336 11635 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-02 10:06:05.454   336 11637 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-02 10:06:05.454   336 11637 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39756c10
+01-02 10:06:05.454   336 11637 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:06:05.454   336 11636 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:06:05.455   336 11636 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39752650
+01-02 10:06:05.455   336 11636 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:06:06.096     0     0 I logd    : logdr: UID=2000 GID=2000 PID=11638 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+```
+
+### crash buffer: فاضي
+
+### تشخيص
+- QA_PRAYER: مفيش سطر في logcat عند الرئيسية
+- نت/curl: rc=0 /system/bin/sh: curl: inaccessible or not found
+- نت/wget: rc=127 toybox: Unknown command wget (see "toybox --help")
+- نت/proxy: rc=0 null
+- نت/nc: rc=0 NC_OK
+- نت/dns: rc=0 [init.svc.mdnsd]: [running]
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=9.09 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=9.8
+- أبطأ الشاشات: home 33ث · library 27ث · games 25ث · account 19ث · calculator 18ث
+| الشاشة | الحالة | ملاحظة |
+|---|---|---|
+| login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
 | first_run_sheets | SKIP | الشيتات اتقفلت (مفيش صورة — فحص حالة) |
 | chemistry | OK | الكتلة المولية / وزن المعادلات / الجدول الدوري / المساعد الذكي 🧠 |
 | english_learning | OK | اختبار التشخيص 🎯 / غير محدد (ابدأ بتحديد مستواك) 🎯 / حدد مستواك / اضغط على «حدد مستواك» لتشخيص مستواك من الحروف حتى B2 ع |
@@ -12,7 +83,7 @@
 | pdf_studio | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
 | grade_selection | OK | المفكرة المدرسية / لمرحلتك الدراسية / اختر مرحلتك وسنتك الدراسية لبدء التخصيص / المدرسة الابتدائية |
 | prayer | OK | صلاتك ووردك في مكان واحد / المواقيت، الأذان، القبلة، الأذكار، والحفظ / مواقيت الصلاة / مواقيت اليوم والصلوات القادمة |
-| qibla | OK | موقعك الحالي / ميدان التحرير / مصر • تحديد تلقائي / مدينة / 136° |
+| qibla | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «مصر • تحديد تلقائي») |
 | afkar_mutallim | OK | أفكار متعلم / أ / بتفكر في إيه يا أحمد محمود؟ / قناة ذاكري على الواتساب |
 | dofaati | OK | دفعاتي / جروب دفعتك: شات وتسجيلات وملفات كل مادة / دور على دفعتك باسمها... / دفعاتك |
 | study_tools | OK | أوفلاين • ⁦+٧٥٢٤⁩ مادة لغوية / أَدَوَاتُ المُذَاكَرَة / ٩ أدوات بتساعدك وانت بتذاكر • سريعة وتعمل بدون نت / ابحث عن أداة |
@@ -23,7 +94,12 @@
 | study_scanner | OK | المَاسِحُ الضَّوْئِيُّ / تحسين الصفحات • استخراج النص • تصدير PDF / 0 صفحة / تصوير صفحة |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 20** · كل ملفات PNG: 20 · الصفوف: 22 · صفوف OK بلا ملف: 2 · فيها مشكلة: 2
+**متوقع 19 · اتسجّل 18 · ناقص 1**
+**ناقص:** qibla
+
+**صور سليمة على القرص (>٥ ك.ب): 36** · كل ملفات PNG: 36 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+
+**مسارات الهارنس: متوقع 19 · اتسجّل 18 · ناقص 1**
 
 ### mResumedActivity في آخر الرن
 ```
@@ -31,26 +107,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at ie.run(:com.google.android.gms.dynamite_cronetdynamite@231818047@23.18.18 (190800-0):4)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	... 6 more
-01-01 22:35:33.603  5599  5643 W GLSUser : Caused by: dzfz: Protocol message contained an invalid tag (zero).
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzdb.k(:com.google.android.gms@231818047@23.18.18 (190800-535401451):13)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzha.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):47)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzha.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):45)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzfd.A(:com.google.android.gms@231818047@23.18.18 (190800-535401451):2)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzex.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzcx.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzcx.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at dzcx.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at avwn.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	at avwn.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
-01-01 22:35:33.603  5599  5643 W GLSUser : 	... 9 more
-01-01 22:35:33.606  5599 16304 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.auth.account.be.legacy.AuthCronService finished executing. cause:4 result: 3 elapsed_millis: 232 uptime_millis: 232 exec_start_elapsed_seconds: 1315 [CONTEXT service_id=218 ]
-01-01 22:35:34.159 13126 15496 D TrafficStats: tagSocket(88) with statsTag=0xf0, statsUid=-1
-01-01 22:35:34.806 13126 15496 D TrafficStats: tagSocket(88) with statsTag=0xf0, statsUid=-1
-01-01 22:35:34.808 13126 15496 D TrafficStats: tagSocket(88) with statsTag=0xf0, statsUid=-1
-01-01 22:35:34.809 13126 15496 D TrafficStats: tagSocket(88) with statsTag=0xf0, statsUid=-1
-01-01 22:35:35.149     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16736 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:14:15.909   336 16621 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-02 10:14:15.971   336 16622 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-02 10:14:15.971   336 16622 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-02 10:14:16.634   336 16627 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-02 10:14:16.634   336 16629 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-02 10:14:16.634   336 16629 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39756c10
+01-02 10:14:16.634   336 16629 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:14:16.635   336 16628 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:14:16.635   336 16628 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39752650
+01-02 10:14:16.635   336 16628 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:14:16.890   833   833 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-02 10:14:17.180  5412 16558 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 1240677]
+01-02 10:14:17.182  5412 16558 E WakeLock: GCM_HB_ALARM release without a matched acquire!
+01-02 10:14:17.601   522   766 D ConnectivityService: releasing NetworkRequest [ REQUEST id=199, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ] (release request)
+01-02 10:14:17.602   522   766 I ConnectivityService: Update capabilities for net 101 : -FOREGROUND
+01-02 10:14:17.603   336   366 I netd    : networkSetPermissionForNetwork(101, 1) <1.73ms>
+--------- beginning of kernel
+01-02 10:14:17.863     0     0 W debug_low_async_space_locked: 22 callbacks suppressed
+01-02 10:14:17.863     0     0 I binder_alloc: 1701: pid 522 spamming oneway? 2037 buffers allocated for a total size of 492592
+01-02 10:14:17.864     0     0 I logd    : logdr: UID=2000 GID=2000 PID=16630 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -61,8 +137,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1028ms
-- أبطأ الشاشات: qibla 24ث · afkar_mutallim 21ث · prayer 17ث · chemistry 17ث · whiteboard 17ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=8.99 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=11.
+- أبطأ الشاشات: afkar_mutallim 18ث · study_dictionary 17ث · prayer 17ث · study_tools 17ث · study_irab 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -81,14 +157,19 @@
 | dictionary | OK | ابحث عن كلمة إنجليزية أو عربية... / عدد الكلمات المتاحة: ٦٤٥٣ / 3D printing / الطباعة ثلاثية الأبعاد |
 | numbers | OK | الأرقام بالإنجليزية (من ١ إلى ١٬٠٠٠٬٠٠٠) / تعلم كتابة، نطق، وترجمة جميع الأرقام حتى مليون / اكتب أي رقم (مثال: 54321)... |
 | documents | OK | (بدون علامة محددة) · PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز |
-| brain_games | OK | 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة ⁦1 / 10⁩ / ❤️ |
+| brain_games | OK | 🧠 تحدي ألغاز التفكير والفيزياء / ♟️ شطرنج المحترفين والألغاز / المرحلة ⁦١ / ١٠⁩ / ❤️ |
 | chess | OK | ضد البوتات والكمبيوتر 🤖 / بنك الـ 1000 لغز 🧩 / شخصان على نفس الجهاز 👥 / 🥋 |
 | habits | OK | 🌱 / اختار عادة، ظبط أيامها ومعادها، وهي هتبقى مهمة متكررة في «يومي» — ومعاها تذكير. / مذاكرة / 📚 |
 | memory_book | OK | مكتبتك الدراسية والمستندات المعالجة / إضافة كتاب / كتاب طرق الحفظ (الأصلي) / كيف تتذكر كل ما تذاكره |
 | idea_vault | OK | 0 / الإجمالي / 0 / قيد التنفيذ |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 38** · كل ملفات PNG: 38 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+**متوقع 19 · اتسجّل 18 · ناقص 1**
+**ناقص:** ai
+
+**صور سليمة على القرص (>٥ ك.ب): 54** · كل ملفات PNG: 54 · الصفوف: 22 · صفوف OK بلا ملف: 4 · فيها مشكلة: 4
+
+**مسارات الهارنس: متوقع 19 · اتسجّل 18 · ناقص 1**
 
 ### mResumedActivity في آخر الرن
 ```
@@ -96,26 +177,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 22:43:48.625 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
+01-02 10:22:27.392   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
 --------- beginning of kernel
-01-01 22:43:49.171     0     0 I init    : Untracked pid 21590 exited with status 127
-01-01 22:43:49.172     0     0 I init    : Untracked pid 21590 did not have an associated service entry and will not be reaped
-01-01 22:43:49.015   334 21601 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 2000 0}
-01-01 22:43:49.016   334 21602 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 22:43:49.016   334 21603 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 22:43:49.017 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:49.162   334 21602 I resolv  : res_nsend: used send_dg 104 terrno: 0
-01-01 22:43:49.162   334 21602 I resolv  : doQuery: rcode=0, ancount=2, return value=104
-01-01 22:43:49.174   334 21603 I resolv  : res_nsend: used send_dg 92 terrno: 0
-01-01 22:43:49.174   334 21603 I resolv  : doQuery: rcode=0, ancount=2, return value=92
-01-01 22:43:49.313 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:49.961 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:49.963 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:49.964 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:50.466 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:51.114 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:51.762 18155 18184 D TrafficStats: tagSocket(94) with statsTag=0xffffffff, statsUid=-1
-01-01 22:43:52.557     0     0 I logd    : logdr: UID=2000 GID=2000 PID=21609 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+01-02 10:22:28.504     0     0 I init    : Untracked pid 21528 exited with status 127
+01-02 10:22:28.506     0     0 I init    : Untracked pid 21528 did not have an associated service entry and will not be reaped
+01-02 10:22:28.288   336 21539 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 2000 0}
+01-02 10:22:28.288   336 21540 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:22:28.288   336 21541 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-02 10:22:28.387   336 21541 I resolv  : res_nsend: used send_dg 92 terrno: 0
+01-02 10:22:28.387   336 21541 I resolv  : doQuery: rcode=0, ancount=2, return value=92
+01-02 10:22:28.410   336 21540 I resolv  : res_nsend: used send_dg 104 terrno: 0
+01-02 10:22:28.410   336 21540 I resolv  : doQuery: rcode=0, ancount=2, return value=104
+01-02 10:22:28.936   336 21542 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
+01-02 10:22:28.936   336 21544 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-02 10:22:28.936   336 21544 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39756c10
+01-02 10:22:28.936   336 21544 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:22:28.936   336 21543 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:22:28.936   336 21543 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39752650
+01-02 10:22:28.936   336 21543 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:22:29.702   833   833 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+01-02 10:22:30.305     0     0 I logd    : logdr: UID=2000 GID=2000 PID=21549 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
 ```
 
 ### crash buffer: فاضي
@@ -126,8 +207,8 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1005ms
-- أبطأ الشاشات: chess 17ث · study_gpa 17ث · quran_audio 17ث · quran 17ث · idea_vault 17ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=9.90 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=10.
+- أبطأ الشاشات: chess 17ث · study_gpa 17ث · quran_audio 17ث · quran 17ث · fahim_whiteboard 17ث
 | الشاشة | الحالة | ملاحظة |
 |---|---|---|
 | login | SKIP | الشاشة اللي ظهرت مش شاشة دخول — مفيش لقطة: مُتعلِّم / طريقك نحو مستقبل أفضل / مرحبًا بك يا أحمد محمود |
@@ -143,16 +224,21 @@
 | app_widgets | OK | ويدجتس للشاشة الرئيسية / اختار اللي يناسبك ودوس «ضيف» — هيتحط على شاشة موبايلك على طول. / ركز / اسأل فهيم |
 | onboarding | STUCK | الشاشة ما اتغيّرتش بعد محاولتين (مفيش علامة «أهلًا بك في متعلم ✨») |
 | exam_simulator | OK | لسه مفيش ورقة امتحان / ارفع ملف PDF لدرس أو فصل أو اكتب المواضيع، وهيطلعلك امتحان حقيقي متقسّم بالنوع مع نموذج إجابة ومخ |
-| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.221450@example.com / تذكرني |
+| login | OK | أهلًا بعودتك / سجّل الدخول للمتابعة / qa.screens.095533@example.com / تذكرني |
 | register | OK | إنشاء حساب جديد / ابدأ رحلتك التعليمية مع متعلم / المرحلة الدراسية / الثانوية العامة |
 | feedback | OK | مشكلة أو اقتراح / قول لنا المشكلة اللي قابلتك أو الفكرة اللي عندك، ورسالتك توصل للمطور. / مشكلة / اقتراح |
 | subscription | OK | الباقات والاشتراك / الباقة المجانية / المتاحة الآن للجميع / الحالية |
 | privacy | OK | سياسة الخصوصية / سارية من ٢٥ ديسمبر ٢٠٢٦ / مين إحنا وإزاي تتواصل معانا / تطبيق «متعلم» أداة مذاكرة لطلبة المدارس والجامع |
-| widget_tasks | NOT_ADDED | الودجت ما بانش على الهوم سكرين · Fri, Jan 1 / Phone / Messages / Gmail · هوم سكرين — الودجت ما بانش |
+| widget_tasks | NOT_ADDED | الودجت ما بانش على الهوم سكرين · Sat, Jan 2 / Phone / Messages / Gmail · هوم سكرين — الودجت ما بانش |
 | pdf_tabs_end | OK | PDF / افتح ملف PDF / أو اختر أداة / استيراد ملف من الجهاز · الشريط مسحوب لآخره (y=866) |
 | rooms | SKIP_SERVER | السيرفر مش متاح — قاعة التحديات ما اتصورتش. ده مش عيب في التطبيق. |
 
-**صور سليمة على القرص (>٥ ك.ب): 54** · كل ملفات PNG: 54 · الصفوف: 21 · صفوف OK بلا ملف: 6 · فيها مشكلة: 6
+**متوقع 16 · اتسجّل 14 · ناقص 2**
+**ناقص:** app_diagnostics، onboarding
+
+**صور سليمة على القرص (>٥ ك.ب): 70** · كل ملفات PNG: 70 · الصفوف: 21 · صفوف OK بلا ملف: 6 · فيها مشكلة: 6
+
+**مسارات الهارنس: متوقع 16 · اتسجّل 14 · ناقص 2**
 
 ### mResumedActivity في آخر الرن
 ```
@@ -160,26 +246,26 @@
 ```
 ### آخر ٢٠ سطر من logcat
 ```
-01-01 22:52:17.426  1801  2896 I A       : beginBinderSession(): calling binder
-01-01 22:52:17.426  1693  2356 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+01-02 10:30:52.521  1690  1690 I A       : Creating pss binder().
+01-02 10:30:52.522  1608  2321 I NgaEntryPointEventSendr: State changed: Disconnected => Connecting
+01-02 10:30:52.522  1608  2321 I NgaEntryPointEventSendr: onServiceConnected
+01-02 10:30:52.522  1690  8046 I A       : Calling beginBinderSession().
+01-02 10:30:52.523  1690  8046 I A       : beginBinderSession(): calling binder
+01-02 10:30:52.523  1608  2321 I NgaEntryPointEventSendr: State changed: Connecting => Ready
+01-02 10:30:52.523  1608  2291 I A       : Successfully initialized all components
+01-02 10:30:52.537   336 26429 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
 --------- beginning of system
-01-01 22:52:17.428   519   909 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
-01-01 22:52:17.434  1801  2564 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
-01-01 22:52:17.435  1801 24115 I PBSessionCacheImpl: Deleted sessionId[7922680608159327] from persistence.
-01-01 22:52:17.436  1693  2372 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
-01-01 22:52:17.437  1801  2564 W SearchServiceCore: Abort, client detached.
-01-01 22:52:18.023 23032 23105 D TrafficStats: tagSocket(201) with statsTag=0x5c, statsUid=-1
-01-01 22:52:18.024 23032 23105 D TrafficStats: tagSocket(201) with statsTag=0x5c, statsUid=-1
-01-01 22:52:18.025 23032 23105 D TrafficStats: tagSocket(201) with statsTag=0x5c, statsUid=-1
-01-01 22:52:18.528   334 26539 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10192 0}
-01-01 22:52:18.528   334 26541 I resolv  : res_nmkquery: (QUERY, IN, A)
-01-01 22:52:18.528   334 26541 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79c8e522b9b0
-01-01 22:52:18.528   334 26541 I resolv  : doQuery: rcode=0, ancount=3, return value=88
-01-01 22:52:18.528   334 26540 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
-01-01 22:52:18.528   334 26540 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x79ca5522c7d0
-01-01 22:52:18.529   334 26540 I resolv  : doQuery: rcode=0, ancount=3, return value=124
-01-01 22:52:18.529 23032 23105 D TrafficStats: tagSocket(201) with statsTag=0x5c, statsUid=-1
-01-01 22:52:19.177 23032 23105 D TrafficStats: tagSocket(201) with statsTag=0x5c, statsUid=-1
+01-02 10:30:52.537   522   539 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+01-02 10:30:52.555  1608  2291 I NgaEntryPointEventSendr: State changed: Ready => Disconnected (onOpaDisconnected)
+01-02 10:30:52.556  1690  2508 W A       : UiCallbackStub-onGenericEvent[ServiceEvent = 60] task was not run. Callback from Service received after client was disposed.
+01-02 10:30:52.556  1690 26179 I PBSessionCacheImpl: Deleted sessionId[7434497487478300] from persistence.
+01-02 10:30:52.557  1690  2508 W SearchServiceCore: Abort, client detached.
+01-02 10:30:52.560   336 26431 I resolv  : res_nmkquery: (QUERY, IN, A)
+01-02 10:30:52.560   336 26431 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39756c10
+01-02 10:30:52.560   336 26431 I resolv  : doQuery: rcode=3, ancount=0, return value=98
+01-02 10:30:52.561   336 26430 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+01-02 10:30:52.561   336 26430 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x782c39752650
+01-02 10:30:52.561   336 26430 I resolv  : doQuery: rcode=3, ancount=0, return value=98
 ```
 
 ### crash buffer: فاضي
@@ -190,5 +276,5 @@
 - نت/proxy: rc=0 null
 - نت/nc: rc=0 NC_OK
 - نت/dns: rc=0 [init.svc.mdnsd]: [running]
-- نت/ping: rc=1 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.  --- 8.8.8.8 ping statistics --- 2 packets transmitted, 0 received, 100% packet loss, time 1009ms
-- أبطأ الشاشات: login 19ث · addons 17ث · exam_simulator 17ث · register 17ث · app_theme 17ث
+- نت/ping: rc=0 PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data. 64 bytes from 8.8.8.8: icmp_seq=1 ttl=255 time=9.38 ms 64 bytes from 8.8.8.8: icmp_seq=2 ttl=255 time=10.
+- أبطأ الشاشات: login 19ث · exam_simulator 17ث · addons 17ث · register 17ث · notification_reliability_check 17ث
