@@ -1304,6 +1304,15 @@ def main():
                     ok_on_disk += 1
             fixed.append((r, st, nt))
         rows[:] = fixed
+        # ——— بوابة التغطية: كل مسار متوقع لازم يتسجّل OK، وإلا الرن يفشل ———
+        seen_ok = set(r for r, st, nt in rows if st == "OK")
+        expected_routes = batch_routes
+        missing_routes = [r for r in expected_routes if r not in seen_ok]
+        captured_routes = len(expected_routes) - len(missing_routes)
+        Q.note("متوقع %d · اتسجّل %d · ناقص %d" % (len(expected_routes), captured_routes, len(missing_routes)))
+        if missing_routes:
+            Q.note("المسارات الناقصة: " + ", ".join(missing_routes))
+
         lines = ["| الشاشة | الحالة | ملاحظة |", "|---|---|---|"]
         _diag_head = True
         for r, s, n in rows:
@@ -1311,6 +1320,11 @@ def main():
         bad = [r for r in rows if r[1] != "OK"]
         dialogs = [r for r in rows if r[1] in ("BAD", "DIALOG", "DUPLICATE", "STALL", "STUCK")]
         dialog_gate = bool(dialogs)
+        lines.append("")
+        lines.append("**متوقع %d · اتسجّل %d · ناقص %d**" % (len(expected_routes), captured_routes, len(missing_routes)))
+        if missing_routes:
+            lines.append("**ناقص:** " + "، ".join(missing_routes))
+
         lines.append("")
         try:
             n_png = len([f for f in os.listdir(Q.OUT) if f.lower().endswith(".png")])
@@ -1378,13 +1392,16 @@ def main():
         Q.note("التقرير: %s" % p)
         for line in lines:
             Q.note(line)
-        if dialog_gate:
+        if dialog_gate or missing_routes or STALL[0] is not None:
             if STALL[0] is not None:
                 Q.note("فشل: الهارنس وقف على %s — الشاشة: %s"
                        % (STALL[0][0], STALL[0][1]))
             Q.note("فشل: %d من %d صورة مش صالحة — BAD أو DUPLICATE (%s)"
                    % (len(dialogs), len(rows), ", ".join(r[0] for r in dialogs[:12])))
             exit_code = 1
+            if missing_routes:
+                Q.note("فشل: %d مسار من %d مش متسجل (%s)" % (len(missing_routes), len(expected_routes), ", ".join(missing_routes[:12])))
+
         # بوّابة الفشل: أي صف مش OK بيفشّل الرن — مش بس BAD/DUPLICATE/STALL.
         # كان FAIL وCRASH وNOT_OPEN وEMPTY بيعدّوا والرن يقول «ناجح».
         # الاستثناء الوحيد: SKIP وSKIP_SERVER (شروط بيئة مش عيب شاشة).
