@@ -681,7 +681,7 @@ fun DownloadNewSurahsSection(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text("سورة ${sInfo.nameAr}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text("${sInfo.numberOfAyahs} آية • ${sInfo.revelationType}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${arabicDigits(sInfo.numberOfAyahs)} آية • ${sInfo.revelationType}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
 

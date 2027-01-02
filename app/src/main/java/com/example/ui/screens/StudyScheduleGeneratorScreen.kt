@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.ai.*
 import com.example.ui.MainViewModel
 import com.example.data.prayer.arabicDigits
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1168,7 +1169,7 @@ fun GeneratedPlanTab(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(if (isEnglish) "Total Hours" else "إجمالي الساعات", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("${plan.totalEstimatedStudyHours} س", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("${arabicDigits(plan.totalEstimatedStudyHours.roundToInt())} س", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
 

@@ -112,7 +112,8 @@ fun UpcomingTasksPreview(
                                     ) {
                                         Icon(
                                             Icons.Default.Check,
-                                            contentDescription = null,
+                                            // قارئ الشاشة كان بيقول «زر» بلا معنى — الوصف بقى اسم المهمة.
+                                            contentDescription = "علّم «${task.title}» كمنتهية",
                                             tint = MaterialTheme.colorScheme.outline,
                                             modifier = Modifier.size(18.dp)
                                         )
