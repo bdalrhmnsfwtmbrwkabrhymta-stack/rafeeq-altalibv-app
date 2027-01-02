@@ -1,0 +1,28 @@
+name: compile-check-8788
+# كومپايل سريع للتحقق من دفعات 87+88 — يتشال بعد الرن
+on:
+  push:
+    branches: [audit-15day]
+    paths:
+      - '.github/workflows/compile-check-8788.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Compile Kotlin (debug)
+        run: ./gradlew :app:compileDebugKotlin --no-daemon --stacktrace
