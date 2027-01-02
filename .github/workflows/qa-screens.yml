@@ -3,196 +3,197 @@ name: qa-screens
 # يفتح كل وجهة في التطبيق على المحاكي ويصوّرها — التسليم بيتطلب صورة لكل شاشة.
 # بيشتغل على نفس الـAPK اللي في الـrelease (مش بناء جديد).
 on:
- push:
- branches: [audit-15day, play-store]
- paths:
- - '.github/workflows/qa-screens.yml'
- # أي تعديل في سكربت اللقطات نفسه لازم يشغّل الرن — وإلا بنعدّل
- # السكربت ونفتكر إننا جربناه وهو ما اشتغلش.
- - 'tools/qa_screens.py'
- workflow_dispatch:
- inputs:
- version_code:
- description: 'versionCode للتسليم (افتراضي 1006 زي deliver-release)'
- required: false
- default: '1006'
- version_name:
- description: 'versionName للتسليم (افتراضي 3.10.8 زي deliver-release)'
- required: false
- default: '3.10.8'
- apk_url:
- description: 'رابط الـAPK'
- required: false
- default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk'
+  push:
+    branches: [audit-15day, play-store]
+    paths:
+      - '.github/workflows/qa-screens.yml'
+      # أي تعديل في سكربت اللقطات نفسه لازم يشغّل الرن — وإلا بنعدّل
+      # السكربت ونفتكر إننا جربناه وهو ما اشتغلش.
+      - 'tools/qa_screens.py'
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'versionCode للتسليم (افتراضي 1006 زي deliver-release)'
+        required: false
+        default: '1006'
+      version_name:
+        description: 'versionName للتسليم (افتراضي 3.10.8 زي deliver-release)'
+        required: false
+        default: '3.10.8'
+      apk_url:
+        description: 'رابط الـAPK'
+        required: false
+        default: 'https://github.com/bdalrhmnsfwtmbrwkabrhymta-stack/rafeeq-altalibv-app/releases/download/store-c390db89-995/mutaalim-store-995-c390db89.apk'
 
 permissions:
- contents: write
+  contents: write
 
 concurrency:
- group: qa-screens
- cancel-in-progress: false
+  group: qa-screens
+  cancel-in-progress: false
 
 jobs:
- screens:
- runs-on: ubuntu-latest
- timeout-minutes: 60
- # من غير السطرين دول build.gradle.kts بيقع على القيم الاحتياطية
- # وبيطلع «الإصدار 2.1» على اللقطات بدل نسخة التسليم.
- env:
- MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1006' }}
- MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.8' }}
- steps:
- - uses: actions/checkout@v4
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # من غير السطرين دول build.gradle.kts بيقع على القيم الاحتياطية
+    # وبيطلع «الإصدار 2.1» على اللقطات بدل نسخة التسليم.
+    env:
+      MUTAALIM_VERSION_CODE: ${{ github.event.inputs.version_code || '1006' }}
+      MUTAALIM_VERSION_NAME: ${{ github.event.inputs.version_name || '3.10.8' }}
+    steps:
+      - uses: actions/checkout@v4
 
- - name: جهّز مجلدات اللقطات واللوجات
- # خطوة النشر بـif: always()، لكن لو البناء فشل قبل المشي مفيش ملفات
- # أصلًا فالنشر بيقول «No files were found». بننشئهم فاضيين هنا عشان
- # كل رن يسيب أثر مقروء، حتى لو ما وصلش للمشي.
- run: |
- set -euo pipefail
- mkdir -p screens screens_firstrun
- : > screens.log
- : > screens_firstrun.log
- ls -la screens screens_firstrun screens.log screens_firstrun.log
+      - name: جهّز مجلدات اللقطات واللوجات
+        # خطوة النشر بـif: always()، لكن لو البناء فشل قبل المشي مفيش ملفات
+        # أصلًا فالنشر بيقول «No files were found». بننشئهم فاضيين هنا عشان
+        # كل رن يسيب أثر مقروء، حتى لو ما وصلش للمشي.
+        run: |
+          set -euo pipefail
+          mkdir -p screens screens_firstrun
+          : > screens.log
+          : > screens_firstrun.log
+          ls -la screens screens_firstrun screens.log screens_firstrun.log
 
- - uses: actions/setup-java@v4
- with:
- distribution: temurin
- java-version: "17"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
- - name: السيرفر متاح؟ (بيسجّل الحالة، مش بيوقف الرن)
- # القاعدة: أي رن بيرجع نتيجة كاذبة أسوأ من رن بيقول إنه مش قادر.
- # بس ٧٠ شاشة من الـ٧٤ **مش محتاجة سيرفر اللابتوب** — القاعة بس هي
- # اللي بتتكلم معاه عبر Tailscale Funnel. فبدل ما نلغي الرن كله لو
- # الراوتر مفصول، بنسجّل الحالة ونتخطى القاعة ونقولها بصراحة.
- run: |
- set -uo pipefail
- URL="https://2009.tail8bfb3b.ts.net/health"
- OK=false
- for i in 1 2 3; do
- CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL" || echo 000)
- echo "محاولة $i: $URL → HTTP $CODE"
- if [ "$CODE" = "200" ]; then OK=true; break; fi
- sleep 10
- done
- echo "SERVER_OK=$OK" >> "$GITHUB_ENV"
- if [ "$OK" = "true" ]; then
- echo "::notice::السيرفر متاح — القاعة هتتصور"
- else
- echo "::warning::السيرفر مش متاح — القاعة هتتخطى (SKIP_SERVER) ومش هتتحسب فشل"
- fi
+      - name: السيرفر متاح؟ (بيسجّل الحالة، مش بيوقف الرن)
+        # القاعدة: أي رن بيرجع نتيجة كاذبة أسوأ من رن بيقول إنه مش قادر.
+        # بس ٧٠ شاشة من الـ٧٤ **مش محتاجة سيرفر اللابتوب** — القاعة بس هي
+        # اللي بتتكلم معاه عبر Tailscale Funnel. فبدل ما نلغي الرن كله لو
+        # الراوتر مفصول، بنسجّل الحالة ونتخطى القاعة ونقولها بصراحة.
+        run: |
+          set -uo pipefail
+          URL="https://2009.tail8bfb3b.ts.net/health"
+          OK=false
+          for i in 1 2 3; do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL" || echo 000)
+            echo "محاولة $i: $URL → HTTP $CODE"
+            if [ "$CODE" = "200" ]; then OK=true; break; fi
+            sleep 10
+          done
+          echo "SERVER_OK=$OK" >> "$GITHUB_ENV"
+          if [ "$OK" = "true" ]; then
+            echo "::notice::السيرفر متاح — القاعة هتتصور"
+          else
+            echo "::warning::السيرفر مش متاح — القاعة هتتخطى (SKIP_SERVER) ومش هتتحسب فشل"
+          fi
 
- # نسخة اللقطات = نسخة التسليم نفسها: \`assembleRelease -Pscreenshots=true\`.
- # كانت بتنزّل APK جاهز من release، وده كان بيصور نسخة المتجر — ودي بتتشال
- # منها assets/curriculum وملفات النطق، فالصور كانت بتطلع على نسخة ناقصة.
- - uses: gradle/actions/setup-gradle@v4
- with:
- gradle-version: '9.3.1'
- - name: Restore the upload keystore
- env:
- KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
- run: |
- set -euo pipefail
- printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
- echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
- - name: Build the delivery APK in screenshots mode
- env:
- STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
- KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
- KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
- run: |
- set -o pipefail
- gradle :app:assembleRelease -Pscreenshots=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/screens-build.log
- SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
- cp "$SRC" app-under-test.apk
- ls -la app-under-test.apk
- sha256sum app-under-test.apk
- unzip -l app-under-test.apk | grep -q 'assets/curriculum/' \
- && echo "::notice::منهج الوزارة موجود في نسخة اللقطات" \
- || echo "::warning::assets/curriculum مش موجود في نسخة اللقطات"
+      # نسخة اللقطات = نسخة التسليم نفسها: `assembleRelease -Pscreenshots=true`.
+      # كانت بتنزّل APK جاهز من release، وده كان بيصور نسخة المتجر — ودي بتتشال
+      # منها assets/curriculum وملفات النطق، فالصور كانت بتطلع على نسخة ناقصة.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Restore the upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+      - name: Build the delivery APK in screenshots mode
+        env:
+          STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease -Pscreenshots=true --stacktrace --no-daemon --no-configuration-cache 2>&1 | tee /tmp/screens-build.log
+          SRC="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          cp "$SRC" app-under-test.apk
+          ls -la app-under-test.apk
+          sha256sum app-under-test.apk
+          unzip -l app-under-test.apk | grep -q 'assets/curriculum/' \
+            && echo "::notice::منهج الوزارة موجود في نسخة اللقطات" \
+            || echo "::warning::assets/curriculum مش موجود في نسخة اللقطات"
 
- - name: Enable KVM
- # من غيره الإيموليتور بيسقط على محاكاة برمجية وما بيقلعش في الوقت —
- # ده اللي حصل في رن 52781700556: "Timeout waiting for emulator to boot"
- # بعد 15m53s. نفس الخطوة موجودة في call-proof و store-release وشغالة.
- run: |
- echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
- sudo udevadm control --reload-rules
- sudo udevadm trigger --name-match=kvm
- ls -l /dev/kvm
+      - name: Enable KVM
+        # من غيره الإيموليتور بيسقط على محاكاة برمجية وما بيقلعش في الوقت —
+        # ده اللي حصل في رن 52781700556: "Timeout waiting for emulator to boot"
+        # بعد 15m53s. نفس الخطوة موجودة في call-proof و store-release وشغالة.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
 
- - name: Walk every screen
- uses: reactivecircus/android-emulator-runner@v2
- with:
- api-level: 34
- target: google_apis
- arch: x86_64
- profile: Nexus 5X
- disable-animations: false
- emulator-boot-timeout: 1200
- script: |
- set +e
- adb wait-for-device
- adb install -r app-under-test.apk || true
- adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
- adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
- adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
- adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
- adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp SCHEDULE_EXACT_ALARM allow || true
- adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp IGNORE_BATTERY_OPTIMIZATION allow || true
- # سطر واحد مقصود: android-emulator-runner بينفّذ السكربت سطر سطر بـ\`sh -c\`،
- # فمتغيرات زي rc بتضيع بين السطور والخطوة اللي بعدها مش بتشوفها.
- # كل السيناريوهين جوّه bash -c واحد عشان الحالة تفضل.
- bash -c 'rc=0; STAMP=$(date +%H%M%S); EMAIL="qa.screens.$STAMP@example.com"; PW="QaTest!$STAMP"; for b in 0 1 2 3; do echo "===== BATCH $b START ====="; timeout 1200 python3 -u tools/qa_screens.py --out screens --repo . --batch $b --batches 4 --email "$EMAIL" --password "$PW" 2>&1 | tee -a screens.log; rcb=${PIPESTATUS[0]}; echo "===== BATCH $b (rc=$rcb) ====="; if [ "$rcb" != "0" ]; then rc=$rcb; fi; done; ls -la screens/screens_report_b*.txt || true; cat screens/screens_report_b0.txt screens/screens_report_b1.txt screens/screens_report_b2.txt screens/screens_report_b3.txt > screens/screens_report.txt 2>/dev/null || true; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 600 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run 2>&1 | tee -a screens_firstrun.log; rc2=${PIPESTATUS[0]}; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
+      - name: Walk every screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X
+          disable-animations: false
+          emulator-boot-timeout: 1200
+          script: |
+            set +e
+            adb wait-for-device
+            adb install -r app-under-test.apk || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_FINE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.ACCESS_COARSE_LOCATION || true
+            adb shell pm grant com.aistudio.rafiqaltalib.app.tlzqbp android.permission.RECORD_AUDIO || true
+            adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp SCHEDULE_EXACT_ALARM allow || true
+            adb shell cmd appops set com.aistudio.rafiqaltalib.app.tlzqbp IGNORE_BATTERY_OPTIMIZATION allow || true
+            # سطر واحد مقصود: android-emulator-runner بينفّذ السكربت سطر سطر بـ`sh -c`،
+            # فمتغيرات زي rc بتضيع بين السطور والخطوة اللي بعدها مش بتشوفها.
+            # كل السيناريوهين جوّه bash -c واحد عشان الحالة تفضل.
+            bash -c 'rc=0; STAMP=$(date +%H%M%S); EMAIL="qa.screens.$STAMP@example.com"; PW="QaTest!$STAMP"; for b in 0 1 2 3; do echo "===== BATCH $b START ====="; timeout 1200 python3 -u tools/qa_screens.py --out screens --repo . --batch $b --batches 4 --email "$EMAIL" --password "$PW" 2>&1 | tee -a screens.log; rcb=${PIPESTATUS[0]}; echo "===== BATCH $b (rc=$rcb) ====="; if [ "$rcb" != "0" ]; then rc=$rcb; fi; done; ls -la screens/screens_report_b*.txt || true; cat screens/screens_report_b0.txt screens/screens_report_b1.txt screens/screens_report_b2.txt screens/screens_report_b3.txt > screens/screens_report.txt 2>/dev/null || true; echo "===== SCREENS (rc=$rc) ====="; tail -150 screens.log; cat screens/screens_report.txt 2>/dev/null || echo "NO REPORT FILE"; echo "===== FIRST RUN START ====="; timeout 600 python3 -u tools/qa_screens.py --out screens_firstrun --repo . --first-run 2>&1 | tee -a screens_firstrun.log; rc2=${PIPESTATUS[0]}; echo "===== FIRST RUN (rc=$rc2) ====="; tail -150 screens_firstrun.log; cat screens_firstrun/screens_report.txt 2>/dev/null || echo "NO FIRST-RUN REPORT"; ls -la screens_firstrun 2>/dev/null | head -10; echo "===== END (screens=$rc firstrun=$rc2) ====="; if [ "$rc" != "0" ]; then exit "$rc"; fi; exit "$rc2"'
 
- - name: Upload the screenshots
- if: always()
- uses: actions/upload-artifact@v4
- with:
- name: screens
- path: |
- screens
- screens_firstrun
- screens.log
- if-no-files-found: warn
 
- - name: Publish the screens and the log to qa-evidence
- # بننشر الأول وبعدين نبوّب. النسخة اللي قبل كده كانت بتبوّب قبل النشر،
- # فرن فاشل ما كانش بيسيب ولا لوج — وده اللي خلانا مش عارفين نقرا رن ١٠.
- if: always()
- env:
- GITHUB_TOKEN: ${{ github.token }}
- run: |
- set -uo pipefail
- N=$(ls screens/*.png 2>/dev/null | wc -l | tr -d ' ')
- echo "لقطات محلية: $N"
- BRANCH=qa-evidence
- URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
- git config --global user.name "qa-screens"
- git config --global user.email "qa-screens@users.noreply.github.com"
- rm -rf /tmp/ev && mkdir -p /tmp/ev
- if git clone -q --depth 1 -b "$BRANCH" "$URL" /tmp/ev; then
- echo "clone $BRANCH ok"
- else
- echo "الفرع $BRANCH مش موجود — بنعمله"
- rm -rf /tmp/ev && git clone -q --depth 1 "$URL" /tmp/ev
- ( cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . ) || true
- fi
- rm -rf /tmp/ev/screens && mkdir -p /tmp/ev/screens
- cp screens/*.png /tmp/ev/screens/ 2>/dev/null || true
- cp screens/screens_report.txt /tmp/ev/screens/ 2>/dev/null || true
- cp screens.log /tmp/ev/screens.log 2>/dev/null || true
- cp screens_firstrun.log /tmp/ev/screens_firstrun.log 2>/dev/null || true
- cd /tmp/ev
- git add -f screens screens.log
- [ -d screens_firstrun ] && git add -f screens_firstrun screens_firstrun.log || true
- git commit -q -m "screens ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new to commit"
- git push -q origin "HEAD:$BRANCH"
- git fetch -q origin "$BRANCH"
- CHECK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c '^screens/.*\.png$' || true)
- LOGOK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c 'screens.log' || true)
- echo "على الريموت: $CHECK صورة · لوج=$LOGOK"
- if [ "$N" -lt 40 ] || [ "$CHECK" -lt 40 ] || [ "$LOGOK" -lt 1 ]; then
- echo "::error::مفيش دليل كفاية — محلي=$N ريموت=$CHECK لوج=$LOGOK"
- exit 1
- fi
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: |
+            screens
+            screens_firstrun
+            screens.log
+          if-no-files-found: warn
+
+      - name: Publish the screens and the log to qa-evidence
+        # بننشر الأول وبعدين نبوّب. النسخة اللي قبل كده كانت بتبوّب قبل النشر،
+        # فرن فاشل ما كانش بيسيب ولا لوج — وده اللي خلانا مش عارفين نقرا رن ١٠.
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          N=$(ls screens/*.png 2>/dev/null | wc -l | tr -d ' ')
+          echo "لقطات محلية: $N"
+          BRANCH=qa-evidence
+          URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config --global user.name "qa-screens"
+          git config --global user.email "qa-screens@users.noreply.github.com"
+          rm -rf /tmp/ev && mkdir -p /tmp/ev
+          if git clone -q --depth 1 -b "$BRANCH" "$URL" /tmp/ev; then
+            echo "clone $BRANCH ok"
+          else
+            echo "الفرع $BRANCH مش موجود — بنعمله"
+            rm -rf /tmp/ev && git clone -q --depth 1 "$URL" /tmp/ev
+            ( cd /tmp/ev && git checkout -q --orphan "$BRANCH" && git rm -rq --cached . ) || true
+          fi
+          rm -rf /tmp/ev/screens && mkdir -p /tmp/ev/screens
+          cp screens/*.png /tmp/ev/screens/ 2>/dev/null || true
+          cp screens/screens_report.txt /tmp/ev/screens/ 2>/dev/null || true
+          cp screens.log /tmp/ev/screens.log 2>/dev/null || true
+          cp screens_firstrun.log /tmp/ev/screens_firstrun.log 2>/dev/null || true
+          cd /tmp/ev
+          git add -f screens screens.log
+          [ -d screens_firstrun ] && git add -f screens_firstrun screens_firstrun.log || true
+          git commit -q -m "screens ${GITHUB_SHA::8} — ${N} صورة" || echo "nothing new to commit"
+          git push -q origin "HEAD:$BRANCH"
+          git fetch -q origin "$BRANCH"
+          CHECK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c '^screens/.*\.png$' || true)
+          LOGOK=$(git ls-tree -r --name-only FETCH_HEAD | grep -c 'screens.log' || true)
+          echo "على الريموت: $CHECK صورة · لوج=$LOGOK"
+          if [ "$N" -lt 40 ] || [ "$CHECK" -lt 40 ] || [ "$LOGOK" -lt 1 ]; then
+            echo "::error::مفيش دليل كفاية — محلي=$N ريموت=$CHECK لوج=$LOGOK"
+            exit 1
+          fi
