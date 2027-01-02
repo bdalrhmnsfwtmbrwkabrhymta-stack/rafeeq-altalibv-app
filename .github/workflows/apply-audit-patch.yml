@@ -1,5 +1,7 @@
 name: apply-audit-patch
 on:
+  push:
+    branches: [audit-15day]
   workflow_dispatch:
 permissions:
   contents: write
