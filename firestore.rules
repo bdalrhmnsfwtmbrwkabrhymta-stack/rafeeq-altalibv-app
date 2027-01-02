@@ -16,6 +16,28 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------
+    // Leaderboard — «المتصدرين»
+    // ---------------------------------------------------------
+    // الطالب بيكتب الاسم اللي عايز يظهر بيه (nickname) ونقطه بس.
+    // ممنوع: اسم جوجل الحقيقي · إيميل · تليفون · صف · صورة · أي حقل تاني.
+    // الاسم الافتراضي «طالب» بيتحدد في التطبيق، مش هنا.
+    match /leaderboard/{userId} {
+      allow read: if isSignedIn();
+
+      allow write: if isOwner(userId) &&
+                      incoming().keys().hasOnly(['uid', 'nickname', 'points', 'updatedAt']) &&
+                      incoming().uid == userId &&
+                      incoming().nickname is string &&
+                      incoming().nickname.size() <= 24 &&
+                      incoming().points is int &&
+                      incoming().points >= 0 &&
+                      incoming().points <= 100000000;
+
+      // الحذف بيتحقق من الملكية بس (مفيش incoming() في الحذف).
+      allow delete: if isOwner(userId);
+    }
+
+    // ---------------------------------------------------------
     // Hardened Global Helpers
     // ---------------------------------------------------------
     function isSignedIn() {
