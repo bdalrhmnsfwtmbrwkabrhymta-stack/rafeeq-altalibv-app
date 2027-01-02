@@ -76,11 +76,19 @@ android {
       keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
     }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+    // مفتاح الديبج: لو `debug.keystore` مش موجود في الريبو (اتشال عن قصد في
+    // كوميت «امسح debug.keystore من الريبو»)، ماينفعش نفضل مربوطين بمسار مش
+    // موجود — Gradle بيرمي "Keystore file not found" وبيفشل كل بناء ديبج
+    // (assembleDebug / assembleDebugAndroidTest) في ٥ workflows. بنسجّل
+    // الإعداد بس لو الملف موجود، والـdebug buildType بيقع على مفتاح AGP
+    // الافتراضي (~/.android/debug.keystore) لو مش موجود.
+    if (file("${rootDir}/debug.keystore").exists()) {
+      create("debugConfig") {
+        storeFile = file("${rootDir}/debug.keystore")
+        storePassword = "android"
+        keyAlias = "androiddebugkey"
+        keyPassword = "android"
+      }
     }
   }
 
@@ -112,7 +120,14 @@ android {
         "proguard-rules.pro",
         "proguard-debug.pro"
       )
-      signingConfig = signingConfigs.getByName("debugConfig")
+      // مفتاح الريبو لو موجود، وإلا مفتاح AGP الافتراضي (بيتولّد تلقائيًا).
+      signingConfig = if (file("${rootDir}/debug.keystore").exists()) {
+        signingConfigs.getByName("debugConfig")
+      } else {
+        // مفتاح AGP الافتراضي لو مسجّل، وإلا null ⇒ AGP بيستخدم
+        // ~/.android/debug.keystore اللي بيتولّد تلقائيًا.
+        runCatching { signingConfigs.getByName("debug") }.getOrNull()
+      }
     }
   }
   compileOptions {
